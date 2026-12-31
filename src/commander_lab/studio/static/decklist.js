@@ -10,7 +10,9 @@ const StudioDeckList = (() => {
     if (list.length) return list.map(words).filter(Boolean);
     return [detail && typeof detail === "object" ? words(detail) : null].filter(Boolean);
   }
-  const pure = { problems };
+  // A deck of the deck builder is changed there; here it is no target for a new revision.
+  const targets = (decks) => (decks || []).filter((deck) => !/^pd-[0-9a-f]{12}$/.test(deck.deck_id));
+  const pure = { problems, targets };
   if (typeof document === "undefined" || typeof StudioUI === "undefined") return pure;
   const { el, num, api, workspaceText: t } = StudioUI;
   const SHOWN = 12;
@@ -19,7 +21,7 @@ const StudioDeckList = (() => {
   function mount(root, { decks, stored }) {
     const target = el("select", { id: "deck-entry-target" },
       el("option", { value: "" }, t("A new deck", "Ein neues Deck")),
-      (decks || []).map((deck) => el("option", { value: deck.deck_id }, t(`New revision of ${deck.name}`, `Neuer Stand von ${deck.name}`))));
+      targets(decks).map((deck) => el("option", { value: deck.deck_id }, t(`New revision of ${deck.name}`, `Neuer Stand von ${deck.name}`))));
     const name = el("input", { type: "text", maxLength: 80, autocomplete: "off", placeholder: t("Name (optional)", "Name (freiwillig)") });
     const note = el("input", { type: "text", maxLength: 500, autocomplete: "off", placeholder: t("What changed? (optional)", "Was ist neu? (freiwillig)") });
     const text = el("textarea", { rows: 10, spellcheck: false, required: true, placeholder: "Commander\n1 Chulane, Teller of Tales\n\nDeck\n1 Sol Ring\n…" });

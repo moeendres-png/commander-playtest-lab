@@ -31,7 +31,7 @@ def _fresh_cache() -> Iterator[None]:
 
 
 def _store(tmp_path: Path) -> StudioStore:
-    from tests.unit.test_studio_builder import _fill
+    from tests.unit.studio_decks import _fill
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
@@ -654,7 +654,7 @@ def test_a_store_without_a_file_never_remembers_the_universe_figures() -> None:
 
 @pytest.fixture
 def _folder(tmp_path: Path) -> Path:
-    from tests.unit.test_studio_builder import _fill
+    from tests.unit.studio_decks import _fill
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)

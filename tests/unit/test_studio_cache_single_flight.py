@@ -12,7 +12,7 @@ from commander_lab.studio import StudioStore, cache
 
 
 def _store(tmp_path: Path) -> StudioStore:
-    from tests.unit.test_studio_builder import _fill
+    from tests.unit.studio_decks import _fill
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)

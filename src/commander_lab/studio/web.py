@@ -921,11 +921,26 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
         """Read-only repo baseline decks available as comparison targets (#1404 / B-4)."""
         return {"baselines": baseline_decks_for_commander(commander)}
 
+    def own_decks(store: StudioStore) -> list[dict[str, object]]:
+        """The stored decks, first taking over what the deck builder saved since."""
+        try:
+            with cache.write(store, _DECKS_AND_CATALOG):
+                deck_entry.sync_play_decks(store, games_home())
+        except (StaleParent, sqlite3.OperationalError) as error:
+            # Another process writes: the decks stored so far are still true, the rest follows.
+            if isinstance(error, sqlite3.OperationalError) and not _store_busy(error):
+                raise
+        return [
+            deck
+            for deck in deck_book.list_decks(store)
+            if not deck_entry.deleted_play_deck(games_home(), str(deck["deck_id"]))
+        ]
+
     @app.get("/api/decks")
     def decks() -> list[dict[str, object]]:
         store = open_store()
         try:
-            return deck_book.list_decks(store)
+            return own_decks(store)
         finally:
             store.close()
 
@@ -1266,7 +1281,7 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
         try:
             return {
                 "engine": launch.engine_state(games_home()),
-                "decks": deck_book.list_decks(store),
+                "decks": own_decks(store),
                 "opponents": launch.opponent_decks(),
                 "pods": {
                     k: list(launch.pod_opponent_ids(k, launch.MAX_SEATS - 1))

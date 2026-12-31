@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from commander_lab.studio import StudioStore, create_revision, play
 from commander_lab.studio.decks import RevisionCard, lab_snapshot
 from commander_lab.studio.web import STATIC, create_app
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 ROOT = Path(__file__).resolve().parents[2]
 PRECON = ROOT / "data/decks/precons/2011_counterpunch.json"

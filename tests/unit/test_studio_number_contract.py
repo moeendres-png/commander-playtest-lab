@@ -27,7 +27,7 @@ from commander_lab.studio import StudioStore, card_outcomes, castability, deck_d
 from commander_lab.studio import number_contract as nc
 from commander_lab.studio.decks import RevisionCard, create_revision, list_rows
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _fill
+from tests.unit.studio_decks import _fill
 from tests.unit.test_studio_card_outcomes import DECK, PILOT_FP, _simple_frames, _write_log
 from tests.unit.test_studio_db_c_paired_readiness import (
     _make_store,

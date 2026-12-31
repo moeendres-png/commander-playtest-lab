@@ -37,7 +37,7 @@ from commander_lab.studio.decks import (
     lab_snapshot,
 )
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _deck, _fill, _insert_scryfall
+from tests.unit.studio_decks import _deck, _fill, _insert_scryfall
 
 MARKER = {"X-Studio": "1"}
 STALE = "Zweig hat sich geändert; Entwurf ist veraltet"

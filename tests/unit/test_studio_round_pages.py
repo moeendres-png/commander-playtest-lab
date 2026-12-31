@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from commander_lab.studio.web import STATIC, create_app
 from tests.unit.studio_synth import make_store
-from tests.unit.test_studio_build_inspector_browser_2459 import _free_port, _node_path
+from tests.unit.studio_decks import _free_port, _node_path
 
 TESTS_JS = Path(__file__).resolve().parents[1] / "js"
 PAGES = ("spielen", "simulieren")

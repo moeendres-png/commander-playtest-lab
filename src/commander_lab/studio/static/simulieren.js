@@ -269,7 +269,7 @@ const StudioSeries = (() => {
       return;
     }
     const table = state.table, query = new URLSearchParams(location.search), ids = (table.opponents || []).map((deck) => deck.deck_id);
-    const own = StudioRound.startDeck(table, query.get("revision"), saved, StudioCommander.current);
+    const own = StudioRound.startDeck(table, query.get("revision") ?? query.get("deck"), saved, StudioCommander.current);
     let opponents = StudioRound.fromSaved(saved, new Set(ids), { min: MIN, max: MAX });
     if (!opponents.length) opponents = StudioRound.fillUp([], 3, [...((table.pods || {}).precon || []).filter((id) => ids.includes(id)), ...ids]);
     state.round = StudioRound.mount($("round"), { table, min: MIN, max: MAX, own: own.id, opponents, center: [startButton, countBox, startNote], change: drawStart });

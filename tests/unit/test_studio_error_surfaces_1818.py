@@ -14,7 +14,7 @@ from commander_lab.studio import StudioStore, create_revision, games, launch
 from commander_lab.studio.decks import RevisionCard
 from commander_lab.studio.simulations import GameSummary, aggregate_batch_results
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
 

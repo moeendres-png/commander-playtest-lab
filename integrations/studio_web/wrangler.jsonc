@@ -1,9 +1,0 @@
-{
-  // Local check only: `npx wrangler dev --assets <gebauter Ordner>`. Publishing: docs/STUDIO_WEB_BUILD.md.
-  "name": "studio-build",
-  "main": "site_worker.js",
-  "compatibility_date": "2026-12-01",
-  "workers_dev": false,
-  "preview_urls": false,
-  "assets": { "directory": "./dist", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none", "run_worker_first": true }
-}

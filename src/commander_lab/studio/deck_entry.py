@@ -3,12 +3,15 @@
 The two BUILD studios are separate programs (``AGENTS.md`` §1); their decks arrive as an exported
 text list. The list is read and checked by the same code as a play deck (``play_decks``) and then
 stored as a revision, so a changed list of the same deck becomes the next revision and can be
-compared with the one before.
+compared with the one before. The host's decks from the deck builder of the PLAY pages
+(``play_decks``) are taken over the same way (:func:`sync_play_decks`), so every deck of the host
+can take a seat, be simulated and be compared.
 """
 
 from __future__ import annotations
 
 import re
+import threading
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
@@ -60,6 +63,18 @@ def _free_deck_id(store: StudioStore, name: str) -> str:
     return deck_id
 
 
+def _store(store: StudioStore, deck: play_decks._Deck, deck_id: str, name: str, note: str) -> str:
+    """The next revision of ``deck_id`` (its first one when the deck is new)."""
+    return create_revision(
+        store,
+        deck_id=deck_id,
+        name=name,
+        cards=_revision_cards(store, deck),
+        note=note,
+        expected_parent=branch_head(store.connection, deck_id, "main"),
+    )
+
+
 def store_text_deck(
     store: StudioStore,
     text: str,
@@ -72,6 +87,11 @@ def store_text_deck(
 
     A list with a problem is refused (``ListRefused``): a simulation needs a complete, legal deck
     of cards the engine knows. The same list for the same deck gives the same revision."""
+    if deck_id is not None and play_decks.DECK_ID.match(deck_id):
+        raise play_decks.PlayDeckError(
+            "Dieses Deck gehört zum Deck-Editor. Ändere es dort.",
+            "This deck belongs to the deck builder. Change it there.",
+        )
     check, deck = play_decks._check(play_decks.card_index(store), text, name)
     if not check["ok"]:
         raise ListRefused(check)
@@ -85,14 +105,7 @@ def store_text_deck(
         if row is None:
             raise KeyError(deck_id)
         title, parent = str(row["name"]), branch_head(store.connection, deck_id, "main")
-    revision_id = create_revision(
-        store,
-        deck_id=deck_id,
-        name=title,
-        cards=_revision_cards(store, deck),
-        note=note,
-        expected_parent=parent,
-    )
+    revision_id = _store(store, deck, deck_id, title, note)
     return {
         "deck_id": deck_id,
         "revision_id": revision_id,
@@ -101,6 +114,51 @@ def store_text_deck(
         "count": check["count"],
         "unchanged": revision_id == parent,
     }
+
+
+_sync_lock = threading.Lock()
+_synced: dict[tuple[str, str], str] = {}  # (store file, deck id) -> the ``updated`` taken over
+
+
+def sync_play_decks(store: StudioStore, data_folder: str | Path) -> int:
+    """Take the host's finished decks of the deck builder over as revisions; how many were new.
+
+    A deck keeps its id (``pd-…``), so a changed deck becomes its next revision. Drafts with a
+    problem stay with the deck builder, and so do the decks of friends."""
+    taken = 0
+    with _sync_lock:
+        for path in sorted((Path(data_folder) / play_decks.FOLDER).glob("pd-*.json")):
+            key = (str(store.path), path.stem)
+            if not play_decks.DECK_ID.match(path.stem):
+                continue
+            try:
+                stored = play_decks._load(path)
+                if stored["owner"] or _synced.get(key) == stored["updated"]:
+                    continue
+                index = play_decks.card_index(store)
+                if not index.available:
+                    return taken  # no card data yet: every card would be unknown
+                check, deck = play_decks._check(index, stored["text"], stored["name"])
+            except (KeyError, play_decks.PlayDeckError):
+                continue  # deleted a moment ago or damaged; the deck builder shows it
+            if check["ok"]:
+                before = branch_head(store.connection, path.stem, "main")
+                taken += _store(store, deck, path.stem, str(check["name"]), "") != before
+                with store.connection:
+                    store.connection.execute(
+                        "UPDATE deck SET name = ? WHERE deck_id = ? AND name <> ?",
+                        (str(check["name"]), path.stem, str(check["name"])),
+                    )
+            _synced[key] = stored["updated"]
+    return taken
+
+
+def deleted_play_deck(data_folder: str | Path, deck_id: str) -> bool:
+    """Whether a stored deck came from the deck builder and was deleted there. Its games and
+    series stay; it is only no longer offered."""
+    return bool(play_decks.DECK_ID.match(deck_id)) and not (
+        (Path(data_folder) / play_decks.FOLDER / f"{deck_id}.json").exists()
+    )
 
 
 def resolve_repo_baseline_cards(

@@ -21,7 +21,7 @@ from commander_lab.studio import (
     instance_lock,
     roles,
 )
-from tests.unit.test_studio_builder import _fill
+from tests.unit.studio_decks import _fill
 from tests.unit.test_studio_roles_import import _file
 
 COMMANDER = "Test Commander"

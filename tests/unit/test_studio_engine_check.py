@@ -268,7 +268,7 @@ def test_the_route_reports_unknown_without_a_provisioned_engine(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _no_env(monkeypatch)
-    from tests.unit.test_studio_builder import _deck, _fill
+    from tests.unit.studio_decks import _deck, _fill
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)

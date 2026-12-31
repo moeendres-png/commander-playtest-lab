@@ -13,7 +13,7 @@ from commander_lab.studio import StudioStore, castability, catalog, packages, po
 from commander_lab.studio.decks import RevisionCard, create_revision, export_deck_dossier
 from tests.unit import test_studio_db_b_1404_1417 as pool
 from tests.unit.test_mana_analysis import ROOT, _rogshai_deck
-from tests.unit.test_studio_builder import _fill
+from tests.unit.studio_decks import _fill
 from tests.unit.test_studio_castability import _row
 from tests.unit.test_studio_db_d_overview_visual import _insert_card
 

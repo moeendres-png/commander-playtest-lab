@@ -33,7 +33,7 @@ COMMANDER = "Test Commander"
 
 def _big_store(tmp_path: Path, decks: int = 160) -> StudioStore:
     """The builder fixture plus many random source decks bound to the test commander."""
-    from tests.unit.test_studio_builder import _fill
+    from tests.unit.studio_decks import _fill
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
@@ -900,7 +900,7 @@ def test_a_write_is_seen_by_the_next_remembered_answer(
 
     from commander_lab.studio.decks import create_revision
     from commander_lab.studio.web import create_app
-    from tests.unit.test_studio_builder import _deck
+    from tests.unit.studio_decks import _deck
 
     _big_store(tmp_path).close()
     client = TestClient(create_app(tmp_path / "studio"), headers={"X-Studio": "1"})
@@ -1523,7 +1523,7 @@ def _route_writes() -> list[
     """Every write route of the Studio (all 18 that reach a store write), in an order that works
     on the builder fixture: name, the groups it must write, and (method, path, body) built
     from what earlier answers returned. Deck ``probe`` is created by the first one."""
-    from tests.unit.test_studio_builder import _deck
+    from tests.unit.studio_decks import _deck
 
     commander = "card:project:0001"
     cards = [{"card_id": commander, "quantity": 1, "zone": "commander"}] + [
@@ -1701,7 +1701,7 @@ def test_the_write_matrix_keeps_exactly_the_kinds_that_read_no_written_group(
     from fastapi.testclient import TestClient
 
     from commander_lab.studio.web import create_app
-    from tests.unit.test_studio_builder import _insert_scryfall
+    from tests.unit.studio_decks import _insert_scryfall
 
     seeded = _big_store(tmp_path)
     for card_id in _UNOWNED:
@@ -1900,7 +1900,7 @@ def test_a_foreign_commit_or_an_import_is_never_served_from_a_kept_figure(
 
     from commander_lab.studio import catalog
     from commander_lab.studio.web import create_app
-    from tests.unit.test_studio_builder import _write_csv
+    from tests.unit.studio_decks import _write_csv
 
     folder = tmp_path / "studio"
     _big_store(tmp_path).close()
@@ -2130,7 +2130,7 @@ def test_the_documented_models_describe_the_real_answers(
     from commander_lab.studio.web import create_app
     from tests.unit import test_studio_corpus_audit as audit
     from tests.unit import test_studio_counted_universe as counted
-    from tests.unit.test_studio_builder import _fill, _insert_scryfall
+    from tests.unit.studio_decks import _fill, _insert_scryfall
     from tests.unit.test_studio_similar_decks import COMMANDER as SAVED_COMMANDER
     from tests.unit.test_studio_similar_decks import _seed_store
     from tests.unit.test_studio_strength import _write_signals
@@ -2411,7 +2411,7 @@ def test_an_import_recomputes_the_strength_answer_and_it_equals_the_plain_one(
 
     from commander_lab.studio import catalog
     from commander_lab.studio.web import create_app
-    from tests.unit.test_studio_builder import _write_csv
+    from tests.unit.studio_decks import _write_csv
 
     folder = tmp_path / "studio"
     _big_store(tmp_path).close()
@@ -2441,7 +2441,7 @@ def test_a_first_mark_of_an_unowned_card_rewarms_the_strength_answer_in_the_back
     from fastapi.testclient import TestClient
 
     from commander_lab.studio.web import create_app
-    from tests.unit.test_studio_builder import _insert_scryfall
+    from tests.unit.studio_decks import _insert_scryfall
 
     folder = tmp_path / "studio"
     seeded = _big_store(tmp_path)

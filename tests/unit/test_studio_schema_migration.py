@@ -12,7 +12,7 @@ import pytest
 
 from commander_lab.studio import StudioStore, builder, create_revision
 from commander_lab.studio.store import DATABASE_NAME, SCHEMA_VERSION
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 COMBO_COLUMNS = ["commander_name", "ordinal", "cards", "num_decks", "source_id"]
 TABLES = ["card", "inventory", "deck_revision", "card_mark", "corpus_deck_card"]

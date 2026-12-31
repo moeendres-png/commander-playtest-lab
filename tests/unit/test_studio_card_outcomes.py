@@ -31,7 +31,7 @@ from commander_lab.studio.card_outcomes import (
 )
 from commander_lab.studio.simulations import wilson_score_interval
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _fill
+from tests.unit.studio_decks import _fill
 
 COMMIT = "a" * 40
 DECK = "deck/a"

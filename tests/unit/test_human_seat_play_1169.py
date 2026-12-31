@@ -1640,7 +1640,7 @@ def _engine_or_skip(tmp_path: Path) -> None:
 
 
 _CHULANE_20261031_BASELINE = Path(
-    "data/research/chulane_rubric_v4_20261204/chulane_baseline_20261031.txt"
+    "tests/fixtures/chulane_baseline_20261031.txt"
 )
 
 

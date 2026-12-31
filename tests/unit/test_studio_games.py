@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from commander_lab.studio import StudioStore, create_revision, games, launch
 from commander_lab.studio.images import public_card, web_image_url_by_name
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 HEADER = {"seed": 7, "engine_commit": "a" * 40, "seats": [{"seat": 0}, {"seat": 1}]}
 

@@ -62,7 +62,7 @@ const StudioRound = (() => {
   // deck of the current commander. A deck asked for that is gone, or an empty request, is never replaced silently.
   function startDeck(table, asked, saved, current) {
     const owns = ownDecks(table);
-    if (asked !== null) return owns.some((deck) => deck.id === asked) ? { id: asked, missing: false } : { id: "", missing: true };
+    if (asked !== null) { const found = owns.find((deck) => deck.id === asked || deck.deck_id === asked); return found ? { id: found.id, missing: false } : { id: "", missing: true }; }
     const mine = owns.filter((deck) => current.split(" + ").some((name) => deck.commanders.includes(name)));
     const full = (list) => list.find((deck) => deck.cards === 100);
     const last = saved && owns.find((deck) => deck.id === saved.revision_id);
@@ -150,6 +150,7 @@ const StudioRound = (() => {
     // ---------- the picker: every deck as a commander, searchable ----------
     function pick(seat) {
       const mine = seat === 0, entry = mine ? null : round.opponents[seat - 1];
+      const builder = `spieldeck.html?return=${location.pathname.split("/").pop() || "spielen.html"}`;
       const dialog = el("dialog", { class: "deck-picker", "aria-labelledby": "deck-picker-title" });
       const list = el("div", { class: "deck-grid" }), count = el("p", { class: "muted", role: "status" });
       const search = el("input", { type: "search", autocomplete: "off", placeholder: t("Commander or deck", "Commander oder Deck"), "aria-label": t("Search decks", "Decks durchsuchen"), oninput: () => show() });
@@ -159,7 +160,7 @@ const StudioRound = (() => {
       const choose = (id) => { if (mine) round.own = id; else entry.id = id; close(); };
       const show = () => {
         const found = pool.filter((deck) => matches(deck, search.value.trim()));
-        count.textContent = `${num(found.length)} ${t("of", "von")} ${num(pool.length)} Decks`;
+        count.textContent = mine && !pool.length ? t("You have no deck yet. Build one or paste a list.", "Du hast noch kein Deck. Baue eines oder füge eine Liste ein.") : `${num(found.length)} ${t("of", "von")} ${num(pool.length)} Decks`;
         list.replaceChildren(...found.map((deck) => {
           const id = idOf(deck), here = id === (mine ? round.own : entry.id), short = mine && deck.cards !== 100;
           const note = here ? t("sits here", "sitzt hier") : taken.has(id) ? t("already at the table", "sitzt schon am Tisch") : short ? t(`${deck.cards} of 100 cards`, `${deck.cards} von 100 Karten`) : "";
@@ -176,6 +177,7 @@ const StudioRound = (() => {
           el("h2", { id: "deck-picker-title" }, mine ? t("Your deck", "Dein Deck") : t(`Who sits at seat ${seat + 1}?`, `Wer sitzt auf Platz ${seat + 1}?`)),
           el("button", { type: "button", class: "ghost", onclick: close }, t("Close", "Schließen"))),
         el("div", { class: "picker-tools" }, search, styleBox,
+          mine ? el("a", { class: `button${owns.length ? "" : " primary"}`, href: builder }, t("Build or paste a deck", "Deck bauen oder einfügen")) : null,
           !mine && round.opponents.length + 1 > options.min ? el("button", { type: "button", onclick: () => { round.opponents.splice(seat - 1, 1); close(); } }, t("Remove this seat", "Platz wegnehmen")) : null,
           count),
         list);

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from commander_lab.studio import RevisionCard, StudioStore, builder, create_revision, decks
 from commander_lab.studio.decks import STALE_DRAFT_MESSAGE, create_revision_with_draft
 from commander_lab.studio.web import STATIC, create_app
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 MARKER = {"X-Studio": "1"}
 URL = "/api/decks/mein-deck/revisions"
