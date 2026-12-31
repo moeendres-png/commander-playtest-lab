@@ -112,6 +112,67 @@ class XmageFullGameEngineReversalTest {
         assertTrue(game.getStack().isEmpty(), "nothing was left on the stack");
     }
 
+    /**
+     * #2679: Nissa, Ascended Animist ({3}{G}{G}{G/P}{G/P}) with 2 life. "Pay 2
+     * life" is legal when it is announced; one point of pain in the mana step
+     * makes it unpayable, and the engine takes the cast back.
+     */
+    @Test
+    void phyrexianLifeThatAPainlandMadeUnpayableIsReversedNotFailed() {
+        XmageMultiplayerScenario s = castNissaPayingTwoLife("issue2679-pain", 2, "Karplusan Forest");
+        Game game = s.session.restorationGame();
+        assertEquals("priority", s.decisionClass(), "the same player is asked again");
+        assertEquals("P1", s.actor(), "P1 keeps priority");
+        assertEquals(2, s.seats.get("P1").getLife(), "the rewind returned the pain and paid no life");
+        assertTrue(s.seats.get("P1").getHand().getCards(game).stream()
+                .anyMatch(c -> "Nissa, Ascended Animist".equals(c.getName())), "Nissa is back in hand");
+        assertTrue(game.getStack().isEmpty(), "nothing was left on the stack");
+    }
+
+    /** Control: with 4 life the pain and the 2 life are both paid. */
+    @Test
+    void phyrexianLifeThatIsStillPayableCompletes() {
+        XmageMultiplayerScenario s = castNissaPayingTwoLife("issue2679-control", 4, "Karplusan Forest");
+        assertEquals(1, s.seats.get("P1").getLife(), "one point of pain and two life were paid");
+    }
+
+    private static XmageMultiplayerScenario castNissaPayingTwoLife(String tag, int life, String painland) {
+        List<XmageNativeStateRestoration.RequestedObject> objects = new ArrayList<>();
+        objects.add(XmageMultiplayerScenario.obj("P1", "Nissa, Ascended Animist", 0, Zone.HAND));
+        objects.add(XmageMultiplayerScenario.obj("P1", painland, 0, Zone.BATTLEFIELD));
+        for (int i = 0; i < 5; i++) {
+            objects.add(XmageMultiplayerScenario.obj("P1", "Forest", i, Zone.BATTLEFIELD));
+        }
+        XmageMultiplayerScenario s = XmageMultiplayerScenario.start(tag, 2, "P1", objects);
+        s.seats.get("P1").setLife(life, s.session.restorationGame(), null);
+        XmageFullGameUnchoosableCostTest.refreshOffers(s);
+        s.submit(s.action("activate_ability", "Cast Nissa, Ascended Animist"));
+        boolean paidLife = false;
+        for (int i = 0; i < 40 && s.session.pendingDecisionPayload().get("failure").isJsonNull(); i++) {
+            switch (s.decisionClass()) {
+                case "choose_use" -> {
+                    s.submit(s.action("structural_decision", paidLife ? "No" : "Yes"));
+                    paidLife = true;
+                }
+                case "mana_payment" -> {
+                    JsonObject pay = s.action("pay_cost", "from pool");
+                    for (String land : List.of("Add {G}. {this} deals 1 damage", "Forest")) {
+                        pay = pay != null ? pay : s.action("pay_cost", land);
+                    }
+                    assertNotNull(pay, "a land is offered: " + s.labels());
+                    s.submit(pay);
+                }
+                default -> {
+                    assertTrue(paidLife, "the Phyrexian mana was asked for");
+                    return s;
+                }
+            }
+        }
+        assertTrue(s.session.pendingDecisionPayload().get("failure").isJsonNull(),
+                "the reversal must not end the game: " + s.session.pendingDecisionPayload().get("failure"));
+        return s;
+    }
+
     @Test
     void unpayableXLifeGuardsRejectEachBrokenFact() {
         XmageMultiplayerScenario s = XmageMultiplayerScenario.start("issue747-x-life-guards", 2, "P1",
@@ -137,20 +198,24 @@ class XmageFullGameEngineReversalTest {
         player.recordPaidSpellAbilityForBoundaryTest(spell);
 
         player.recordLifeAfterSpellManaPaymentForBoundaryTest(x - 1);
-        assertTrue(player.reversedUnpayableLifeCost(spell, game),
+        assertTrue(player.reversedUnpayableLifeCost(spell, game, Zone.HAND),
                 "X above the life left after the mana step is the engine-evidenced reversal");
 
         player.recordLifeAfterSpellManaPaymentForBoundaryTest(x);
-        assertFalse(player.reversedUnpayableLifeCost(spell, game),
+        assertFalse(player.reversedUnpayableLifeCost(spell, game, Zone.HAND),
                 "X the caster could still pay is not this reversal");
 
+        player.recordLifeAfterSpellManaPaymentForBoundaryTest(x - 1);
+        assertFalse(player.reversedUnpayableLifeCost(spell, game, Zone.COMMAND),
+                "a card that is not back where it was cast from was not rewound");
+
         player.recordLifeAfterSpellManaPaymentForBoundaryTest(null);
-        assertFalse(player.reversedUnpayableLifeCost(spell, game),
+        assertFalse(player.reversedUnpayableLifeCost(spell, game, Zone.HAND),
                 "no recorded payment-time life, no evidence");
 
         player.recordLifeAfterSpellManaPaymentForBoundaryTest(x - 1);
         player.recordPaidSpellAbilityForBoundaryTest(null);
-        assertFalse(player.reversedUnpayableLifeCost(spell, game),
+        assertFalse(player.reversedUnpayableLifeCost(spell, game, Zone.HAND),
                 "no engine payment of this spell, no evidence");
     }
 
