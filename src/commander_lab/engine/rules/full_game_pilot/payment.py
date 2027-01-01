@@ -820,7 +820,7 @@ class _PaymentDecisions(_PolicyState):
         self,
         seat: int,
         prompt: str,
-        options: list[dict[str, Any]],
+        options: list[dict[str, object]],
         chosen: str,
         request: Mapping[str, object],
     ) -> None:
@@ -843,7 +843,7 @@ class _PaymentDecisions(_PolicyState):
             self._extra_cost_taken[seat] = label
 
     def _extra_cost_failed_before(
-        self, seat: int, state: dict[str, Any], source_object: object
+        self, seat: int, state: dict[str, object], source_object: object
     ) -> bool:
         """Whether this spell failed with an optional cost this turn and no more mana since."""
         if not isinstance(source_object, dict) or source_object.get("ability_type") != "spell":
@@ -1926,7 +1926,7 @@ class _PaymentDecisions(_PolicyState):
             self._reserve_counters(runtime.binding.seat, source_object, prompt, chosen)
         return chosen
 
-    def _life_x_cap(self, state: dict[str, Any], source_object: Any) -> int | None:
+    def _life_x_cap(self, state: dict[str, object], source_object: object) -> int | None:
         """The X of a life cost: what the spell can use, never below the life reserve."""
         life = self._actor(state).get("life")
         if not isinstance(life, int):

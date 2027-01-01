@@ -1069,7 +1069,7 @@ class _ChoiceDecisions(_PaymentDecisions):
         return bool(names)
 
     def _escalation_cannot_be_paid(
-        self, state: dict[str, Any], options: list[dict[str, Any]], source_object: object
+        self, state: dict[str, object], options: list[dict[str, object]], source_object: object
     ) -> bool:
         """Whether one more mode of an escalate spell asks for more than the seat has.
 
