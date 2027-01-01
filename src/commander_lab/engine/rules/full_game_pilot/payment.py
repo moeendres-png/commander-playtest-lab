@@ -42,8 +42,11 @@ from ..full_game_pilot_target_discount import (
     damaged_target_discount,
 )
 from ..full_game_pilot_views import (
+    _items,
     best_cost_counter_kind,
     counter_cost_number,
+    creature_toughness_left,
+    is_creature_entry,
     is_x_counter_pile_cost,
     players,
     tap_creature_cost_unpayable,
@@ -1810,6 +1813,10 @@ class _PaymentDecisions(_PolicyState):
                 )
             if affordable_max is None and _PAY_ANY_AMOUNT_PROMPT.match(prompt):
                 affordable_max = self._mana_budget(state)
+            if affordable_max is None and _LIFE_AMOUNT_PROMPT.search(prompt):
+                # "As an additional cost to cast this spell, pay X life": without a limit the seat
+                # paid all its life and lost (Fire Covenant, Toxic Deluge).
+                affordable_max = self._life_x_cap(state, source_object)
             if affordable_max is not None:
                 domain["affordable_max"] = affordable_max
         elif (
@@ -1849,6 +1856,29 @@ class _PaymentDecisions(_PolicyState):
             self._remember_announced_x(runtime.binding.seat, source_object, chosen)
             self._reserve_counters(runtime.binding.seat, source_object, prompt, chosen)
         return chosen
+
+    def _life_x_cap(self, state: dict[str, Any], source_object: Any) -> int | None:
+        """The X of a life cost: what the spell can use, never below the life reserve."""
+        life = self._actor(state).get("life")
+        if not isinstance(life, int):
+            return None
+        cap = max(0, life - _LIFE_FLOOR)
+        name = source_object.get("source_name") if isinstance(source_object, dict) else None
+        facts = card_facts(str(name or ""))
+        text = facts.oracle_text.casefold() if facts is not None else ""
+        actor_id = str(state.get("actor_id", ""))
+        creatures = [
+            item
+            for player in players(state)
+            if str(player.get("player_id")) != actor_id
+            for item in _items(player.get("battlefield"))
+            if is_creature_entry(item)
+        ]
+        if "-x/-x" in text:
+            return min(cap, max(map(creature_toughness_left, creatures), default=0))
+        if "x damage divided" in text:
+            return min(cap, sum(map(creature_toughness_left, creatures)))
+        return cap
 
     @staticmethod
     def _declines_unsupported_energy_payment(
@@ -2062,7 +2092,7 @@ class _PaymentDecisions(_PolicyState):
         {R}{R} deals no damage and makes no token, and the card is gone. The
         window withholds such a cast; a spell that does something at X = 0 is
         the exception, and a cost the engine did not break down is left to the
-        engine.
+        engine. The same holds for an X paid in life when no life is to spare.
         """
         metadata = option.get("metadata")
         if not isinstance(metadata, dict) or metadata.get("ability_type") != "spell":
@@ -2071,6 +2101,8 @@ class _PaymentDecisions(_PolicyState):
         facts = card_facts(name)
         if facts is None or name.casefold() in _ZERO_X_SPELLS:
             return False
+        if "pay x life" in facts.oracle_text.casefold():
+            return self._life_x_cap(state, metadata) == 0
         symbols = facts.mana_cost.upper().count("{X}")
         non_x = _option_non_x_mana_value(metadata)
         if symbols < 1 or non_x is None:
