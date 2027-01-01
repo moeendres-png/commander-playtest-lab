@@ -835,8 +835,8 @@ class _PaymentDecisions(_PolicyState):
             and _optional_mana_cost(prompt) is not None
             and any(
                 option.get("option_id") == chosen
-                and isinstance(option.get("metadata"), dict)
-                and option["metadata"].get("value") is True
+                and isinstance(metadata := option.get("metadata"), dict)
+                and metadata.get("value") is True
                 for option in options
             )
         ):
