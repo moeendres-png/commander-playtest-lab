@@ -41,7 +41,6 @@ from commander_lab.engine.rules.failure_privacy import (
     redacted_summary,
 )
 from commander_lab.engine.rules.full_game import (
-    TACTICAL_PROBE_FLAG,
     FullGameBridgeClient,
     FullGameBridgeSession,
     FullGameCancelled,
@@ -52,6 +51,7 @@ from commander_lab.engine.rules.full_game import (
     FullGamePilotBinding,
     FullGameProtocolError,
     XmageFullGameRunner,
+    tactical_probe_setting,
 )
 from commander_lab.engine.rules.full_game_series import FullGameSeriesResult
 from commander_lab.engine.rules.project import load_rules_deck_snapshot
@@ -244,7 +244,7 @@ def _with_hash(deck: RulesDeckInput) -> RulesDeckInput:
 
 def policy_version_of(command: Sequence[str] | None) -> str:
     """The decision policy a game on this engine command is played with."""
-    return POLICY_VERSION if TACTICAL_PROBE_FLAG in (command or ()) else PLAIN_POLICY_VERSION
+    return POLICY_VERSION if tactical_probe_setting(command) else PLAIN_POLICY_VERSION
 
 
 def studio_policy_version() -> str:

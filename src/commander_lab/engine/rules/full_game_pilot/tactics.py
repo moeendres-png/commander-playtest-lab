@@ -181,6 +181,10 @@ class ProbeRefused(Exception):
     """The engine did not play this declaration to its end."""
 
 
+class ProbeBroken(ProbeRefused):
+    """The copy itself failed or hung: trying more on this board would only cost time."""
+
+
 @dataclass
 class _Offer:
     """What the engine offered one creature: target id to option, in the engine's order."""
@@ -208,7 +212,9 @@ class CombatPlanner:
         self.stats = {"plans": 0, "probes": 0, "changed": 0, "refused": 0}
 
     def plan(self, request: Mapping[str, object]) -> Declaration | None:
-        """The declaration to make instead of the usual one, or ``None`` to keep that."""
+        """The declaration to make instead of the usual one, or ``None`` to keep that.
+
+        It names every creature the engine offered, those that stay out with no target."""
         self.stats["plans"] += 1
         decision_id = str(request["decision_id"])
         actor_id = str(request["actor_id"])
@@ -244,6 +250,9 @@ class CombatPlanner:
                 tried.add(_key(candidate))
                 try:
                     candidate_value = value(candidate)
+                except ProbeBroken:
+                    self.stats["refused"] += 1
+                    return None
                 except ProbeRefused:
                     self.stats["refused"] += 1
                     continue
@@ -255,7 +264,7 @@ class CombatPlanner:
         if best_value < baseline + self.MARGIN or _key(best) == _key(usual):
             return None
         self.stats["changed"] += 1
-        return best
+        return {creature: best.get(creature, ()) for creature in offers}
 
     @staticmethod
     def _starts(
@@ -301,6 +310,8 @@ class CombatPlanner:
                 note_answer(asked, response, offers, usual)
             payload = self._probe.step(str(payload["probe_id"]), response)
         view = payload.get("actor_view")
+        if payload.get("probe_status") == "ENGINE_ERROR":
+            raise ProbeBroken
         if payload.get("probe_status") != "OK" or not isinstance(view, dict):
             raise ProbeRefused
         return view
@@ -357,7 +368,9 @@ def note_answer(
 def planned_answer(request: Mapping[str, object], plan: Declaration) -> list[str] | None:
     """The planned options of this frame, or ``None`` when the engine offers something else."""
     creature, by_target, hold = frame_targets(request)
-    targets = plan.get(creature, ())
+    targets = plan.get(creature)
+    if targets is None:  # not part of the combat that was planned
+        return None
     if any(target not in by_target for target in targets):
         return None
     if targets:

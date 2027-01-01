@@ -109,12 +109,16 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
                     self._clear_priority_action_state(seat)
                 self._block_frame_asks.pop(seat, None)
                 self._block_round.pop(seat, None)
+                self._combat_plan.pop(seat, None)
             self._last_seat_step[seat] = step_key
         if decision_class == "declare_attacker":
             # Extra combat after a skipped intervening priority window must never inherit an
             # earlier combat's block declaration for any defender (#1299 Condition 3).
             self._block_frame_asks.clear()
             self._block_round.clear()
+            self._combat_plan = {
+                key: plan for key, plan in self._combat_plan.items() if plan[0] == decision_class
+            }
         if decision_class in {"mana_payment", "announce_x", "mode", "target", "choose_object"}:
             req_source = request.get("source_object")
             req_source_id = (

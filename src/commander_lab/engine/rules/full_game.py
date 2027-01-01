@@ -19,6 +19,7 @@ import uuid
 import weakref
 from collections import Counter, deque
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol, TextIO, TypedDict, cast
@@ -1670,6 +1671,18 @@ TACTICAL_PROBE_PROPERTY = "commanderlab.fullGame.tacticalProbe"
 TACTICAL_PROBE_FLAG = f"-D{TACTICAL_PROBE_PROPERTY}=true"
 
 
+def tactical_probe_setting(command: Sequence[str] | None) -> bool | None:
+    """What a bridge command says about the look-ahead, read as the JVM reads it; None: nothing.
+
+    Only options before ``-jar`` reach the JVM, and the last one of a name counts.
+    """
+    words = tuple(command or ())
+    options = words[: words.index("-jar")] if "-jar" in words else words
+    name = f"-D{TACTICAL_PROBE_PROPERTY}"
+    said = [word for word in options if word == name or word.startswith(f"{name}=")]
+    return said[-1].partition("=")[2].lower() == "true" if said else None
+
+
 class BridgeCombatProbe:
     """The look-ahead messages of one bridge process; a refusal is not a failed game."""
 
@@ -1687,12 +1700,21 @@ class BridgeCombatProbe:
     def step(self, probe_id: str, response: dict[str, object]) -> dict[str, object]:
         return self._request("step_tactical_probe", {"probe_id": probe_id, "response": response})
 
+    def require_support(self) -> None:
+        """Stop a game that would be named a look-ahead game on a bridge without look-ahead."""
+        with suppress(ProbeRefused):  # no probe is open, so a bridge that has them refuses
+            self.step("", {})
+
     def _request(self, message_type: str, payload: dict[str, object]) -> dict[str, object]:
         try:
             reply = self._client.request(message_type, payload)
         except FullGameProtocolError as exc:
             if exc.code != "BRIDGE_ERROR":  # the bridge itself is gone or talks nonsense
                 raise
+            if "unsupported_message" in exc.diagnostics:
+                raise FullGameConformanceError(
+                    "this bridge has no combat look-ahead: the engine file is older than the pilots"
+                ) from None
             raise ProbeRefused(str(exc)) from None
         decision = reply.get("decision")
         if isinstance(decision, dict) and audit_actor_scoped_frame(decision)[2]:
@@ -1706,6 +1728,7 @@ def attach_look_ahead(policy: object, probe: BridgeCombatProbe) -> None:
         policy = getattr(policy, "_inner", None)
     if policy is None:
         raise FullGameConformanceError("this policy cannot use the combat look-ahead")
+    probe.require_support()
     policy.look_ahead(probe)
 
 
@@ -1764,7 +1787,7 @@ class XmageFullGameRunner:
     def combat_look_ahead(self) -> bool:
         """Whether the pilots try combat declarations on copies of the game (#2680): on when
         the bridge command switches the bridge's side of it on."""
-        return self.command is not None and TACTICAL_PROBE_FLAG in self.command
+        return tactical_probe_setting(self.command) is True
 
     @staticmethod
     def command_from_environment() -> tuple[str, ...] | None:
@@ -2977,5 +3000,6 @@ __all__ = [
     "normalize_table_options",
     "public_error",
     "public_full_game_errors",
+    "tactical_probe_setting",
     "validate_deck_construction",
 ]

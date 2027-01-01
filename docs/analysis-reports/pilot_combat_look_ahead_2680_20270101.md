@@ -13,7 +13,7 @@ vier Plätzen, nicht gegen Menschen und nicht als Aussage über ein Deck.
 - **Bridge** (`XmageTacticalProbe`, Kind `BEHAVIOUR`, nur mit
   `-Dcommanderlab.fullGame.tacticalProbe=true`): Der Pilot nennt bei seiner Angriffs- oder Blockansage eine
   ganze Ansage. Die Engine spielt sie auf einer Kopie bis zum Ende des Kampfes; alle Plätze geben dabei die
-  Priorität ab, jede andere Frage geht an den Aufrufer. Zurück kommt nur die Sicht des fragenden Platzes. Die
+  Priorität ab, beim Prüfen eines Blocks blocken andere Verteidiger nicht, jede andere Frage geht an den Aufrufer. Zurück kommt nur die Sicht des fragenden Platzes. Die
   Bridge bewertet und wählt nichts.
 - **Verdeckte Karten:** Fremde Hände und alle Bibliotheken werden in der Kopie durch leere Karten ersetzt, bevor
   sie läuft. Zugriff auf eine verdeckte Karte beendet die Probe (`HIDDEN_INFO_BOUNDARY`). Die Kopie hat einen
@@ -47,20 +47,26 @@ und die Korrekturen von `main` dazu.
 Gegenprobe mit dem endgültigen Code: Die ersten zwei Paare der Bestätigung (4 Partien) sind Entscheidung für
 Entscheidung gleich.
 
+Die Bestätigung lief ohne `skipForcedDecisions`, das Studio spielt immer damit. Das Review fand dort einen Fehler:
+Ohne Prioritätsfrage zwischen zwei Kämpfen galt ein Blockplan im nächsten Kampf weiter, und der Pilot blockte nicht.
+Nach der Korrektur sind dieselben 12 Partien (Seeds 1 bis 12, Vorausschau auf allen Plätzen) in drei Läufen semantisch
+gleich: vor der Korrektur ohne den Schalter, nach ihr ohne ihn und nach ihr mit ihm (je 12/12). Deshalb gilt das
+Ergebnis auch für den Studio-Modus; ein eigenes Duell in diesem Modus ist `NOT_RUN`.
+
 ## Gleichheit und Wiederholbarkeit
 
 | Prüfung | Ergebnis |
 |---|---|
 | Referenzsatz Seeds 1 bis 36, Schalter aus, vorher (`57c16f083`) gegen nachher | 36/36 semantisch und in den Frames gleich |
-| dasselbe mit `--games-per-jvm 1`, Seeds 1 bis 6 | 6/6 gleich |
-| Vorausschau auf allen vier Plätzen, Seeds 1 bis 12, zweimal gespielt | 12/12 semantisch und in den Frames gleich |
+| dasselbe mit `--games-per-jvm 1`, Seeds 1 bis 6 | 6/6 gleich; im ersten Lauf brach Seed 1 beim Start mit `BRIDGE_ERROR` ab, Ursache ungeklärt, im zweiten Lauf gleich |
+| Vorausschau auf allen vier Plätzen im Studio-Modus, Seeds 1 bis 12, zweimal gespielt | 12/12 semantisch und in den Frames gleich |
 | `XmageTacticalProbeTest` | 9/9; ohne das Leeren der verdeckten Zonen schlägt der Test dafür fehl |
 
 ## Rechenzeit
 
-Dieselben 12 Seeds, vier Arbeiter, vier Plätze: ohne Vorausschau 97 s und 32.786 Entscheidungen, mit
-Vorausschau auf allen Plätzen 181 und 205 s und 41.923 Entscheidungen. Ein Teil sind also längere Partien
-(28 % mehr Entscheidungen), der Rest die Proben. Das liegt weit über dem Ziel des Blueprints (höchstens 25 %); der
+Dieselben 12 Seeds im Studio-Modus, vier Arbeiter, vier Plätze: ohne Vorausschau 128 s, mit Vorausschau auf allen
+Plätzen 249 und 245 s, also rund 93 % mehr. Ein Teil sind längere Partien (28 % mehr Entscheidungen), der Rest die
+Proben. Das liegt weit über dem Ziel des Blueprints (höchstens 25 %); der
 Owner hat es angenommen (E35). Die billigere Spielkopie der Engine (`createSimulationForPlayableCalc`) hilft nicht:
 Sie setzt `checkPlayableState`, und damit wickelt die Engine Mana und Effekte anders ab.
 

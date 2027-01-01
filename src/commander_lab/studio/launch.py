@@ -297,7 +297,7 @@ def fast_bridge_command(base: Sequence[str]) -> tuple[str, ...] | None:
     ``None``: not a java launcher with ``-jar <file>`` (a wrapper is used as it is).
     """
     from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options
-    from commander_lab.engine.rules.full_game import TACTICAL_PROBE_FLAG, TACTICAL_PROBE_PROPERTY
+    from commander_lab.engine.rules.full_game import TACTICAL_PROBE_FLAG, tactical_probe_setting
 
     command = tuple(base)
     if (
@@ -317,7 +317,7 @@ def fast_bridge_command(base: Sequence[str]) -> tuple[str, ...] | None:
         options = [option for option in options if option != "-XX:+UseSerialGC"]
     if not any(part.startswith(f"-D{SKIP_FORCED_DECISIONS_PROPERTY}=") for part in command):
         options.append(f"-D{SKIP_FORCED_DECISIONS_PROPERTY}=true")
-    if not any(part.startswith(f"-D{TACTICAL_PROBE_PROPERTY}=") for part in command):
+    if tactical_probe_setting(command) is None:
         options.append(TACTICAL_PROBE_FLAG)
     return (command[0], *options, *command[1:])
 

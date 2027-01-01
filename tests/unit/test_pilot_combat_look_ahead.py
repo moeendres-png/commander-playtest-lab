@@ -147,6 +147,34 @@ def test_the_next_combat_is_planned_afresh() -> None:
     assert engine.tried.count(None) == 2
 
 
+def test_a_plan_never_reaches_into_the_next_combat_without_a_priority_window() -> None:
+    """A tapped-out seat is not asked between two opponents' attacks (forced passes are skipped)."""
+    engine = _Engine(lambda made: _life(40 if made.get("b1") == ("big",) else 5))
+    policy = _policy()
+    policy.look_ahead(engine)
+    _declare(policy, _table(), FRAMES)
+    later = _table()
+    later["turn_number"] = int(later["turn_number"]) + 1
+    assert _declare(policy, later, FRAMES)["b1"] == ["big"]
+    assert engine.tried.count(None) == 2
+
+
+def test_a_creature_outside_the_planned_combat_gets_the_usual_rules() -> None:
+    request = _request("declare_blocker", _frame("other", ["big"]), _table(), minimum=0)
+    assert tactics.planned_answer(request, {"b0": (), "b1": ("big",)}) is None
+
+
+def test_a_broken_copy_ends_the_search() -> None:
+    class Broken(_Engine):
+        def _end(self, declaration: tactics.Declaration) -> dict[str, Any]:
+            reply = super()._end(declaration)
+            return reply if self.tried[-1] is None else {**reply, "probe_status": "ENGINE_ERROR"}
+
+    engine = Broken(lambda made: _life(30))
+    assert _play(engine) == {"b0": [], "b1": []}
+    assert len(engine.tried) == 2
+
+
 def test_the_win_chance_knows_life_boards_and_the_dead() -> None:
     state = _table()
     me = state["actor_id"]
@@ -162,14 +190,19 @@ def test_the_win_chance_knows_life_boards_and_the_dead() -> None:
 def test_only_an_answer_of_the_bridge_counts_as_a_refusal() -> None:
     class Client:
         code = "BRIDGE_ERROR"
+        diagnostics: tuple[str, ...] = ("tactical_probe_refused", "no")
 
         def request(self, *_args: object) -> dict[str, Any]:
-            raise FullGameProtocolError("no", code=self.code)
+            raise FullGameProtocolError("no", code=self.code, diagnostics=self.diagnostics)
 
     client = Client()
     probe = full_game.BridgeCombatProbe(client)  # type: ignore[arg-type]
     with pytest.raises(tactics.ProbeRefused):
         probe.start("d", None)
+    probe.require_support()
+    client.diagnostics = ("unsupported_message", "unknown")  # an engine file without look-ahead
+    with pytest.raises(full_game.FullGameConformanceError):
+        probe.require_support()
     client.code = "BRIDGE_TIMEOUT"
     with pytest.raises(FullGameProtocolError):
         probe.start("d", None)
@@ -203,6 +236,10 @@ def test_the_look_ahead_is_off_unless_asked_for() -> None:
     assert not full_game.XmageFullGameRunner(command).combat_look_ahead
     switched_on = ("java", full_game.TACTICAL_PROBE_FLAG, "-jar", "bridge.jar")
     assert full_game.XmageFullGameRunner(switched_on).combat_look_ahead
+    off = f"-D{full_game.TACTICAL_PROBE_PROPERTY}=false"
+    read = full_game.tactical_probe_setting  # as the JVM reads it
+    assert read(("java", full_game.TACTICAL_PROBE_FLAG, off, "-jar", "b.jar")) is False
+    assert read(("java", "-jar", "b.jar", full_game.TACTICAL_PROBE_FLAG)) is None
     policy = _policy()
     assert policy._planner is None
 

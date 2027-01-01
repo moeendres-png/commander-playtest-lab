@@ -233,7 +233,14 @@ final class XmageTacticalProbe {
             }
             answer.add(optionId);
         }
-        return answer.isEmpty() && attack ? List.of(hold) : answer;
+        if (answer.isEmpty() && attack) {
+            if (hold == null) {
+                finish(STATUS_NOT_OFFERED, "the engine does not let this creature stay out");
+                throw new ProbeFinished();
+            }
+            return List.of(hold);
+        }
+        return answer;
     }
 
     // ---- internals ---------------------------------------------------------------------------
