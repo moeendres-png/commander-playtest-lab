@@ -3312,7 +3312,13 @@ final class XmageFullGamePlayer extends PlayerImpl {
                 }
                 declared.add(attackerId);
                 declareBlocker(defendingPlayerId, blocker.getId(), attackerId, game, false);
-                declaredBlockers.add(blocker.getId());
+                // A block that opened a decision of its own was paid for (Archangel of Tithes). The
+                // payment cannot be undone here, so that block stays instead of being charged twice.
+                if (answeredDecisionOffset() == answered) {
+                    declaredBlockers.add(blocker.getId());
+                } else {
+                    declaredBlockers.remove(blocker.getId());
+                }
             }
             // #689: this callback returns void, so the blocks it declares are
             // the witness of the option set the pilot selected (empty = no
@@ -3343,7 +3349,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
      * the blocks of the rejected round stay in its combat until they are removed. Left there, those
      * creatures could block nothing else and were not asked again, so "must be blocked" on an
      * attacker with menace could no longer be met, and a part-blocked Tromokratis was re-asked
-     * without a single frame until the round limit ended the game (#2691).
+     * without a single frame until the round limit ended the game (#2691). Known gap: blocks with
+     * a cost stay declared, because their payment is not rewound.
      */
     private Set<UUID> withdrawRejectedBlocks(int round, Game game) {
         if (round > 1) {

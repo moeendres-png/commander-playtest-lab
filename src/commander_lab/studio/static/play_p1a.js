@@ -189,8 +189,14 @@ const StudioPlayP1a = (() => {
       .filter(Boolean);
     const matched = chosenIds.map((id) => byId.get(id)).filter(Boolean);
 
+    // The engine rejected the blocks when it asks for a creature again: that answer replaces the old one.
+    const blockers = new Set(
+      legal
+        .map((option) => cls === "declare_blocker" && option && option.metadata && text(option.metadata.blocker_id))
+        .filter(Boolean)
+    );
     const nextEntries = base.entries.filter(
-      (entry) => !decisionId || entry.decisionId !== decisionId
+      (entry) => (!decisionId || entry.decisionId !== decisionId) && !blockers.has(entry.blockerId)
     );
     if (cls === "declare_attacker") {
       if (!matched.length) {
@@ -222,6 +228,7 @@ const StudioPlayP1a = (() => {
           kind: "no_block",
           decisionId,
           optionId: null,
+          blockerId: [...blockers][0],
           text: promptText ? `${stripMarkup(promptText)}: not blocked` : "not blocked"
         });
       } else {

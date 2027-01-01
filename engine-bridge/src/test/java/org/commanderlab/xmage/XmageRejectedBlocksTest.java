@@ -28,6 +28,7 @@ class XmageRejectedBlocksTest {
     private static final String BEARS = "Grizzly Bears";
     private static final String GIANT = "Hill Giant";
     private static final String TROMOKRATIS = "Tromokratis";
+    private static final String TITHES = "Archangel of Tithes";
     private static final String PROTECTOR = "Gaea's Protector";
 
     @Test
@@ -57,7 +58,18 @@ class XmageRejectedBlocksTest {
         assertEquals(Map.of(PROTECTOR, 1), outcome.blockers());
     }
 
-    private record Outcome(int asks, Map<String, Integer> blockers) {
+    @Test
+    void aBlockWithACostIsPaidOnceAndStays() {
+        // Archangel of Tithes: while it attacks, each creature can block only if {1} is paid for it.
+        // The payment cannot be taken back here, so the paid block of the rejected round stands.
+        Outcome outcome = play("rejected-blocks-paid", List.of(TITHES, TROMOKRATIS),
+                List.of(BEARS, GIANT, "Mountain", "Forest"), List.of(TROMOKRATIS, "", TROMOKRATIS));
+        assertEquals(3, outcome.asks(), "only the creature that held back is asked again");
+        assertEquals(2, outcome.payments(), "one payment for each blocker");
+        assertEquals(Map.of(TROMOKRATIS, 2), outcome.blockers());
+    }
+
+    private record Outcome(int payments, int asks, Map<String, Integer> blockers) {
     }
 
     /** P1 attacks P2 with everything; P2 answers its block frames with {@code answers} in order. */
@@ -70,12 +82,13 @@ class XmageRejectedBlocksTest {
         XmageFullGameSession session = started.session();
         Game game = session.restorationGame();
         int asks = 0;
+        int payments = 0;
         for (int step = 0; step < 100; step++) {
             String decisionClass = XmageActualCardCorpusTest.decisionClass(started);
             switch (decisionClass) {
                 case "priority" -> {
                     if (game.getStep().getType() == PhaseStep.DECLARE_BLOCKERS) {
-                        return new Outcome(asks, blockers(game));
+                        return new Outcome(payments, asks, blockers(game));
                     }
                     XmageActualCardCorpusTest.pass(started, tag + "-pass-" + step);
                 }
@@ -91,10 +104,28 @@ class XmageRejectedBlocksTest {
                                 offered(session, "attacker_id", attacker));
                     }
                 }
+                case "choose_use" -> {
+                    payments++;
+                    XmageActualCardCorpusTest.submit(started, tag + "-pay-" + step,
+                            XmageActualCardCorpusTest.labelled(started, "Yes"));
+                }
+                case "mana_payment" -> XmageActualCardCorpusTest.submit(
+                        started, tag + "-mana-" + step, mana(session));
                 default -> fail("unexpected decision " + decisionClass);
             }
         }
         return fail("combat did not get past the blocks");
+    }
+
+    /** The first way to pay: a land, or the mana it just made. */
+    private static JsonObject mana(XmageFullGameSession session) {
+        for (JsonElement element : session.legalActionsPayload().getAsJsonArray("actions")) {
+            JsonElement type = element.getAsJsonObject().getAsJsonObject("metadata").get("option_type");
+            if (type != null && type.getAsString().startsWith("mana_")) {
+                return element.getAsJsonObject();
+            }
+        }
+        return fail("nothing to pay with: " + session.legalActionsPayload());
     }
 
     private static Map<String, Integer> blockers(Game game) {

@@ -3936,6 +3936,24 @@ console.log(JSON.stringify({rail, ledger, afterBlk, clearedStep, clearedTurn}));
     assert out["clearedTurn"]["entries"] == []
 
 
+def test_own_combat_list_replaces_blocks_the_engine_rejected() -> None:
+    """The engine asks for a rejected declaration again (#2691): only the last answer counts."""
+    out = _node_json("""
+const P1a = require('./play_p1a.js');
+const ask = (id, blocker) => ({decision_id: id, decision_class: 'declare_blocker', prompt: blocker,
+  legal_options: ['x', 'y'].map((a) => ({option_id: a, option_type: 'declare_blocker',
+    label: blocker + ' blocks ' + a, metadata: {blocker_id: blocker, attacker_id: a}})),
+  pilot_state: {turn_number: 5, step: 'declare_blockers'}});
+let ledger = P1a.emptyCombatLedger();
+for (const [id, blocker, answer] of [['1', 'elf', ['x']], ['2', 'bear', []],
+    ['3', 'elf', []], ['4', 'bear', ['x', 'y']]]) {
+  ledger = P1a.recordOwnCombatAnswer(ledger, ask(id, blocker), answer);
+}
+console.log(JSON.stringify(ledger.entries.map((e) => [e.blockerId, e.attackerId || null])));
+""")
+    assert out == [["elf", None], ["bear", "x"], ["bear", "y"]]
+
+
 _P1A_IO_PRELUDE = """
 const P1a = require('./play_p1a.js');
 const atk = {decision_id: 'atk-1', decision_class: 'declare_attacker',

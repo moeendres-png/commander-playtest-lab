@@ -122,9 +122,9 @@ class BlockRound:
     def _taken_now(self, blocker_id: str) -> set[str]:
         """Attackers another blocker probably holds: a preference, no statement about the board.
 
-        It answered earlier in this round, or the engine left it out of the last one, which it
-        does while a block stands. A block that was just taken off still counts until its
-        creature is asked again.
+        It answered earlier in this round, or it was left out of the last one because its block
+        stands: since #2691 only a block with a cost does, all others are taken back and asked
+        again. A block that was just taken off still counts until its creature is asked again.
         """
         return {
             attacker
@@ -163,9 +163,9 @@ class BlockRound:
         if step < len(alone):
             return True, alone[step][1] if alone[step][0] == blocker_id else None
         step -= len(alone)
-        # Last, one fixed plan with one creature per attacker, held for several re-asks: the engine
-        # frees only the creatures of a rejected block, so a standing block outside the plan is
-        # taken down first and its creature then follows the plan too.
+        # Last, one fixed plan with one creature per attacker, held for several re-asks: a block
+        # with a cost stands until the engine takes it down (#2691), and only then does its
+        # creature follow the plan too.
         if step < len(self.offers) + 1:
             return True, self._one_blocker_each().get(blocker_id)
         return False, None
