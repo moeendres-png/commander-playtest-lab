@@ -10,6 +10,7 @@ can take a seat, be simulated and be compared.
 
 from __future__ import annotations
 
+import json
 import re
 import threading
 from collections import Counter
@@ -113,6 +114,33 @@ def store_text_deck(
         "commanders": check["commanders"],
         "count": check["count"],
         "unchanged": revision_id == parent,
+    }
+
+
+def store_ready_deck(store: StudioStore, ready_id: str, name: str, path: Path) -> dict[str, object]:
+    """Take a ready-made deck of the repository as a deck of the host, so it can sit at seat 1.
+
+    It keeps one id per ready-made deck: taken twice, it is the same deck and revision. It passes
+    the same check as a pasted list."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    deck = raw["deck"] if isinstance(raw.get("deck"), dict) else raw
+    lines: dict[bool, list[str]] = {True: [], False: []}
+    for card in deck["cards"]:
+        lines[card["zone"] == "commander"].append(f"{card['quantity']} {card['oracle_name']}")
+    text = "\n".join(["Commander", *lines[True], "", "Deck", *lines[False], ""])
+    check, read = play_decks._check(play_decks.card_index(store), text, name)
+    if not check["ok"]:
+        raise ListRefused(check)
+    deck_id = f"ready-{_SLUG.sub('-', ready_id.casefold()).strip('-')}"
+    revision_id = branch_head(store.connection, deck_id, "main")
+    if revision_id is None:
+        revision_id = _store(store, read, deck_id, str(check["name"]), "")
+    return {
+        "deck_id": deck_id,
+        "revision_id": revision_id,
+        "name": check["name"],
+        "commanders": check["commanders"],
+        "count": check["count"],
     }
 
 

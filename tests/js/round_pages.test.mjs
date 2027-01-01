@@ -48,6 +48,13 @@ test("the deck asked for is never replaced silently", () => {
   assert.deepEqual(Round.startDeck({ decks: [] }, null, null, "Ann"), { id: "", missing: false });
 });
 
+test("a ready-made deck is offered until it is an own deck", () => {
+  const opponents = [{ deck_id: "precon/2011/counterpunch" }, { deck_id: "precon/2024/animated-army" }];
+  assert.deepEqual(Round.readyDecks({ opponents }), opponents);
+  assert.deepEqual(Round.readyDecks({ opponents, decks: [{ deck_id: "ready-precon-2011-counterpunch" }] }), [opponents[1]]);
+  assert.deepEqual(Round.readyDecks({}), []);
+});
+
 test("the start request carries the table as shown", () => {
   const round = { own: "r1", ownStyle: 0.25, opponents: [{ id: "a", playStyle: 1 }, { id: "r3", playStyle: 0 }] };
   const plain = { round, human: false, free: null, range: "ALL", pace: 250, seed: 7 };

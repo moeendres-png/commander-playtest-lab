@@ -51,6 +51,11 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
       posts.push(route.request().postDataJSON());
       return json(route, { game_id: "fresh", interactive: true });
     });
+    await page.route("**/api/decks/from-ready", (route) => {
+      const { deck_id } = route.request().postDataJSON();
+      return deck_id === "pre-9" ? json(route, { detail: { problems: [{ message: "Deutsch", message_en: "Synthetic problem" }] } }, 422)
+        : json(route, { deck_id: `ready-${deck_id}`, revision_id: "ready@1", name: "Precon 8", commanders: ["General 8, the Tested"], count: 100 });
+    });
     await page.route("**/partie.html**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>game</title>" }));
     await page.route("**/api/simulations/batch", (route) => { posts.push(route.request().postDataJSON()); series = batch("running", [game(1000, 0)], undefined); return json(route, { batch_id: "batch-7" }); });
     await page.route("**/api/simulations/batches", (route) => json(route, series ? [series] : []));
@@ -93,6 +98,17 @@ const DONE = batch("completed", [game(1000, 0), game(1001, 1), game(1002, 2), ga
     await page.locator(".seat-tile").first().click();
     assert.equal(await picker.locator(".deck-tile", { hasText: "short" }).isDisabled(), true);
     await page.keyboard.press("Escape");
+    // a ready-made deck becomes the own deck; one that is refused says why and changes nothing
+    await page.locator(".seat-tile").first().click();
+    await picker.locator(".deck-tile", { hasText: "Precon 9" }).click();
+    await picker.getByText("Not taken over: Synthetic problem").waitFor();
+    await picker.locator(".deck-tile", { hasText: "Precon 8 · ready-made" }).click();
+    await picker.waitFor({ state: "detached" });
+    assert.match(await page.locator(".seat-tile").first().getAttribute("aria-label"), /General 8/);
+    await page.locator(".seat-tile").first().click();
+    assert.equal(await picker.locator(".deck-tile", { hasText: "Precon 8" }).count(), 1, "taken over, it is listed once");
+    await picker.locator(".deck-tile", { hasText: "Own · main" }).click();
+    await picker.waitFor({ state: "detached" });
     // a refused start says so and gives the button back
     refuse = true;
     await start(page).click();

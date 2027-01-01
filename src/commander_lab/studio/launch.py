@@ -791,6 +791,14 @@ def opponent_decks() -> list[dict[str, object]]:
     ]
 
 
+def ready_deck(deck_id: str) -> tuple[str, Path]:
+    """Name and file of a preconstructed deck; ``KeyError`` when there is none with this id."""
+    for known, name, _commanders, _year, path in _precons():
+        if known == deck_id:
+            return name, path
+    raise KeyError(deck_id)
+
+
 def cards_unknown_to_pilots(snapshot: dict[str, object]) -> list[str]:
     """Card names of a deck snapshot the pilots' public card catalog has no entry for.
 
