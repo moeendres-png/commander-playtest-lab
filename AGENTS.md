@@ -32,34 +32,30 @@ Tests that compare with an older commit need history: in a shallow clone run
 ## 1. Mission and scope
 
 A Magic: The Gathering Commander simulator for real deck-building decisions: it plays real 100-card
-decks rules-correctly, so simulated games can stand in for real ones (`docs/PROJECT_MISSION.md`). It is
-part of the local Commander Studio (BUILD, PLAY, SIMULATE); before Studio work read
-`docs/STUDIO_CHARTA_V2.md` (the Owner accepted only its §5) and the register.
+decks rules-correctly, so simulated games can stand in for real ones (`docs/PROJECT_MISSION.md`). The
+Commander Studio here is PLAY and SIMULATE; deck building lives in the two BUILD studios below. Before
+Studio work read `docs/STUDIO_CHARTA_V2.md` (the Owner accepted only its §5) and the register.
 
 - Cover as many cards as possible. Where a rare interaction cannot be fully correct, record the gap
   visibly and move on.
 - Four players is the usual game. PLAY runs 2 to 6 seats, SIMULATE 2 to 8 (E16, E18). Above the
   qualified range a result is a `SIMULATED_RESULT`, not a qualification.
 - Only objective data with provenance; every count with its denominator; cohorts never added; source
-  data bound to one commander. A card without a reading has no value and no tier, never 0.
-- The tier list shows the ratings in `data/ratings` (E25): labelled model readings by one written guide,
-  0 to 100, for Chulane and Tam, no measure of playing strength, not qualified. Usage data is a separate
-  view. Neither enters the other, and simulation results enter neither: they appear as evidence with
-  maturity R0 to R3, at most R1 while the Studio records no controls, card competence check, pilot audit
-  or Owner acceptance for R2/R3. "Kartenverständnis (Modellurteil)" in the card window stays Chulane
-  only, without tier or rank. The Owner's marks are never a rating.
-- Chulane, Teller of Tales is the only active owner deck for optimization
-  (`docs/OWNER_DECK_FOCUS_CURRENT.md`); TAM is the second commander in BUILD (E14) and becomes an equal
-  optimization goal once Chulane has one proven swap (E29). RogShai data is regression data only.
-- Three separate programs (E29, E30, E32): `owner-build-studio` (public, E33) is the Owner's standalone
-  BUILD studio for Chulane (E31 baseline) and Tam with the Owner's collection and guide-value purchase
-  lists; `deckbuild-studio` (private) is for the Owner's friends (BUILD only, separate fixed collection,
-  never mixed with the Owner's collection); `commander-playtest-lab` owns PLAY, SIMULATE, `engine-bridge/`,
-  pilots, `qualification/`, and the Owner-signed Architecture Freeze. PLAY exists only here; the Owner
-  hosts it at home on the local network and decks from both BUILD studios enter as exported text lists.
+  data bound to one commander. A missing reading is unknown, never 0.
+- Ratings, tier list, collection and purchase lists live in `owner-build-studio` (E32, E35). Simulation
+  results enter none of them: here they appear as evidence with maturity R0 to R3, at most R1 while the
+  Studio records no controls, card competence check, pilot audit or Owner acceptance for R2/R3.
+- Chulane, Teller of Tales and Tam, the Possibility are equal optimization goals (E29, E31;
+  `docs/OWNER_DECK_FOCUS_CURRENT.md`). RogShai data is regression data only.
+- Three separate programs (E29, E30, E32, E35): `owner-build-studio` (public, E33) is the Owner's BUILD
+  studio for Chulane and Tam with the Owner's collection, ratings and guide-value purchase lists;
+  `deckbuild-studio` (private) is for the Owner's friends (BUILD only, its own fixed collection, never
+  mixed with the Owner's); `commander-playtest-lab` owns PLAY, SIMULATE, `engine-bridge/`, pilots,
+  `qualification/`, and the Owner-signed Architecture Freeze. PLAY exists only here; the Owner hosts it at
+  home on the local network and decks from both BUILD studios enter as exported text lists. Each
+  repository holds the data it needs and no other (E35): nothing that only BUILD reads is added here.
   After an engine repin, renew `deckbuild-studio`'s card-finder list (`table_cards.json`) and
-  `owner-build-studio`'s read-only `data/cards/xmage_card_facts.json`. New and unrated cards may be rated
-  by the guide; existing ratings are not repeated.
+  `owner-build-studio`'s read-only `data/cards/xmage_card_facts.json`.
 
 `ARCHITECTURE_FREEZE = CLAIMED` (Owner-signed:
 `docs/architecture_freeze_20261010/ARCHITECTURE_FREEZE_ADR.md`). `PRODUCTION_PROVIDER = XMAGE`
@@ -287,28 +283,18 @@ New repository content names no AI model or vendor, except this file, `CLAUDE.md
 and skill files, dated records and commit trailers.
 
 Everything else may be committed: deck lists, card data, the Owner's collection, stores and exports,
-measurement data, ratings and prices from allowed sources, with provenance, timestamp and denominator.
-The Owner's own data that is not sensitive may also be published and passed on (E34). That release is no
-permission from another site: `src/commander_lab/studio/sources.py` records each source's terms and never
-a permission we do not have. Files already committed from a source that forbids passing them on stay until the Owner
-decides (`owner-build-studio` #7); new ones stay out unless the Owner decides otherwise for that source.
-Model judgements stay labelled as such. The
+measurement data and ratings, with provenance, timestamp and denominator, each in the repository that
+needs it (§1). The Owner's own data that is not sensitive may also be published and passed on (E34). Data from sites
+that forbid redistribution may lie in the repository that needs it, by the Owner's decision (E35). That is
+no permission from those sites, and sites that forbid automated access are still not read; each source's
+terms are recorded in `owner-build-studio` (`src/owner_build_studio/sources.py`). Model judgements stay
+labelled as such. The
 Studio sends no telemetry and automatic session sharing stays off; outward go only fetches of public
-card images and card data, without referrer or credentials, and the price fetches below.
+card images and card data, without referrer or credentials.
 
-**Prices** exist only for the purchase lists (register, „Preise für TAM“ and E26): for cards not yet owned,
-in the purchase view, with sum, sorting, budget filter and the marking as a guide value
-(Richtwert). Each has source and timestamp; a missing price is unknown, never 0 €. Prices never feed
-suggestions, cut/swap, evidence or maturity, ratings, the tier list, rankings or simulation figures.
-Chulane purchases show the same guide values under caps of 5 € for creatures and 2 € for everything
-else (register E26: recorded in the scope reconciliation, not verbatim). No purchase handling, no paid service. A source must be listed in
-`src/commander_lab/studio/sources.py` with access status `ok` or `ok_with_conditions`. One Owner
-exception of 2026-11-22: Cardmarket's published price guide and singles product list may be downloaded
-although their status is `unclear`, on the Owner's command only, once per file and day, with an honest
-User-Agent, stopping at any status other than 200 and never circumventing access protection; no
-Cardmarket page is read, the terms on automated retrieval are unverified and the risk lies with the
-Owner. (Co-Lead reading, register: the Owner's words do not name the price guide, which came afterwards
-as the replacement, #1637 comment 7077232382; to be confirmed at acceptance.)
+**Prices** do not exist here. Purchase lists and guide values live only in `owner-build-studio`, under the
+rules of its `AGENTS.md` §3 (E26, E35). No price, purchase handling or paid service enters this
+repository, its evidence, ratings or simulation figures.
 
 ## 13. Semantic Completion Rule
 

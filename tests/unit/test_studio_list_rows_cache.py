@@ -9,7 +9,7 @@ from commander_lab.studio.decks import RevisionCard, list_rows
 
 
 def _store(tmp_path: Path) -> StudioStore:
-    from tests.unit.test_studio_builder import _fill
+    from tests.unit.studio_decks import _fill
 
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)

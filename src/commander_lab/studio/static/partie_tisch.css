@@ -57,7 +57,7 @@
     grid-template-rows:48px repeat(6,auto) minmax(0,1fr) auto auto auto auto auto}
   body:has(>#game)>#brand{grid-area:1/1/2/2;height:48px;min-height:0;flex-wrap:nowrap;border:0;background:var(--ink-0);padding-block:0;gap:var(--sp-2)}
   body:has(>#game)>#brand::after{display:none}
-  body:has(>#game) #brand :is(.brand-word,.commander-badge,.spacer){display:none}
+  body:has(>#game) #brand :is(.brand-word,.spacer){display:none}
   body:has(>#game):not(.game-menu-open) #areas{display:none}
   body:has(>#game) #areas{gap:0}
   body:has(>#game) #areas a{padding:var(--sp-1) var(--sp-2);min-height:36px}

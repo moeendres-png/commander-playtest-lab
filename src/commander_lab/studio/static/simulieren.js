@@ -269,12 +269,16 @@ const StudioSeries = (() => {
       return;
     }
     const table = state.table, query = new URLSearchParams(location.search), ids = (table.opponents || []).map((deck) => deck.deck_id);
-    const own = StudioRound.startDeck(table, query.get("revision"), saved, StudioCommander.current);
+    const own = StudioRound.startDeck(table, query.get("revision") ?? query.get("deck"), saved, StudioCommander.current);
     let opponents = StudioRound.fromSaved(saved, new Set(ids), { min: MIN, max: MAX });
     if (!opponents.length) opponents = StudioRound.fillUp([], 3, [...((table.pods || {}).precon || []).filter((id) => ids.includes(id)), ...ids]);
     state.round = StudioRound.mount($("round"), { table, min: MIN, max: MAX, own: own.id, opponents, center: [startButton, countBox, startNote], change: drawStart });
     drawStart();
     notice(own.missing ? el("p", { class: "pill warn round-notice", role: "status" }, t("The requested revision is no longer saved. Please choose a deck.", "Der gewünschte Stand ist nicht mehr gespeichert. Bitte wähle ein Deck.")) : null);
+    StudioDeckList.mount($("deck-entry-form"), { decks: table.decks, stored: (made) => {
+      const address = new URL(location.href); address.hash = ""; address.searchParams.set("revision", made.revision_id); location.href = address.toString();
+    } });
+    if (location.hash === "#deck-entry" || !(table.decks || []).length) $("deck-entry").open = true;
     await loadList();
     // the series asked for, else one that is running right now; an old result is not pushed on anyone
     const live = state.list.find(running), wanted = query.get("serie") || (live && live.batch_id);

@@ -1,4 +1,4 @@
-"""Issue #1662 Part 4 UI tests: postgame sheet in partie.html/partie.js and play notes + replace entry in app.js."""
+"""Issue #1662 Part 4 UI tests: postgame sheet in partie.html/partie.js and the play notes of the Compare page."""
 
 from __future__ import annotations
 
@@ -29,26 +29,27 @@ def _node(script: str) -> object:
 def test_postgame_ui_static_guards_and_html_wiring() -> None:
     partie_html = (STATIC / "partie.html").read_text(encoding="utf-8")
     partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    compare_js = (STATIC / "vergleich.js").read_text(encoding="utf-8")
 
     assert (
         '<section id="postgame-sheet" class="postgame-sheet" role="region" aria-label="Postgame sheet" hidden></section>'
         in partie_html
     )
 
-    assert "function buildReplaceCardHref(" in partie_js
     assert "function renderPostgameSheet(" in partie_js
     assert "async function loadPostgameSheet(" in partie_js
     assert "/postgame" in partie_js
     assert "/notes" in partie_js
-    assert "Replace this card →" in partie_js
 
-    assert "/play-notes" in app_js
-    assert "Notes from played games (PLAYED_GAME)" in app_js
-    assert "applyReplaceUrlParams" in app_js
+    assert "/play-notes" in compare_js
+    assert "Notes from played games" in compare_js
 
     style_attr_re = re.compile(r"setAttribute\(\s*['\"]style['\"]|style\s*=")
-    for name, text in (("partie.html", partie_html), ("partie.js", partie_js), ("app.js", app_js)):
+    for name, text in (
+        ("partie.html", partie_html),
+        ("partie.js", partie_js),
+        ("vergleich.js", compare_js),
+    ):
         assert "innerHTML" not in text, name
         assert "outerHTML" not in text, name
         assert "insertAdjacentHTML" not in text, name
@@ -300,20 +301,11 @@ let src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
 src = src.replace(/\nstart\(\);\s*$/, '\n');
 const make = new Function(
   'document', 'window', 'location', 'history', 'fetch', 'localStorage', 'sessionStorage', 'setTimeout', 'clearTimeout', 'requestAnimationFrame',
-  src + '\n;return { state, buildReplaceCardHref, renderPostgameSheet, loadPostgameSheet, openGame, start };'
+  src + '\n;return { state, renderPostgameSheet, loadPostgameSheet, openGame, start };'
 );
 const page = make(document, window, window.location, { replaceState() {} }, fetchStub, localStorage, { getItem: () => null, removeItem() {} }, () => 0, () => {}, () => 0);
 
 (async () => {
-  assert.strictEqual(
-    page.buildReplaceCardHref('Sol Ring', 'chulane@rev1'),
-    'index.html?replace=Sol%20Ring&revision=chulane%40rev1'
-  );
-  assert.strictEqual(
-    page.buildReplaceCardHref('Sol Ring', null),
-    'index.html?replace=Sol%20Ring&revision='
-  );
-
   const sheet = registry['postgame-sheet'];
   assert.strictEqual(sheet.hidden, true);
 
@@ -341,10 +333,7 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   assert.ok(text.includes('Seat 2Grizzly BearsCombat52'));
   assert.ok(text.includes('Kam zu spaet'));
 
-  const links = sheet.querySelectorAll('a');
-  assert.ok(links.length >= 6);
-  assert.ok(links.every((a) => a.textContent === 'Replace this card →'));
-  assert.ok(links.some((a) => (a.href || a.getAttribute('href')) === 'index.html?replace=Sol%20Ring&revision=chulane%40rev1'));
+  assert.strictEqual(sheet.querySelectorAll('a').length, 0);
 
   // Submit note form -> POST /api/games/played-1/notes + reload
   const sel = sheet.querySelector('select');
@@ -373,258 +362,6 @@ const page = make(document, window, window.location, { replaceState() {} }, fetc
   assert.ok(!simBox.textContent.includes('PLAYED_GAME'));
   assert.ok(simBox.textContent.includes('unknown'));
   assert.ok(simBox.textContent.includes('Lost'));
-
-  console.log(JSON.stringify({ ok: true }));
-})();
-"""
-    )
-    assert out == {"ok": True}
-
-
-def test_app_js_play_notes_and_replace_param_via_node() -> None:
-    out = _node(
-        r"""
-const fs = require('fs');
-const assert = require('assert');
-
-class ClassList {
-  constructor(el) { this.el = el; this.set = new Set(); }
-  add(...names) { names.forEach((n) => n && this.set.add(n)); this.el._className = [...this.set].join(' '); }
-  remove(...names) { names.forEach((n) => this.set.delete(n)); this.el._className = [...this.set].join(' '); }
-  toggle(name, force) {
-    if (force === undefined) force = !this.set.has(name);
-    if (force) this.set.add(name); else this.set.delete(name);
-    this.el._className = [...this.set].join(' ');
-  }
-  contains(name) { return this.set.has(name); }
-}
-
-class El {
-  constructor(tag, id = '') {
-    this.tagName = String(tag || 'DIV').toUpperCase();
-    this.nodeType = 1;
-    this.id = id;
-    this.children = [];
-    this.attrs = {};
-    this.dataset = {};
-    this.listeners = {};
-    this.hidden = false;
-    this.disabled = false;
-    this._value = '';
-    this.checked = false;
-    this._text = '';
-    this._className = '';
-    this.classList = new ClassList(this);
-    this.style = {};
-    this.options = [];
-  }
-  set className(v) {
-    this._className = String(v || '');
-    this.classList.set = new Set(this._className.split(/\s+/).filter(Boolean));
-  }
-  get className() { return this._className; }
-  set textContent(v) { this._text = v == null ? '' : String(v); this.children = []; }
-  get textContent() {
-    if (!this.children.length) return this._text;
-    return this._text + this.children.map((c) => (typeof c === 'string' ? c : c.textContent)).join('');
-  }
-  set value(v) { this._value = v == null ? '' : String(v); }
-  get value() { return this._value; }
-  setAttribute(k, v) {
-    this.attrs[k] = String(v);
-    if (k === 'id') this.id = String(v);
-    if (k === 'class') this.className = String(v);
-  }
-  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
-  append(...nodes) {
-    for (const n of nodes) {
-      if (n == null) continue;
-      if (typeof n === 'string' || n.nodeType === 3) {
-        this.children.push(typeof n === 'string' ? n : n.textContent);
-      } else {
-        this.children.push(n);
-        if (this.tagName === 'SELECT' && n.tagName === 'OPTION') this.options.push(n);
-      }
-    }
-  }
-  replaceChildren(...nodes) { this.children = []; this.options = []; this._text = ''; this.append(...nodes); }
-  appendChild(node) { this.append(node); return node; }
-  insertBefore(node) { this.append(node); return node; }
-  removeChild() {}
-  insertAdjacentElement() {}
-  prepend(...nodes) { this.children = [...nodes.filter((n) => n != null), ...this.children]; }
-  removeAttribute(k) { delete this.attrs[k]; }
-  contains(node) { return this.all().includes(node); }
-  addEventListener(k, f) { (this.listeners[k] ||= []).push(f); }
-  removeEventListener() {}
-  all() {
-    const out = [this];
-    for (const c of this.children) {
-      if (c && typeof c !== 'string' && c.all) out.push(...c.all());
-    }
-    return out;
-  }
-  querySelectorAll(sel) {
-    const nodes = this.all();
-    if (sel.startsWith('.')) return nodes.filter((n) => n.classList.contains(sel.slice(1)));
-    return nodes.filter((n) => n.tagName === sel.toUpperCase());
-  }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-  closest() { return null; }
-  focus() {}
-}
-
-const registry = {};
-for (const id of [
-  'commander-select', 'theme-toggle', 'deck-select', 'new-deck', 'import-text',
-  'branch-select', 'new-branch', 'counter', 'check-pill', 'save-state', 'save',
-  'deck-labels', 'history', 'export', 'data-state', 'auto-deck-note', 'q',
-  'color-filter', 'filter-toggle', 'filter-count', 'filters-more', 'type-filter',
-  'role-filter', 'label-filter', 'mv-min', 'mv-max', 'f-free', 'f-notin', 'f-fav',
-  'f-excl', 'f-tier', 'f-sim-label', 'f-sim', 'f-sim-text', 'f-unowned', 'cohort',
-  'bracket-bar', 'gc-band-bar', 'universe', 'universe-info', 'sort',
-  'quick-filter-presets', 'view-toggle', 'columns', 'pool-count', 'column-menu',
-  'pool-body', 'play-row', 'play-state', 'deck-tabs', 'deck-body', 'preview',
-  'modal', 'modal-box', 'toast',
-]) {
-  registry[id] = new El(id.includes('select') || ['universe', 'sort', 'cohort', 'type-filter', 'role-filter', 'label-filter'].includes(id) ? 'select' : 'div', id);
-}
-registry['f-free'].checked = true;
-registry['f-tier'].checked = true;
-registry['preview'].append(new El('img'));
-
-const document = {
-  getElementById: (id) => registry[id] || null,
-  createElement: (tag) => new El(tag),
-  createTextNode: (text) => ({ nodeType: 3, textContent: String(text) }),
-  addEventListener() {},
-  querySelectorAll: () => [],
-  querySelector: () => null,
-  body: new El('body'),
-  documentElement: new El('html'),
-  activeElement: null,
-};
-
-const memStore = new Map();
-const localStorage = {
-  getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
-  setItem: (k, v) => { memStore.set(k, String(v)); },
-  removeItem: (k) => { memStore.delete(k); },
-};
-const location = { search: '?replace=Sol%20Ring&revision=chulane%40rev1', pathname: '/index.html' };
-const window = { localStorage, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), location, innerWidth: 1280, innerHeight: 800 };
-
-const requestedPaths = [];
-const fetchStub = async (path) => {
-  requestedPaths.push(path);
-  if (path.startsWith('/api/commanders')) {
-    return { ok: true, json: async () => [{ name: 'Chulane, Teller of Tales', short: 'Chulane', has_data: true, in_collection: true, source_decks: 10 }] };
-  }
-  if (path.startsWith('/api/pool?')) {
-    return {
-      ok: true,
-      json: async () => ({
-        commander_ids: ['cmd-chulane'],
-        cohorts: { all: 10 },
-        small_denominator: 30,
-        roles: ['ramp'],
-        cards: [
-          { card_id: 'cmd-chulane', name: 'Chulane, Teller of Tales', group: 'Creature', mana_cost: '{2}{G}{W}{U}', mana_value: 5, colors: 'GUW', owned: 1, available: 1, reserved: 0, basic: false, roles: [], labels: [], text: '', type_line: 'Legendary Creature', has_image: false, decks: { all: 10 }, decks_known: true },
-          { card_id: 'c-sol', name: 'Sol Ring', group: 'Artifact', mana_cost: '{1}', mana_value: 1, colors: '', owned: 1, available: 1, reserved: 0, basic: false, roles: ['ramp'], labels: [], text: '{T}: Add {C}{C}.', type_line: 'Artifact', has_image: false, decks: { all: 10 }, decks_known: true },
-        ],
-      }),
-    };
-  }
-  if (path.startsWith('/api/decks/') && path.includes('/play-notes')) {
-    return {
-      ok: true,
-      json: async () => ({
-        deck_id: 'chulane',
-        revision_id: 'chulane@rev1',
-        notes: [
-          { note_id: 1, game_id: 'played-1', deck_id: 'chulane', revision_id: 'chulane@rev1', card_name: 'Sol Ring', note_text: 'Immer stark auf T1', action_hint: 'keep', created_at: '2026-11-27T18:06:00Z' },
-        ],
-      }),
-    };
-  }
-  if (path === '/api/decks') {
-    return {
-      ok: true,
-      json: async () => [{
-        deck_id: 'chulane',
-        name: 'Chulane',
-        commanders: ['Chulane, Teller of Tales'],
-        labels: [],
-        branches: [{ branch: 'main', revision_id: 'chulane@rev1', cards: 2, has_draft: false }],
-      }],
-    };
-  }
-  if (path === '/api/revisions/chulane%40rev1') {
-    return {
-      ok: true,
-      json: async () => ({
-        revision_id: 'chulane@rev1',
-        cards: [
-          { card_id: 'cmd-chulane', quantity: 1, zone: 'commander' },
-          { card_id: 'c-sol', quantity: 1, zone: 'main' },
-        ],
-        issues: [],
-        shape: { lands: 0, types: {}, curve: {} },
-        roles: { ramp: 1 },
-        combos: null,
-      }),
-    };
-  }
-  if (path === '/api/decks/chulane/branches/main/draft') {
-    return { ok: true, json: async () => ({ draft: null }) };
-  }
-  if (path.startsWith('/api/cohorts') || path.startsWith('/api/simulations') || path === '/api/games' || path.startsWith('/api/universe') || path.startsWith('/api/layers')) {
-    return { ok: true, json: async () => (path.includes('gc-bands') ? null : []) };
-  }
-  if (path === '/api/check') {
-    return { ok: true, json: async () => ({ issues: [], shape: { lands: 0, types: {}, curve: {} }, roles: { ramp: 1 }, combos: null }) };
-  }
-  if (path.startsWith('/api/allocation')) return { ok: true, json: async () => ({ cards: {} }) };
-  if (path === '/api/swap') return { ok: true, json: async () => ({ roles: ['ramp'], candidates: [], source_label: 'all', of: 10, lift_min_n: 5 }) };
-  if (path.startsWith('/api/cards/')) return { ok: true, json: async () => ({ used_in: [], edhrec_lines: [] }) };
-  if (path === '/api/data-state') return { ok: true, json: async () => ({}) };
-  return { ok: true, json: async () => ({}) };
-};
-
-const files = [
-  'ui.js', 'commander.js', 'search.js', 'cardduel.js', 'cutlab.js', 'allocation.js',
-  'buildlist.js', 'exportformats.js', 'zahl.js', 'kartenverstaendnis.js', 'diffimpact.js',
-  'deckfacts.js', 'deckevidence.js', 'castability.js', 'packages.js', 'paired.js',
-  'deckseries.js', 'experiments.js', 'corpusaudit.js', 'kartenauswertung.js', 'cardtrend.js',
-  'overview.js', 'gcband.js', 'wishlist.js', 'cohort.js', 'app.js',
-];
-let src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n;\n');
-src = src.replace(/\nstart\(\);\s*$/, '\n');
-const make = new Function(
-  'document', 'window', 'location', 'history', 'fetch', 'localStorage', 'sessionStorage', 'setTimeout', 'clearTimeout', 'requestAnimationFrame',
-  src + '\n;return { state, start, renderDeck };'
-);
-const page = make(document, window, location, { replaceState() {} }, fetchStub, localStorage, { getItem: () => null, removeItem() {} }, () => 0, () => {}, () => 0);
-
-(async () => {
-  await page.start();
-
-  const playNotesCall = requestedPaths.find((p) => p.includes('/api/decks/chulane/play-notes'));
-  assert.ok(playNotesCall && playNotesCall.includes('revision_id=chulane%40rev1'));
-  assert.strictEqual(page.state.playNotes.length, 1);
-  assert.strictEqual(page.state.playNotes[0].card_name, 'Sol Ring');
-
-  const deckBodyText = registry['deck-body'].textContent;
-  assert.ok(deckBodyText.includes('Notes from played games (PLAYED_GAME)'));
-  assert.ok(deckBodyText.includes('Immer stark auf T1'));
-  assert.ok(deckBodyText.includes('Note: keep'));
-  assert.ok(deckBodyText.includes('2026-11-27 18:06'));
-
-  // ?replace=Sol Ring&revision=chulane@rev1 opens card modal + renders hint
-  assert.ok(page.state.replaceCardHint && page.state.replaceCardHint.cardName === 'Sol Ring');
-  assert.ok(deckBodyText.includes('Replace card (postgame report): Sol Ring'));
-  assert.strictEqual(page.state.modalCardId, 'c-sol');
-  assert.strictEqual(registry['modal'].hidden, false);
 
   console.log(JSON.stringify({ ok: true }));
 })();

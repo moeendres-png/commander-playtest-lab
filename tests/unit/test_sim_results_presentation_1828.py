@@ -336,16 +336,11 @@ def test_paired_series_live_interim_ab_delta_and_seed_pairs(tmp_path: Path) -> N
     assert pairs[0]["difference"] == 1.0
 
 
-def test_paired_and_app_js_render_ab_card_seed_table_and_placements() -> None:
+def test_paired_js_renders_ab_card_seed_table_and_placements() -> None:
     paired_js = (STATIC / "paired.js").read_text(encoding="utf-8")
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
-    app_src = app_js[app_js.index("// BEGIN batch-interim") : app_js.index("// END batch-interim")]
+    mission_js = (STATIC / "missioncontrol.js").read_text(encoding="utf-8")
 
-    # Keep tierlist simulation weight strictly 0 (verified in queries/tierlist)
-    tierlist_js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    assert "interim_summary" not in tierlist_js and "placements_modeled" not in tierlist_js
-
-    # Node test for paired.js A/B Decision card + Seed-Pair table & app.js resumed ETA
+    # Node test for paired.js A/B Decision card + Seed-Pair table & missioncontrol.js resumed ETA
     out = _run_node(
         f"""
 const StudioUI = {{
@@ -366,8 +361,8 @@ const makeNode = (tag, props, ...kids) => ({{
 }});
 const document = {{ getElementById: () => null }};
 
-{app_src}
 {paired_js}
+{mission_js}
 
 // Check resumed ETA accuracy with run_seeds_planned=12 (2 done of 12 left -> 10 left = 50 min at 12/h)
 const eta = batchPaceEta({{
@@ -452,15 +447,3 @@ console.log(JSON.stringify({{
     assert "Frage „größer als" in out["decidedNotAboveThresholdFlag"][1]
     assert "mit nein beantwortet" in out["decidedNotAboveThresholdFlag"][1]
     assert "Keine auswertbaren Paare" in out["noPairsFlag"][1]
-
-
-def test_simulation_tierlist_weight_remains_zero() -> None:
-    store_py = (ROOT / "src" / "commander_lab" / "studio" / "queries.py").read_text(
-        encoding="utf-8"
-    )
-    # Also confirm AGENTS rule/regression check on tierliste never reads simulation results
-    tierlist_js = (STATIC / "tierliste.js").read_text(encoding="utf-8")
-    partie_js = (STATIC / "partie.js").read_text(encoding="utf-8")
-    assert "placements_modeled" not in store_py
-    assert "placements_modeled" not in tierlist_js
-    assert "function renderReplayTimeline()" in partie_js

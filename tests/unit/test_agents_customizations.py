@@ -17,7 +17,6 @@ EXPECTED_SKILLS = {
     "engine-perf-duel",
     "qualification-seal",
     "studio-browser-verify",
-    "studio-web-deploy",
 }
 
 

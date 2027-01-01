@@ -526,7 +526,7 @@ def test_an_unknown_table_size_stays_unknown_never_four() -> None:
 # -- the deck builder pages name the table size ------------------------------------------------
 
 
-def test_the_history_row_the_diff_and_the_experiment_name_five_and_six_seats() -> None:
+def test_the_history_row_and_the_experiment_name_five_and_six_seats() -> None:
     out = _run_node(
         _UI
         + """
@@ -541,12 +541,10 @@ const item = (id, seats) => ({ series_id: id, base_ref: 'rev-a', variant_ref: 'r
   pairs_attempted: 25, difference_pp: 4, difference_ci95_pp: null, decision_ci_pp: null, decision_level_pct: null, seeds: [1],
   tested_seats: [0, 1, 2, 3, 4], seats_planned: false, bridge_jar_sha256s: [], bridge_qualification_states: [], covered_by_sealed_epoch: null,
   pilots: [], slot_alignment_state: 'aligned', stop_reason: null });
-const data = { series: [item('s5', 5), item('s6', 6), item('s0', null)], reifegrad: { befunde: { s5: befund(5), s6: befund(6), s0: befund(null) } } };
-const diff = deckSeriesDiffEvidence(h, data, 'rev-a', 'rev-b');
 const cells = deckSeriesCells(h, item('s6', 6), 'base', { open: () => {} }, new Map(), null, befund(6)).map(text);
 process.stdout.write(JSON.stringify({
   ev5: text(deckSeriesEvidence(h, befund(5))), ev0: text(deckSeriesEvidence(h, befund(null))),
-  diff: text(diff), cells,
+  cells,
   exp: [E.experimentTableText({ table: { seats: 5 }, result: { table_size_check: 'consistent' } }), E.experimentTableText({ table: { seats: 6 }, result: { table_size_check: 'consistent' } }), E.experimentTableText({ table: null }),
     E.experimentTableText({ table: { seats: 5 }, result: { table_size_check: 'mismatch' } }), E.experimentTableText({ table: { seats: 6 }, result: { table_size_check: 'unobserved' } }), E.experimentTableText({ table: { seats: 5 } })],
 }));
@@ -557,10 +555,6 @@ process.stdout.write(JSON.stringify({
         in str(out["ev5"])
     )
     assert "· Tischgröße unbekannt" in str(out["ev0"])
-    diff = str(out["diff"])
-    assert "Tisch precon · Tisch mit 5 Sitzen: A = Vergleichsbasis" in diff
-    assert "Tisch precon · Tisch mit 6 Sitzen: A = Vergleichsbasis" in diff
-    assert "Tisch precon · Tischgröße unbekannt: A = Vergleichsbasis" in diff
     cells = out["cells"]
     assert isinstance(cells, list)
     assert any("Tisch mit 6 Sitzen" in str(c) and "Sitze: 1, 2, 3, 4, 5" in str(c) for c in cells)
@@ -853,11 +847,10 @@ const legacyItem = { series_id: 'old', base_ref: 'rev-a', variant_ref: 'rev-b', 
   seats_planned: false, bridge_jar_sha256s: [], bridge_qualification_states: [], covered_by_sealed_epoch: null,
   pilots: [], slot_alignment_state: 'aligned', stop_reason: null };
 const legacyCells = deckSeriesCells(h, legacyItem, 'base', { open: () => {} }, new Map(), null, bare).map(text);
-const legacyDiff = text(deckSeriesDiffEvidence(h, { series: [legacyItem], reifegrad: { befunde: { old: bare } } }, 'rev-a', 'rev-b'));
 process.stdout.write(JSON.stringify({ v: [deckSeriesTableText(5, 'mismatch'), deckSeriesTableText(5, 'consistent', 'aus Plan und gespielten Partien'),
   deckSeriesTableText(4, 'consistent', 'aus den gespielten Partien'), deckSeriesTableText(null, 'unknown'),
   deckSeriesTableText(null, 'unreadable'), deckSeriesTableText(6, 'unobserved', 'aus den gespielten Partien'), deckSeriesTableText(4, 'consistent')],
-  bare: text(deckSeriesEvidence(h, bare)), legacyCells, legacyDiff }));
+  bare: text(deckSeriesEvidence(h, bare)), legacyCells }));
 """
     )
     assert out["v"] == [
@@ -872,7 +865,6 @@ process.stdout.write(JSON.stringify({ v: [deckSeriesTableText(5, 'mismatch'), de
     assert any(
         "Tisch mit 4 Sitzen (aus den gespielten Partien)" in str(c) for c in out["legacyCells"]
     )  # type: ignore[union-attr]
-    assert "Tisch mit 4 Sitzen (aus den gespielten Partien)" in str(out["legacyDiff"])
     # a finding without a table text is unknown, never four seats
     assert str(out["bare"]).endswith("Paare · Tischgröße unbekanntBefundnicht empfehlungsfähig: ")
 

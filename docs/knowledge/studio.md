@@ -2,8 +2,8 @@
 
 ## Seiten
 
-- Startseite ist `/tisch.html`, dazu `/spielen.html` und `/simulieren.html` (PRs #2480 und #2496,
-  2026-12-22). Wer welche Datei hält: `docs/STUDIO_AGENT_ONBOARDING.md` §3.
+- Startseite ist `/spielen.html`, dazu `/simulieren.html`, `/vergleich.html`, `/freunde.html` und
+  `/spieldeck.html` (#2674, 2027-01-01). Alle Seiten und Befehle: `docs/STUDIO_PAGES.md`. Wer welche Datei hält: `docs/STUDIO_AGENT_ONBOARDING.md` §3.
 - Der Spieltisch (`partie.html`) bleibt nur Englisch, ohne Umschalter. Nicht übersetzen (Owner im
   Projekt-Thread, 2026-12-22).
 
@@ -28,7 +28,7 @@
   zwischen den Studios gibt es nicht.
 - `serve --play-only` (Starter: `--nur-play`, Port 8770) startet bei Bedarf nur den Tisch: eigener
   Datenordner (`…-play`, ein Ordner mit einer Sammlung wird abgelehnt) mit Kartendaten, Engine und
-  Spieldecks, ohne Sammlung, Deckbau und Simulation.
+  Spieldecks, ohne Simulation.
 
 ## Deckimport (#2558, #2561, 2026-12-24)
 
@@ -40,24 +40,9 @@
   die Zahl weder zu den Zeilen noch zu den Karten darunter, steht sie unter „nicht erkannt“. Passt
   sie zufällig, bleibt ein Tippfehler unbemerkt.
 
-## Primer
-
-- Ungespeicherter Text bleibt je Deck beim Tab- und Deckwechsel erhalten, aber nur in der offenen
-  Seite. Vor Neuladen oder Schließen fragt der Browser nach. (#2558, #2561, 2026-12-24)
-
-## Web-Fassung (2026-12-27)
-
-- BUILD läuft auch ohne PC: dasselbe Studio als Python im Browser, statische Dateien bei Cloudflare hinter
-  einer Anmeldung. Aufbau, Bau und Veröffentlichung: `docs/STUDIO_WEB_BUILD.md`.
-- Sie hat ihren eigenen Datenstand: Nach einer Änderung an Seiten, Studio-Code oder den Repository-Daten, die
-  BUILD liest, sieht der Owner sie erst nach einem neuen Bau und Upload.
-- Eine neue Seite, neue Kopfzeile oder neue Datenquelle des Studios gehört auch in `PAGES` und `DATA` von
-  `scripts/build_studio_web.py`.
-
 ## Testen
 
-- Die Browser-Tests (`tests/js/browser`, `tests/unit/test_studio_table_browser.py`,
-  `tests/unit/test_studio_round_pages.py`) brauchen Playwright und werden ohne übersprungen.
+- Die Browser-Tests (`tests/js/browser`, `tests/unit/test_studio_round_pages.py`) brauchen Playwright und werden ohne übersprungen.
   Übersprungen ist `NOT_RUN`: lokal mit Browser laufen lassen.
 - Kartenbild-Server sind aus dem Cloud-Container oft gesperrt (403). Das ist kein Fehler der Seite.
 

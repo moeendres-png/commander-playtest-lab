@@ -78,7 +78,8 @@ from .pilot_fingerprint import pilot_fingerprint
 from .play import POLICY_VERSION
 from .store import StudioStore
 from .table_spec import STRENGTH
-from .tam_import import TAM_COMMANDER_NAME
+
+TAM_COMMANDER_NAME = "Tam, the Possibility"
 
 SCHEMA = "studio-maturity-1"
 DATA_CLASS = "SIMULATED_RESULT"

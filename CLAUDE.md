@@ -14,7 +14,7 @@ repin on your own, and ask the Owner only for the Owner-only list.
   folder and read the issue or PR you own.
 - Studio work: `docs/STUDIO_CHARTA_V2.md` and the decision register
   `docs/OWNER_DECISIONS_STUDIO_20261118.md` (older part `..._20261112.md`). Owner-deck work: Chulane
-  only (`docs/OWNER_DECK_FOCUS_CURRENT.md`). Claims and shared files:
+  and Tam (`docs/OWNER_DECK_FOCUS_CURRENT.md`). Claims and shared files:
   `docs/STUDIO_AGENT_ONBOARDING.md`.
 - Session and project memory is private to one account: anything useful to others goes to GitHub
   (`AGENTS.md` §11, Sharing); memory keeps at most a pointer to it.

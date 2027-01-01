@@ -4,9 +4,7 @@
 state facts about it and have to follow when a card changes: the deck guide
 (``data/deck_guides/guides/chulane.json``, its curve, roles, colour sources and named cards), the
 engine card facts the Structural model reads (``data/cards/xmage_card_facts.json``) and the
-printed-card catalog the pilots read (``data/cards/pilot_card_knowledge.json``). The collection
-list (``data/research/collection_1655/05_INVENTORY_CURRENT.csv``) holds the physical cards
-(including later arrivals such as ``Avacyn's Pilgrim`` on 2026-11-02).
+printed-card catalog the pilots read (``data/cards/pilot_card_knowledge.json``).
 
 The guide figures are recomputed here with the formulas of ``data/deck_guides/FORMAT.md`` section
 3 (the generator itself is not in the repository). They reproduced the figures of the guide of
@@ -16,7 +14,6 @@ or the guide moved without the other.
 
 from __future__ import annotations
 
-import csv
 import json
 import re
 from collections import Counter
@@ -28,7 +25,6 @@ ROOT = Path(__file__).resolve().parents[2]
 DECK_LIST = ROOT / "data/decks/chulane_current.txt"
 GUIDE = ROOT / "data/deck_guides/guides/chulane.json"
 ENGINE_FACTS = ROOT / "data/cards/xmage_card_facts.json"
-COLLECTION = ROOT / "data/research/collection_1655/05_INVENTORY_CURRENT.csv"
 BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"}
 
 
@@ -65,10 +61,6 @@ def _all_names() -> Counter[str]:
     return names
 
 
-def _front_face(name: str) -> str:
-    return name.split(" // ")[0]
-
-
 def test_the_list_is_a_100_card_commander_deck_led_by_the_guides_commander() -> None:
     commanders, deck = _read_list()
     assert commanders == _guide()["commander"]
@@ -82,17 +74,6 @@ def test_every_card_is_known_to_the_engine_and_to_the_pilots() -> None:
     names = sorted(_all_names())
     assert [name for name in names if name not in engine] == [], "no engine card facts"
     assert [name for name in names if card_facts(name) is None] == [], "no printed-card facts"
-
-
-def test_the_collection_holds_every_card_of_the_list() -> None:
-    with COLLECTION.open(encoding="utf-8", newline="") as handle:
-        owned = {
-            _front_face(row["oracle_name"].strip())
-            for row in csv.DictReader(handle)
-            if int(row["physical_owned_quantity_lower_bound"]) >= 1
-        }
-    missing = [name for name in _all_names() if name not in BASICS and name not in owned]
-    assert missing == []
 
 
 def test_the_guide_names_only_cards_of_the_list() -> None:

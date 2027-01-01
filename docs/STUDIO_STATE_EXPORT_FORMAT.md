@@ -41,6 +41,10 @@ Einfügung.
 
 ### 2.1 `content.tables`
 
+Tabellen des früheren Deckbauers (Entwürfe, Labels, Primer, Module, Markierungen, Profile, TAM-Werte) schreibt
+und liest dieses Studio seit dem Umzug von BUILD (Register E35) nicht mehr selbst. Sie bleiben im Format, damit
+der Inhalt älterer Datenbanken nicht verloren geht.
+
 Jede Tabelle ist eine Liste von Zeilen, Schlüssel = Spaltennamen des Schemas (alle Spalten, so wie
 `PRAGMA table_info` sie nennt; eine neue Spalte wird ohne Codeänderung mitgeschrieben).
 

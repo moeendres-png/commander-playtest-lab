@@ -1,7 +1,7 @@
 """Guard: the Studio PLAY table (Partie page) shows English text only (Refs #1933, #1167).
 
 Owner decision 2026-11-27: the PLAY language is English, with no language toggle. The other
-Studio pages (BUILD, SIMULATE, tier list, app.html/app.js) stay German and are not scanned here.
+Studio pages can be switched to German and are not scanned here.
 
 What is scanned (a literal is flagged when it holds an umlaut/eszett or a clearly German word):
 
@@ -28,8 +28,7 @@ What is scanned (a literal is flagged when it holds an umlaut/eszett or a clearl
 What is NOT scanned, because a German page shows it too (listed for the Lead, #1167):
 the German tables of ``ui.js``, ``shell.js`` and ``cohort.js``; the rest of ``ui.js`` that the PLAY
 page never calls (data-state box, validation sentences of ``germanError``, number formatting,
-``loading``, ``limitNumber``); ``commander.js`` (never rendered on the PLAY page: its header sets
-``data-select="none"``); ``app.js`` and the other BUILD, SIMULATE, tier list and data scripts;
+``loading``, ``limitNumber``); the scripts of the other pages;
 ``partie.css`` and ``base.css``; the German start-failure texts of ``games.py`` that the German
 pages match (``PY_ALLOWED_LITERALS``).
 
@@ -282,17 +281,22 @@ def test_partie_html_declares_english_language() -> None:
     assert 'lang="de"' not in html
 
 
-def test_the_four_workspace_pages_also_default_to_english() -> None:
-    # Refs #2124; the SIMULATE pane stays independently scoped inside index.html.
-    for name in ("index.html", "tierliste.html", "bewertungen.html", "decks.html", "daten.html"):
+def test_the_other_pages_also_default_to_english() -> None:
+    for name in (
+        "spielen.html",
+        "freunde.html",
+        "simulieren.html",
+        "vergleich.html",
+        "spieldeck.html",
+    ):
         html = (STATIC / name).read_text(encoding="utf-8")
-        assert '<html lang="en">' in html, f"{name} must default to English"
+        assert '<html lang="en"' in html, f"{name} must default to English"
 
 
 # ---- cohort.js: the PLAY-only part (header pill) -------------------------------------------------
 
 # (start marker, end marker) of the PLAY-only parts of cohort.js. The rest (`mark` and its string tables) is
-# shared with the SIMULATE game list (app.js) and stays German.
+# has a German table too.
 COHORT_PLAY_SEGMENTS = (
     ("const seatsText", "// The cohort the server reported"),
     ("// The pill in the header", "// The mark in a list"),
@@ -314,7 +318,7 @@ def test_cohort_pill_is_english() -> None:
 
 
 def test_cohort_list_mark_keeps_a_german_table_for_the_simulate_page() -> None:
-    # `mark()` feeds the SIMULATE game list (app.js): its German table stays; the English one is
+    # `mark()` has one table per language; the English one is
     # used only on lang="en" pages (see test_cohort_list_mark_is_english_on_english_pages).
     src = (STATIC / "cohort.js").read_text(encoding="utf-8")
     german = src[src.index("const GERMAN_MARK") : src.index(EN_TABLE_START)]
@@ -418,7 +422,7 @@ console.log(JSON.stringify({
   known: formatPlayError(known),
   plain: formatPlayError(plain),
   network: formatPlayError(new Error('Failed to fetch')),
-  direct: StudioUI.englishError({ detail: 'commander not in the collection' }),
+  direct: StudioUI.englishError({ detail: 'unknown revision rev@x' }),
 }));
 """
     )
@@ -431,7 +435,7 @@ console.log(JSON.stringify({
     assert out["known"] == "This deck does not exist."
     assert out["plain"] == "Decision is out of date"
     assert out["network"] == "Server not reachable."
-    assert out["direct"] == "The commander is not in the collection."
+    assert out["direct"] == "This revision does not exist."
     for text in out.values():
         assert not _german_markers(str(text)), text
 
@@ -500,13 +504,9 @@ def test_ui_js_is_byte_identical_for_german_pages() -> None:
 
 
 def test_shell_js_is_byte_identical_for_german_pages() -> None:
-    for select, golden in (
-        ("none", "studio_shell_german_golden_none.json"),
-        ("", "studio_shell_german_golden_select.json"),
-    ):
-        assert _run_node_file("studio_shell_harness.js", "de", select) == (
-            FIXTURES / golden
-        ).read_text(encoding="utf-8"), select
+    assert _run_node_file("studio_shell_harness.js", "de") == (
+        FIXTURES / "studio_shell_german_golden.json"
+    ).read_text(encoding="utf-8")
 
 
 # Inputs whose German text comes from the server: the card may repeat it in the sentence.
@@ -586,22 +586,16 @@ def test_english_failure_reasons_busy_view_theme_and_bridge_texts() -> None:
 def test_shell_header_is_english_only_on_english_pages() -> None:
     import json
 
-    for select in ("none", ""):
-        header = json.loads(_run_node_file("studio_shell_harness.js", "en", select))
-        texts = _display_texts(header)
-        # 18 display texts without the commander select, 20 with it
-        assert len(texts) == (18 if select == "none" else 20), texts
-        for text in texts:
-            assert not _german_markers(text), text
-        assert "Areas" in texts and "Build" in texts and "Play" in texts and "Simulate" in texts
-        german = json.loads(
-            (
-                FIXTURES
-                / f"studio_shell_german_golden_{'none' if select == 'none' else 'select'}.json"
-            ).read_text(encoding="utf-8")
-        )
-        # same structure and attributes except the texts: ids, hrefs and classes never change
-        assert _skeleton(header) == _skeleton(german)
+    header = json.loads(_run_node_file("studio_shell_harness.js", "en"))
+    texts = _display_texts(header)
+    for text in texts:
+        assert not _german_markers(text), text
+    for area in ("Areas", "Play", "Friends", "Simulate", "Compare"):
+        assert area in texts
+    german = json.loads((FIXTURES / "studio_shell_german_golden.json").read_text(encoding="utf-8"))
+    # same structure and attributes except the texts: ids, hrefs and classes never change
+    assert _skeleton(header) == _skeleton(german)
+    assert len(texts) == len(_display_texts(german)) > 10
 
 
 def _display_texts(node: object) -> list[str]:

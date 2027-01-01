@@ -40,7 +40,7 @@ description: >-
 ## Measurement, 600 s Cap & Comparison Rules
 
 1. **Idle CPU & 600 s remote-VM cap:**
-   - Never run `compare-decks`, `scripts/pilot_duel.py`, or `build_studio_web.py` alongside `Mage.Tests` or `pytest --shards=4`.
+   - Never run `compare-decks`, `scripts/pilot_duel.py` alongside `Mage.Tests` or `pytest --shards=4`.
    - Run `Mage.Tests` with `-DforkCount=2 -DreuseForks=true` (`LC_ALL=C.UTF-8`) and `pytest -q --shards=4` standalone so neither hits the 600 s command timeout.
    - **Chunk sizing (no peeking between chunks):**
      - `compare-decks` (`--rotate-seats`): use **16 pairs** (4 seeds × 4 seats = 32 games) with `--workers 4 --games-per-jvm 16` (~410 s, zero mid-chunk JVM restarts).
@@ -53,4 +53,4 @@ description: >-
    - "Did not help" is a valid result: revert the change honestly and share the lesson on `#2509`. (Lesson from P6: 5 local heuristic scoring tweaks yielded `51.76 %` `UNDECIDED` across 199/200 pairs; target structural planning or log-verified high-frequency blunders instead of incremental local weight tuning.)
 5. **Bridge changes (`engine-bridge/`):** Follow `docs/STUDIO_BRIDGE_GATE_TOOLING.md`. Declare `NEUTRAL` (36/36 identical transcript hashes and frame digests) or `BEHAVIOUR` (new failing-before test + hidden-information check).
    - **In-JVM lookahead hazards (`#2509` blueprint):** Before building any in-JVM lookahead probe, read `docs/analysis-reports/pilot-lookahead-blueprint-20261231.md` and resolve all known `GameImpl.copy()` / hidden-zone / RNG isolation hazards: `GameImpl.copy()` shares `game.id` (colliding in `XmageFullGameStateRedactor` static maps), `XmageFullGameStateRedactor.endZoneFullLook()` clears across all games, `recordLibraryShuffle` lacks a `game.isSimulation()` guard (and `isSimulation()` disables `checkIfGameIsOver()`), and probes must use hidden-zone blanking (never reshuffle real unseen opponent decklists).
-6. **Real-engine tests & historical fixture isolation:** Skipped real-engine tests are `NOT_RUN`, never `PASS`. Report PC-only throughput measurements honestly as `NOT_RUN` when running in a remote VM. Deterministic seed-specific regression tests (for example `#2125` seed `2123004` in `tests/unit/test_human_seat_play_1169.py`) must load archived immutable deck lists (`data/research/chulane_rubric_v4_20261204/chulane_baseline_20261031.txt`) instead of mutable `chulane_current.txt`.
+6. **Real-engine tests & historical fixture isolation:** Skipped real-engine tests are `NOT_RUN`, never `PASS`. Report PC-only throughput measurements honestly as `NOT_RUN` when running in a remote VM. Deterministic seed-specific regression tests (for example `#2125` seed `2123004` in `tests/unit/test_human_seat_play_1169.py`) must load archived immutable deck lists (`tests/fixtures/chulane_baseline_20261031.txt`) instead of mutable `chulane_current.txt`.

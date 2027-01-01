@@ -1,10 +1,9 @@
 "use strict";
 // Test harness (node): runs shell.js with a fake DOM and prints the header it builds for the page
-// language given as argv[2] ("de" or "en") and the select setting argv[3] ("none" or "").
+// language given as argv[2] ("de" or "en").
 const fs = require("fs");
 const path = require("path");
 const lang = process.argv[2];
-const select = process.argv[3] || "";
 
 class FakeNode {
   constructor(tag) { this.tagName = String(tag).toUpperCase(); this.nodeType = 1; this.children = []; this.attrs = {}; this.dataset = {}; }
@@ -15,7 +14,6 @@ class FakeNode {
 const header = new FakeNode("header");
 header.id = "brand";
 header.dataset = { title: "Games" };
-if (select) header.dataset.select = select;
 const documentObj = {
   documentElement: { lang },
   currentScript: { previousElementSibling: header },

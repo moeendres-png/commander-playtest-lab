@@ -160,7 +160,7 @@ console.log(JSON.stringify(specs));
     start_start = out["startFailedStart"]
     assert start_start["code"] == "START_FAILED"
     assert "deleteGame" not in [s["action"] for s in start_start["nextSteps"]]
-    assert start_start["nextSteps"][0]["label"] == "Check the deck in the builder"
+    assert start_start["nextSteps"][0]["label"] == "Paste a new deck list"
 
     assert out["network"]["code"] == "NETWORK"
     assert out["network"]["title"] == "Connection to the Studio lost"
@@ -332,13 +332,6 @@ def test_engine_start_views_claim_no_unreported_phases() -> None:
     assert "Loading" not in lobby and "Initializing" not in lobby
     # The result error card wires the delete step to the page's own delete flow.
     assert "deleteGame:" in partie and '$("delete-game")' in partie
-
-
-def test_daten_sections_use_the_shared_error_face() -> None:
-    daten = (STATIC / "daten.js").read_text(encoding="utf-8")
-    assert "renderErrorCard" in daten
-    assert 'context: "data"' in daten
-    assert "showSectionError(id, err)" in daten
 
 
 def test_bridge_start_failed_has_its_own_explicit_face() -> None:

@@ -1,11 +1,11 @@
 """German printed card names for the deck builder search and the deck list import (#1553).
 
 The names come from the checked-in print data of the collection
-(``data/research/deckbuilder_1655/mtgjson_printings_1655_{1..3}.jsonl``, MTGJSON build
+(``data/cards/mtgjson_printings_1655_{1..3}.jsonl``, MTGJSON build
 2026-11-11, filtered per ``oracle_id``): every print row carries the foreign names that
 exist for it, and the German one is read here. Basis: Owner decision of 2026-11-19 on
 issue #1553 (option A, this file only, names only, no prices). The data rights are
-unclear according to ``docs/research/OPEN_SOURCE_LANES_20261117.md`` (code MIT, rights to
+unclear according to the source review of 2026-11-17 (code MIT, rights to
 the card data unclear) and are released by that Owner decision. Nothing is written to the Studio database
 (no table, no schema change): the files are read at the first use and kept in memory, so
 the start of the Studio does not pay for them.
@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-PRINTINGS_DIR = Path(__file__).resolve().parents[3] / "data" / "research" / "deckbuilder_1655"
+PRINTINGS_DIR = Path(__file__).resolve().parents[3] / "data" / "cards"
 _PART = re.compile(r"^mtgjson_printings_1655_(\d+)\.jsonl$")
 _GERMAN = "German"
 

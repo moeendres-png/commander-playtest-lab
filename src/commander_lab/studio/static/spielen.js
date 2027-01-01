@@ -156,7 +156,7 @@ const StudioPlayLobby = (() => {
     }
     engine = table.engine;
     const known = new Set([...(table.opponents || []).map((deck) => deck.deck_id), ...StudioRound.ownDecks(table).map((deck) => deck.id)]);
-    const own = StudioRound.startDeck(table, new URLSearchParams(location.search).get("revision"), saved, StudioCommander.current);
+    const own = StudioRound.startDeck(table, ((query) => query.get("revision") ?? query.get("deck"))(new URLSearchParams(location.search)), saved, StudioCommander.current);
     let opponents = StudioRound.fromSaved(saved, known, { min: MIN, max: max() }).filter((entry) => entry.id !== own.id);
     if (!opponents.length) opponents = StudioRound.fillUp([], 3, StudioRound.shuffled((table.opponents || []).map((deck) => deck.deck_id)));
     seatsApi = StudioRound.mount($("round"), {

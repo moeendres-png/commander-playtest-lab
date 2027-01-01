@@ -17,13 +17,9 @@ def _run_node(script: str) -> dict:
 
 
 def _sources() -> str:
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
-    batch_src = app_js[
-        app_js.index("// BEGIN batch-interim") : app_js.index("// END batch-interim")
-    ]
     paired_js = (STATIC / "paired.js").read_text(encoding="utf-8")
     mission_js = (STATIC / "missioncontrol.js").read_text(encoding="utf-8")
-    return batch_src + "\n" + paired_js + "\n" + mission_js
+    return paired_js + "\n" + mission_js
 
 
 _PREAMBLE = r"""

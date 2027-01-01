@@ -3,10 +3,8 @@
 Tests:
 1. engine_state detection (missing jar, installed jar, pin verification, sha256 checksum).
 2. cards_unsupported_by_engine & cards_unknown_to_pilots fail-closed detection.
-3. collection_cards_unknown_to_pilots and collection_cards_unsupported_by_engine.
-4. start_game pre-flight checks fail-closed.
-5. scripts/provision_engine_bridge.py staging and verification logic.
-6. /api/engine/missing-cards web endpoint.
+3. start_game pre-flight checks fail-closed.
+4. scripts/provision_engine_bridge.py staging and verification logic.
 """
 
 from __future__ import annotations
@@ -16,7 +14,6 @@ from unittest.mock import patch
 
 import pytest
 from scripts.provision_engine_bridge import provision_bridge, verify_installed_engine
-from starlette.testclient import TestClient
 
 from commander_lab.qualification.current_boundary.bridge_launcher import (
     canonical_xmage_engine_pin,
@@ -27,12 +24,9 @@ from commander_lab.studio.launch import (
     ENGINE_JAR,
     cards_unknown_to_pilots,
     cards_unsupported_by_engine,
-    collection_cards_unknown_to_pilots,
-    collection_cards_unsupported_by_engine,
     engine_state,
 )
 from commander_lab.studio.store import DataClass, StudioStore
-from commander_lab.studio.web import create_app
 
 
 def test_engine_state_missing_and_present(tmp_path: Path) -> None:
@@ -94,38 +88,6 @@ def test_cards_unsupported_by_engine_and_pilots() -> None:
     unsupported_engine = cards_unsupported_by_engine(snapshot)
     assert "Completely Nonexistent Card 999" in unsupported_engine
     assert "Sol Ring" not in unsupported_engine
-
-
-def test_collection_gaps_reporting(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path)
-    try:
-        # Register a source
-        src_id = store.register_source(
-            data_class=DataClass.ORIGINAL_SOURCE,
-            title="test",
-            sha256="0" * 64,
-        )
-        # Insert known and unknown cards
-        store.connection.execute(
-            "INSERT INTO card (card_id, oracle_name, color_identity, source_id) "
-            "VALUES (?, ?, ?, ?)",
-            ("card:1", "Sol Ring", "C", src_id),
-        )
-        store.connection.execute(
-            "INSERT INTO card (card_id, oracle_name, color_identity, source_id) "
-            "VALUES (?, ?, ?, ?)",
-            ("card:2", "Fabricated Studio Card 42", "W", src_id),
-        )
-
-        missing_pilot = collection_cards_unknown_to_pilots(store)
-        assert "Fabricated Studio Card 42" in missing_pilot
-        assert "Sol Ring" not in missing_pilot
-
-        missing_engine = collection_cards_unsupported_by_engine(store)
-        assert "Fabricated Studio Card 42" in missing_engine
-        assert "Sol Ring" not in missing_engine
-    finally:
-        store.close()
 
 
 def test_start_game_fails_closed_on_unsupported_cards(tmp_path: Path) -> None:
@@ -198,30 +160,3 @@ def test_provision_bridge_script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     verify_report = verify_installed_engine(target_studio)
     assert verify_report["data_dir"] == str(target_studio.resolve())
     assert isinstance(verify_report["engine_state"], dict)
-
-
-def test_api_missing_cards_endpoint(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path)
-    try:
-        src_id = store.register_source(
-            data_class=DataClass.ORIGINAL_SOURCE,
-            title="test",
-            sha256="0" * 64,
-        )
-        store.connection.execute(
-            "INSERT INTO card (card_id, oracle_name, color_identity, source_id) "
-            "VALUES (?, ?, ?, ?)",
-            ("card:sol", "Sol Ring", "C", src_id),
-        )
-    finally:
-        store.close()
-
-    app = create_app(tmp_path)
-    client = TestClient(app)
-
-    res = client.get("/api/engine/missing-cards")
-    assert res.status_code == 200
-    data = res.json()
-    assert "collection_unknown_to_pilots" in data
-    assert "collection_unsupported_by_engine" in data
-    assert "Sol Ring" not in data["collection_unknown_to_pilots"]

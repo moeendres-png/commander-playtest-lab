@@ -14,11 +14,9 @@ from typing import Any
 import pytest
 
 from commander_lab.studio import (
-    chulane_diagnostics,
     deck_series,
     experiments,
     maturity,
-    number_contract,
     pilot_audit,
     series_reservation,
     simulate_export,
@@ -28,9 +26,7 @@ from commander_lab.studio.games import games_folder
 from commander_lab.studio.paired_series import PairedSeriesManager
 from commander_lab.studio.pilot_fingerprint import pilot_fingerprint
 from commander_lab.studio.play import POLICY_VERSION
-from commander_lab.studio.simulations import opponent_table
 from commander_lab.studio.store import StudioStore
-from tests.unit.test_studio_evidence import COMMANDER, PRESET, _cards, _fill, _layer
 
 STATIC_DIR = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
 
@@ -205,77 +201,6 @@ def test_export_controls_fail_on_entry_plan_mismatch(tmp_path: Path) -> None:
 # --- R2-simulate-16: protection regexes ignore self-only keywords and "loses" ------------
 
 
-def test_protection_regexes_match_granted_forms_only() -> None:
-    by_effect = {item.effect: item.pattern for item in chulane_diagnostics.PROTECTION}
-    hexproof = by_effect["hexproof"]
-    indestructible = by_effect["indestructible"]
-
-    # Should match granted protection
-    for text in (
-        "Creatures you control gain hexproof and indestructible until end of turn.",
-        "Other creatures you control have hexproof.",
-        "Target permanent you control gains hexproof and indestructible until end of turn.",
-        "Target creature you control gets +1/+1 and gains hexproof until end of turn.",
-        "Equipped creature has hexproof and haste.",
-        "Target creature gets +2/+2 until end of turn. It gains hexproof until end of turn.",
-        "Target creature you control gets +1/+1 until end of turn. It gains reach, trample, hexproof, and indestructible until end of turn.",
-        "You and permanents you control gain hexproof until end of turn.",
-        "Target artifact or creature gains hexproof and indestructible until end of turn.",
-    ):
-        assert hexproof.search(text), text
-
-    for text in (
-        "Creatures you control gain hexproof and indestructible until end of turn.",
-        "Target permanent you control gains hexproof and indestructible until end of turn.",
-        "Equipped permanent has indestructible.",
-        "Creatures you control gain lifelink, indestructible, and protection from all colors until end of turn.",
-        "Target permanent gains hexproof, indestructible, and vigilance until end of turn.",
-        "If a card was gifted, permanents you control also gain indestructible until end of turn.",
-        "Creatures you control get +1/+0 and gain indestructible until end of turn.",
-        "Commander creatures you control get +2/+2 and have indestructible.",
-        "Creatures you control get +1/+1 and have flying and indestructible.",
-        "Target artifact or creature gains hexproof and indestructible until end of turn.",
-    ):
-        assert indestructible.search(text), text
-
-    for keyword, pattern in (("hexproof", hexproof), ("indestructible", indestructible)):
-        for form in (
-            "Creature tokens you control have {}.",
-            "Creatures you control with flying have {}.",
-            "Each creature you control with a +1/+1 counter on it has {}.",
-            "Up to two target creatures you control each gain {} until end of turn.",
-            "That creature gains {} until end of turn.",
-            "As long as it's your turn, creatures you control have {}.",
-        ):
-            assert pattern.search(form.format(keyword)), form.format(keyword)
-        for form in (
-            "If that creature has {}, draw a card.",
-            "Sacrifice a creature you control with flying: This creature gains {}.",
-            "Sacrifice a creature you control with flying this creature gains {}.",
-            "Sacrifice a creature you control with flying it gains {}.",
-            "As long as a creature you control with flying has {}, draw a card.",
-            "As long as another creature you control has {}, draw a card.",
-        ):
-            assert not pattern.search(form.format(keyword)), form.format(keyword)
-
-    # Must NOT match self-only keywords or "loses"
-    for text in (
-        "Hexproof\n{T}: Add one mana of any color.",
-        "Target creature loses hexproof until end of turn.",
-        "All creatures lose hexproof and indestructible until end of turn.",
-        "Target creature gains flying and target opponent loses hexproof.",
-    ):
-        assert not hexproof.search(text), text
-
-    for text in (
-        "Indestructible\nTrample",
-        "Target creature loses indestructible until end of turn.",
-        "All creatures lose hexproof and indestructible until end of turn.",
-        "Target creature gains vigilance and target opponent loses indestructible.",
-    ):
-        assert not indestructible.search(text), text
-
-
 # --- R2-simulate-17: maturity._plan_fingerprint includes style ---------------------------
 
 
@@ -328,142 +253,6 @@ def test_audit_recorder_removes_stale_gz_on_start(tmp_path: Path) -> None:
         assert pilot_audit.audit_log_path(tmp_path, "g-repeat") == second.plain_path
     finally:
         second.discard()
-
-
-# --- R2-simulate-02 remainder: evidence._simulations deduplicates repeated runs ----------
-
-
-def _add_complete_run(
-    store: StudioStore,
-    run_id: str,
-    *,
-    seeds: list[int],
-    offered: int,
-    cast: int,
-    deck_hash: str = "a" * 64,
-    engine_pin: str | None = "pin-1",
-    jar_sha: str | None = "jar-1",
-    pilot_fp: str | None = "fp-1",
-    completed: int | None = None,
-    failed: int = 0,
-) -> None:
-    source = store.connection.execute("SELECT source_id FROM source LIMIT 1").fetchone()[0]
-    encoded, set_hash, size = opponent_table(PRESET)
-    done = len(seeds) if completed is None else completed
-    with store.connection as db:
-        db.execute(
-            "INSERT INTO simulation_run(run_id, deck_id, deck_hash, opponent_ids, "
-            "opponent_set_hash, table_size, pilot_fingerprint, pod, engine_pin, "
-            "bridge_jar_sha256, pilot_policy, seeds, games_planned, games_completed, "
-            "games_failed, wins_fractional, hand_dwell_status, source_id) "
-            "VALUES (?, 'x', ?, ?, ?, ?, ?, 'precon', ?, ?, 'tuned', ?, ?, ?, ?, 1.0, 'OK', ?)",
-            (
-                run_id,
-                deck_hash,
-                encoded,
-                set_hash,
-                size,
-                pilot_fp,
-                engine_pin,
-                jar_sha,
-                json.dumps(seeds),
-                len(seeds),
-                done,
-                failed,
-                source,
-            ),
-        )
-        db.execute(
-            "INSERT INTO simulation_card(run_id, card_id, card_name, games_completed, "
-            "games_offered, games_cast_after_offer, games_rotted, offered_castable, cast_count) "
-            "VALUES (?, 'card:project:0002', 'Forest', ?, ?, ?, 0, ?, ?)",
-            (run_id, done, offered, cast, offered, cast),
-        )
-    store.bind_unbound(COMMANDER[0])
-
-
-def test_evidence_simulations_deduplicate_identical_complete_runs(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        _fill(store, tmp_path)
-        # Earlier run_id is partial; complete run must win and NOT be flagged as repeated
-        _add_complete_run(
-            store, "r-0-partial", seeds=[10, 11], offered=1, cast=0, completed=1, failed=1
-        )
-        _add_complete_run(store, "r-1", seeds=[10, 11], offered=4, cast=2)
-        _add_complete_run(store, "r-2-dup", seeds=[11, 10], offered=4, cast=2)
-        _add_complete_run(store, "r-3-diff-seeds", seeds=[12, 13], offered=3, cast=1)
-        _add_complete_run(store, "r-4-incomplete", seeds=[10, 11], offered=2, cast=1, jar_sha=None)
-        sim = _layer(_cards(store)["Forest"], "simulated_result")
-        (group,) = sim["groups"]  # type: ignore[misc]
-        assert group["runs"] == 3
-        assert group["repeated_runs"] == 1
-        assert group["games_offered"] == 9
-        assert group["games_cast_after_offer"] == 4
-        zahl = group["zahl"]
-        assert isinstance(zahl, dict) and number_contract.check(zahl) == []
-        assert any(
-            "1 identisch wiederholter Serienlauf nicht doppelt gezählt." in str(h)
-            for h in zahl["hinweise"]  # type: ignore[union-attr]
-        )
-    finally:
-        store.close()
-
-
-def test_evidence_simulations_keep_conflicting_complete_runs_with_caveat(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        _fill(store, tmp_path)
-        _add_complete_run(store, "r-a", seeds=[20, 21], offered=2, cast=1)
-        _add_complete_run(store, "r-b-conflict", seeds=[20, 21], offered=2, cast=2)
-        sim = _layer(_cards(store)["Forest"], "simulated_result")
-        (group,) = sim["groups"]  # type: ignore[misc]
-        assert group["runs"] == 2
-        assert group["repeated_runs"] == 0
-        assert group["games_offered"] == 4
-        assert group["games_cast_after_offer"] == 3
-        zahl = group["zahl"]
-        assert isinstance(zahl, dict)
-        assert any("abweichenden Zahlen" in str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
-    finally:
-        store.close()
-
-
-def test_evidence_simulations_never_call_runs_on_an_unknown_engine_a_repeat(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        _fill(store, tmp_path)
-        _add_complete_run(store, "r-1", seeds=[30, 31], offered=4, cast=2, engine_pin="UNKNOWN")
-        _add_complete_run(store, "r-2", seeds=[30, 31], offered=4, cast=2, engine_pin="UNKNOWN")
-        sim = _layer(_cards(store)["Forest"], "simulated_result")
-        (group,) = sim["groups"]  # type: ignore[misc]
-        assert group["runs"] == 2
-        assert group["repeated_runs"] == 0
-        assert group["games_offered"] == 8
-    finally:
-        store.close()
-
-
-def test_evidence_simulations_count_games_of_overlapping_seed_ranges_once(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        _fill(store, tmp_path)
-        _add_complete_run(store, "r-1-small", seeds=list(range(1000, 1010)), offered=5, cast=3)
-        _add_complete_run(store, "r-2-large", seeds=list(range(1000, 1020)), offered=9, cast=6)
-        _add_complete_run(store, "r-3-across", seeds=list(range(1015, 1025)), offered=4, cast=4)
-        _add_complete_run(
-            store, "r-4-partial", seeds=[1001, 1002], offered=1, cast=1, completed=1, failed=1
-        )
-        sim = _layer(_cards(store)["Forest"], "simulated_result")
-        (group,) = sim["groups"]  # type: ignore[misc]
-        assert (group["runs"], group["repeated_runs"]) == (1, 2)
-        assert (group["games_offered"], group["games_cast_after_offer"]) == (9, 6)
-        zahl = group["zahl"]
-        assert isinstance(zahl, dict) and number_contract.check(zahl) == []
-        hints = " ".join(str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
-        assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
-    finally:
-        store.close()
 
 
 def test_a_reused_pid_does_not_keep_a_dead_series_running(tmp_path: Path) -> None:
@@ -569,43 +358,3 @@ def test_a_takeover_lock_that_cannot_be_opened_raises_nothing(tmp_path: Path) ->
     assert series_reservation.reap_stale(tmp_path) == []
     assert simulations._claim_for_resume(tmp_path, "batch-1-x") is False
     assert claim.exists()
-
-
-def _sim_group(store: StudioStore) -> tuple[dict[str, object], str]:
-    sim = _layer(_cards(store)["Forest"], "simulated_result")
-    (group,) = sim["groups"]  # type: ignore[misc]
-    zahl = group["zahl"]
-    assert isinstance(zahl, dict) and number_contract.check(zahl) == []
-    return group, " ".join(str(h) for h in zahl["hinweise"])  # type: ignore[union-attr]
-
-
-def test_evidence_simulations_count_games_of_incomplete_runs_once(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        _fill(store, tmp_path)
-        _add_complete_run(store, "r-1", seeds=list(range(10)), offered=5, cast=3)
-        _add_complete_run(
-            store, "r-2", seeds=list(range(100)), offered=40, cast=20, completed=99, failed=1
-        )
-        _add_complete_run(
-            store, "r-3", seeds=list(range(95, 105)), offered=4, cast=2, completed=9, failed=1
-        )
-        group, hints = _sim_group(store)
-        assert (group["runs"], group["games_offered"], group["repeated_runs"]) == (1, 40, 2)
-        assert "vollständig" in hints and "teilweise gleichen Seeds" in hints
-        assert "widersprechen" not in hints
-    finally:
-        store.close()
-
-
-def test_evidence_simulations_name_a_contained_run_that_contradicts(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        _fill(store, tmp_path)
-        _add_complete_run(store, "r-1-large", seeds=list(range(20)), offered=9, cast=6)
-        _add_complete_run(store, "r-2-small", seeds=list(range(10)), offered=10, cast=6)
-        group, hints = _sim_group(store)
-        assert (group["runs"], group["games_offered"], group["repeated_runs"]) == (1, 9, 1)
-        assert "widersprechen" in hints
-    finally:
-        store.close()

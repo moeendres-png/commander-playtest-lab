@@ -63,7 +63,7 @@ nicht einschlafen.
 | Engine älter als der Programmstand (gelb) | Die Engine-Quellen haben sich seit dem Bau der Engine geändert, und es gibt noch kein neueres Paket. | Nichts nötig; später neu starten. |
 | Schnellstart-Datei (gelb) | Partien starten etwas langsamer. | Nichts nötig; der Starter baut sie beim nächsten Mal. |
 | Kartendaten fehlen (gelb) | Für den ersten Import fehlt die Scryfall-Datei „Oracle Cards“. Sie wird nie automatisch geladen. | Bei scryfall.com/docs/api/bulk-data „Oracle Cards“ laden und in `%LOCALAPPDATA%\CommanderStudio\kartendaten\` legen, neu starten. |
-| Erster Import nicht vollständig | `import-all` ist abgebrochen. | Meldungen lesen; beim nächsten Start versucht er es erneut. |
+| Erster Import nicht vollständig | Das Lesen der Kartendaten ist abgebrochen. | Meldungen lesen; beim nächsten Start versucht er es erneut. |
 | Port belegt | Ein anderes Programm nutzt Port 8765. | Mit `--port 8766` starten. |
 | Das Studio läuft schon | Der Starter öffnet nur den Browser und ändert nichts. | Zum Aktualisieren erst das Studio schließen (Strg+C in seinem Fenster), dann neu starten. |
 | Datenordner | Kein Schreibrecht oder Ordner im Programmordner. | `COMMANDER_LAB_STUDIO_DATA` auf einen Ordner außerhalb des Programmordners setzen. |
@@ -79,7 +79,7 @@ nicht einschlafen.
   winget-Installationen und der Eigenbau mit Maven dazu (Engine-Quellen und Maven-Bibliotheken).
   Keine Preise, keine Nutzungsdaten, kein Upload.
 - Er gibt keine Zugangsschlüssel aus und speichert keine.
-- Sammlung und Decks bleiben im Datenordner (`%LOCALAPPDATA%\CommanderStudio`), nie im
+- Decks, Partien und Serien bleiben im Datenordner (`%LOCALAPPDATA%\CommanderStudio`), nie im
   Programmordner. Das Studio hört nur auf `127.0.0.1`.
   Ausnahme: Solange du einen Tisch für Freunde offen hast, erreicht dein WLAN diesen Tisch.
 

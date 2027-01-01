@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from commander_lab.studio import StudioStore, create_revision, games, launch
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
 HEADER = {"seed": 7, "engine_commit": "a" * 40, "seats": [{"seat": 0}, {"seat": 1}]}
