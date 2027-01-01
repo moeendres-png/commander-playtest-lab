@@ -267,13 +267,3 @@ const run = async (api) => {{
         "konnte nicht geladen werden (unbekannt, nicht 0): Server nicht erreichbar."
         in (result["error"]["text"])
     )
-
-
-def test_every_page_that_marks_combos_says_that_a_combo_can_need_more() -> None:
-    """The combo data drops Spellbook's free-text conditions (#2634)."""
-    static = Path(__file__).resolve().parents[2] / "src/commander_lab/studio/static"
-    for name in ("app.js", "overview.js", "packages.js", "tierliste.js"):
-        text = (static / name).read_text(encoding="utf-8")
-        assert "StudioUI.comboNote.de" in text, name
-        assert "StudioUI.comboNote.en" in text, name
-        assert "verified Spellbook" not in text, name

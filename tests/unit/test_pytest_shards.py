@@ -449,7 +449,6 @@ DOCS_SCAN_EXEMPT = {
     "tests/unit/test_bridge_qualification_and_studio_1401.py",
     # Synthetic ".md" filenames live solely under tmp_path; the test reads no repository documents.
     # Writes a synthetic reading order and packet (".md") inside tmp_path; reads no repository documents.
-    "tests/unit/test_card_ratings.py",
 }
 _DOCS_REFERENCE = re.compile(
     r"^(?:docs|\.claude)$|docs/|\.md$|README|AGENTS|CLAUDE|CHANGELOG|\.claude/"

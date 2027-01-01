@@ -277,7 +277,7 @@ console.log(JSON.stringify({
 
 def test_story_and_wiring_static_guards() -> None:
     experiments_js = (STATIC / "experiments.js").read_text(encoding="utf-8")
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    page = (STATIC / "vergleich.js").read_text(encoding="utf-8")
     story = experiments_js[
         experiments_js.index("function experimentStory(") : experiments_js.index(
             "function experimentDecideBlock("
@@ -288,8 +288,8 @@ def test_story_and_wiring_static_guards() -> None:
     assert "urteil_text" in story and "decision_text" in story
     assert "StudioZahl" not in story
     assert "result.difference_pp" not in story and "result.decision_ci_pp" not in story
-    # the follow-up is wired in app.js: close the dialog, prefill the paired form
-    assert "openPaired:" in app_js and "openPairedWithPreset(baseRef, variantRef)" in app_js
+    # the follow-up prefills the paired form of the page
+    assert "openPaired: preset" in page and "function preset(baseRef, variantRef)" in page
     # the forest plot is exported for the outcomes view and built from outcomesForestRows
     auswertung = (STATIC / "kartenauswertung.js").read_text(encoding="utf-8")
     assert "outcomesForestRows" in auswertung and "outcomesForestPlot" in auswertung

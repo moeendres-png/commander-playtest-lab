@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from commander_lab.studio import StudioStore, create_revision, play
 from commander_lab.studio.decks import RevisionCard, lab_snapshot
 from commander_lab.studio.web import STATIC, create_app
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 ROOT = Path(__file__).resolve().parents[2]
 PRECON = ROOT / "data/decks/precons/2011_counterpunch.json"
@@ -34,17 +34,6 @@ def test_the_table_lists_the_saved_revision_the_button_hands_over(tmp_path: Path
     table = client.get("/api/table").json()
     revisions = [b["revision_id"] for deck in table["decks"] for b in deck["branches"]]
     assert revision_id in revisions  # the page preselects exactly this id
-
-
-def test_the_builder_page_has_the_button_and_hands_over_only_a_saved_state() -> None:
-    page = (STATIC / "index.html").read_text(encoding="utf-8")
-    script = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert 'id="play-state"' in page
-    assert "Play with this revision" in page
-    assert "spielen.html?revision=" in script
-    # an unsaved draft is named on the button and never handed over
-    assert "Save a revision before playing" in script
-    assert "if (state.dirty || !state.baseRevision)" in script
 
 
 def test_the_lobby_reads_the_revision_and_older_links_lead_there() -> None:

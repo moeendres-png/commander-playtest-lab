@@ -11,25 +11,12 @@ import re
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
-PAGES = (
-    "tisch.html",
-    "index.html",
-    "decks.html",
-    "daten.html",
-    "tierliste.html",
-    "bewertungen.html",
-    "partie.html",
-    "spielen.html",
-    "simulieren.html",
-)
+PAGES = ("partie.html", "spielen.html", "simulieren.html", "freunde.html", "vergleich.html")
 NAV = (
-    ("tisch.html", "Tisch"),
-    ("index.html", "Deckbau"),
-    ("bewertungen.html", "Tierliste"),
-    ("decks.html", "Deck-Browser"),
     ("spielen.html", "Spielen"),
+    ("freunde.html", "Freunde"),
     ("simulieren.html", "Simulieren"),
-    ("daten.html", "Daten"),
+    ("vergleich.html", "Vergleichen"),
 )
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 
@@ -58,11 +45,8 @@ def test_every_page_loads_base_css_first_and_mounts_the_one_shell() -> None:
     shell = _text("shell.js")
     for href, label in NAV:
         assert f'"{href}"' in shell and f'"{label}"' in shell, (href, label)
-    # the usage data page belongs to the same area as the tier list
-    assert 'getAttribute("href") === "bewertungen.html"' in _text("tierliste.js")
     for needle in (
         "theme-toggle",
-        "commander-select",
         "shell-status",
         "BRIDGE_AHEAD_OF_QUALIFICATION",
     ):
@@ -70,7 +54,7 @@ def test_every_page_loads_base_css_first_and_mounts_the_one_shell() -> None:
 
 
 def test_surface_stylesheets_use_tokens_not_raw_colour_literals() -> None:
-    for name in ("partie.css", "tierliste.css"):
+    for name in ("partie.css", "vergleich.css"):
         css = _strip_comments(_text(name))
         assert not HEX.findall(css), (name, sorted(set(HEX.findall(css))))
         assert "rgba(" not in css, name
@@ -85,7 +69,7 @@ def test_light_palette_is_defined_once_per_selector() -> None:
     base = _text("base.css")
     assert base.count('@media (prefers-color-scheme: light){:root:not([data-theme="dark"])') == 1
     assert base.count(':root[data-theme="light"]{') == 1
-    for name in ("app.css", "build.css", "workbench.css", "partie.css", "tierliste.css"):
+    for name in ("app.css", "partie.css", "runde.css", "vergleich.css"):
         assert "--t-s:" not in _text(name), f"{name} redefines the tier colours"
         assert "prefers-color-scheme" not in _text(name), name
 
@@ -159,6 +143,6 @@ def test_reserved_single_meaning_colours_and_neutral_brand() -> None:
     # tooltips are dark in both themes: the tooltip tokens are not redefined for the light palette
     light = base.split(':root[data-theme="light"]{', 1)[1].split("}", 1)[0]
     assert "--tip-bg:#0f131a" in light and "--tip-fg:#f8fafc" in light
-    assert ".tnum" in base and "letter-spacing:var(--track-micro)" in base
+    assert "letter-spacing:var(--track-micro)" in base
     for path in STATIC.glob("*.css"):
         assert "will-change" not in _strip_comments(path.read_text(encoding="utf-8")), path.name

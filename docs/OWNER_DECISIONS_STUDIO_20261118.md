@@ -1359,6 +1359,29 @@ Einordnung der Sitzung, nicht Wortlaut:
   Sammlungsdaten sind erlaubt. Kaufdaten und Verkäufer bleiben draußen, ebenso Lagerorte im Webpaket.
 - `deckbuild-studio` erlaubt dort schon alles außer sensiblen Daten und bleibt unverändert, ebenso `mage`.
 
+### E35: Daten liegen dort, wo sie gebraucht werden; BUILD verlässt dieses Repository (2026-12-31, #2674)
+
+Wortlaut (Owner, 2026-12-31, nach dem Hinweis, dass EDHREC, Archidekt und EDHTop16 die Weitergabe
+verbieten): „wie gesagt es kann in allen repos alles an daten was nicht explizit sensibel ist, egal ob privat
+oder public und bitte nur halt daten in dem repo wo es auch gebraucht wird, also pack entsprechend alles von
+CPL BUILD in OBS und dann kannst du das ja sobald alles kopiert wurde entfernen und nur noch auf das
+reduzieren pro repo was es wirklich an daten braucht und wie gesagt will aber alles an daten auf den repos
+liegen damit cloudflare direkt mit den repos immer gesynct funktioniert“.
+
+Einordnung der Sitzung, nicht Wortlaut:
+
+- **BUILD ist umgezogen:** Seiten, Code, Daten, Forschung und Werkzeuge des Deckbauers liegen in
+  `owner-build-studio` (dort PR #10) und sind hier entfernt. Hier bleiben PLAY, SIMULATE, Bridge, Piloten und
+  Qualifikation mit den Daten, die sie lesen. Die Wartebedingung aus E32 (erst nach Abnahme auf Cloudflare)
+  ist damit überholt.
+- **Fremde Quellen:** Der Halbsatz „bis der Owner entscheidet“ aus E34 ist entschieden: Die vorhandenen Daten
+  bleiben, in dem Repository, das sie braucht. Eine Genehmigung der Quellen ist das nicht; Seiten, die das
+  automatische Auslesen verbieten, werden weiter nicht ausgelesen.
+- **Ältere Einträge** dieses Registers nennen Dateien und Tests des Deckbauers unter ihren damaligen Pfaden.
+  Sie liegen jetzt in `owner-build-studio`, der alte Stand hier in der Git-Historie bis `d4337f3c4`.
+- **Bestehende Datenbanken** öffnen weiter: Das Schema bleibt bei Version 22, alte BUILD-Tabellen werden
+  weder gelesen noch gelöscht.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |

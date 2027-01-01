@@ -202,16 +202,16 @@ def test_studio_cycle_check_turns_red_on_an_injected_lazy_import(
     repo_root: Path, tmp_path: Path
 ) -> None:
     """Mutation check on a copy of the real package: one import in a function body of
-    ``store.py`` (which ``builder`` imports) back to ``builder`` closes a bigger cycle."""
+    ``store.py`` (which ``deck_book`` imports) back to ``deck_book`` closes a cycle."""
     copy = _studio_copy(repo_root, tmp_path)
     baseline = _studio_baseline()
     graph, _lazy = _COUNTS.studio_import_graph(copy)
     assert studio_cycle_violations(_COUNTS.cyclic_components(graph), baseline) == []
-    assert "store" in graph["builder"]
+    assert "store" in graph["deck_book"]
     store = copy / "store.py"
     store.write_text(
         store.read_text(encoding="utf-8")
-        + "\n\ndef _mutation() -> object:\n    from . import builder\n\n    return builder\n",
+        + "\n\ndef _mutation() -> object:\n    from . import deck_book\n\n    return deck_book\n",
         encoding="utf-8",
     )
     graph, _lazy = _COUNTS.studio_import_graph(copy)

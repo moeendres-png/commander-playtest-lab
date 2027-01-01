@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title data-de-text="Commander Studio: Vergleichen">Commander Studio: Compare</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="vergleich.css">
+<script src="workspace_locale.js"></script>
+<script src="ui.js"></script>
+</head>
+<body class="compare-page">
+<a class="skip-link" href="#compare-main" data-de-text="Zum Inhalt">Skip to content</a>
+<header id="brand" class="app-shell" data-title="Compare" data-de-data-title="Vergleichen"></header>
+<script src="shell.js"></script>
+<main id="compare-main" tabindex="-1">
+  <div class="compare-head">
+    <div>
+      <h2 data-de-text="Vergleichen">Compare</h2>
+      <p class="muted" data-de-text="Zwei Stände eines Decks spielen dieselben Startzahlen gegen dieselben Gegner.">Two revisions of a deck play the same seeds against the same opponents.</p>
+    </div>
+    <label><span>Deck</span> <select id="compare-deck"></select></label>
+  </div>
+  <div id="compare-notice"></div>
+  <details id="deck-entry">
+    <summary data-de-text="Deckliste einfügen">Paste a deck list</summary>
+    <div id="deck-entry-form"></div>
+  </details>
+  <div id="mission-control-slot"></div>
+  <div id="compare-body"></div>
+  <section id="revisions" class="sim-box" aria-labelledby="revisions-title">
+    <h3 id="revisions-title" data-de-text="Stände dieses Decks">Revisions of this deck</h3>
+    <div id="revision-list"></div>
+    <div id="play-notes-slot"></div>
+    <div id="deck-series-slot"></div>
+    <div id="experiment-slot"></div>
+  </section>
+  <div id="card-outcomes-slot"></div>
+</main>
+<div id="toast" hidden></div>
+<script src="commander.js"></script>
+<script src="decklist.js"></script>
+<script src="zahl.js"></script>
+<script src="plancost.js"></script>
+<script src="run_compare.js"></script>
+<script src="paired.js"></script>
+<script src="missioncontrol.js"></script>
+<script src="deckseries.js"></script>
+<script src="experiments.js"></script>
+<script src="kartenauswertung.js"></script>
+<script src="vergleich.js"></script>
+</body>
+</html>

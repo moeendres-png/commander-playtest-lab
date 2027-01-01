@@ -18,8 +18,9 @@ SUITES = sorted((ROOT / "tests" / "js").glob("*.test.mjs"))
 
 
 def test_the_suites_are_found() -> None:
-    # An empty parameter list is skipped by pytest, not failed. 45 suites existed when this began.
-    assert len(SUITES) >= 45
+    # An empty parameter list is skipped by pytest, not failed. 13 suites are left
+    # since the deck builder moved to owner-build-studio (#2674).
+    assert len(SUITES) >= 13
 
 
 @pytest.mark.parametrize("suite", SUITES, ids=lambda path: path.name)

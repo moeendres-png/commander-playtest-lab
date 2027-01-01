@@ -22,6 +22,7 @@ import math
 import os
 import re
 import shutil
+import sqlite3
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -49,18 +50,18 @@ from commander_lab.models import RulesDeckInput
 from commander_lab.storage.atomic import replace_file_atomic
 
 from . import (
-    builder,
+    deck_book,
     decks,
     launch,
     paired_comparison,
     plan_cost,
     run_modes,
     series_reservation,
-    strength_view,
 )
 from .card_outcomes import pilot_identity, wilson_unrounded
 from .decision_aid import decision_aid
-from .decks import RevisionCard, lab_snapshot, list_rows, resolve_repo_baseline_cards
+from .deck_entry import resolve_repo_baseline_cards
+from .decks import lab_snapshot, list_rows
 from .experiment_plan import seed_plan_with_linked_method
 from .games import games_folder
 from .launch import (
@@ -101,7 +102,6 @@ from .simulations import (
     wilson_score_interval,
 )
 from .store import DataClass, StudioStore, now_utc
-from .strength import StrengthSettings
 
 SCHEMA_PAIRED_JOB = "studio-paired-series-job-1"
 
@@ -3642,42 +3642,46 @@ paired_series_manager = PairedSeriesManager()
 
 def simulator_readiness_audit(
     store: StudioStore,
-    commander_names: Sequence[str],
+    revision_id: str,
     *,
-    cards: Sequence[RevisionCard] | None = None,
-    tiers: Sequence[str] = ("S", "A"),
     available_check: Callable[[], bool] | None = None,
     status_lookup: Callable[[str], str] | None = None,
     pilot_known: Callable[[str], bool] | None = None,
 ) -> dict[str, object]:
-    """Audit XMage engine & pilot readiness for the deck and its free Tier-S/A pool candidates (C-3).
+    """Audit XMage engine & pilot readiness of a stored or checked-in (``repo:``) deck (C-3).
+
+    An unknown revision is a ``KeyError``.
 
     Fails closed to ``status = "UNKNOWN"`` when card catalogs are unreadable (never reports
-    fake readiness). Never mutates scores or tiers.
+    fake readiness).
     """
-    check_avail = available_check or builder.sim_readiness_available
-    get_status = status_lookup or builder.sim_readiness_status
+    check_avail = available_check or deck_book.sim_readiness_available
+    get_status = status_lookup or deck_book.sim_readiness_status
     has_pilot = pilot_known or (lambda n: card_facts(n) is not None)
 
-    if not commander_names:
-        raise ValueError("commander is required")
+    unread = ""
+    deck_rows: Sequence[Mapping[str, object] | sqlite3.Row]
+    if revision_id.startswith("repo:"):
+        try:
+            deck_rows = decks.list_rows(store, resolve_repo_baseline_cards(store, revision_id))
+        except ValueError as error:
+            deck_rows, unread = [], str(error)
+    else:
+        deck_rows = decks.revision_rows(store, revision_id)
+    commander_names = [str(row["oracle_name"]) for row in deck_rows if row["zone"] == "commander"]
 
     def _unknown_result(reason: str) -> dict[str, object]:
         return {
             "schema": SCHEMA_READINESS_AUDIT,
-            "commander": list(commander_names),
+            "commander": commander_names,
             "available": False,
             "status": "UNKNOWN",
             "reason": reason,
             "deck": {"total": 0, "ready": None, "issues": []},
-            "free_top_candidates": {
-                "tiers": list(tiers),
-                "total": 0,
-                "ready": None,
-                "issues": [],
-                "items": [],
-            },
         }
+
+    if unread or not deck_rows:
+        return _unknown_result(unread or "Dieser Deck-Stand enthält keine Karten.")
 
     if not check_avail():
         return _unknown_result("XMage-/Piloten-Kartendaten sind nicht lesbar.")
@@ -3688,31 +3692,11 @@ def simulator_readiness_audit(
         except (CardCatalogError, OSError, ValueError):
             return _unknown_result("Piloten-Kartenwissen ist nicht lesbar.")
 
-    # Resolve deck cards
-    deck_rows: list[Mapping[str, object]] = []
-    if cards is not None and len(cards) > 0:
-        deck_rows = [dict(r) for r in decks.list_rows(store, cards)]
-    else:
-        for base in decks.baseline_decks_for_commander(commander_names):
-            with contextlib.suppress(KeyError):
-                baseline = resolve_repo_baseline_cards(store, str(base["revision_id"]))
-                deck_rows = [dict(r) for r in decks.list_rows(store, baseline)]
-                break
-
     deck_seen: dict[str, dict[str, object]] = {}
-    deck_card_ids: set[str] = set()
-    deck_card_names: set[str] = set()
     try:
         for row in deck_rows:
-            cid = str(row.get("card_id") or "")
-            if cid:
-                deck_card_ids.add(cid)
-            eng_name = str(row.get("engine_name") or "")
-            ora_name = str(row.get("oracle_name") or "")
-            if eng_name:
-                deck_card_names.add(eng_name)
-            if ora_name:
-                deck_card_names.add(ora_name)
+            eng_name = str(row["engine_name"] or "")
+            ora_name = str(row["oracle_name"] or "")
             name = eng_name or ora_name
             if not name or name in deck_seen:
                 continue
@@ -3720,9 +3704,9 @@ def simulator_readiness_audit(
             pilot_ok = bool(has_pilot(name))
             ok = sim_st == "OK" and pilot_ok
             deck_seen[name] = {
-                "card_id": row.get("card_id"),
+                "card_id": row["card_id"],
                 "name": name,
-                "zone": row.get("zone", "main"),
+                "zone": row["zone"],
                 "sim_status": sim_st,
                 "pilot_known": pilot_ok,
                 "ready": ok,
@@ -3735,99 +3719,15 @@ def simulator_readiness_audit(
     deck_issues = [item for item in deck_seen.values() if not item["ready"]]
     deck_ready = len(deck_seen) - len(deck_issues)
 
-    # Free Tier S/A pool candidates not currently in deck
-    _identity, _cmd_ids = builder.commander_identity(store, commander_names)
-    engine_name_by_id = {
-        str(r["card_id"]): str(r["engine_name"] or r["oracle_name"] or "")
-        for r in store.connection.execute("SELECT card_id, engine_name, oracle_name FROM card_fact")
-    }
-    role_rows = store.connection.execute(
-        "SELECT card_id, roles FROM ("
-        "SELECT c.card_id, GROUP_CONCAT(r.role, ',') AS roles "
-        "FROM card c LEFT JOIN card_role r ON r.oracle_id = c.oracle_id "
-        "GROUP BY c.card_id)"
-    ).fetchall()
-    roles_by_id: dict[str, list[str]] = {
-        str(r["card_id"]): sorted(str(r["roles"]).split(",")) if r["roles"] else []
-        for r in role_rows
-    }
-    inv_rows = {
-        str(r["card_id"]): int(r["available_lower_bound"] or 0)
-        for r in store.connection.execute("SELECT card_id, available_lower_bound FROM inventory")
-    }
-
-    tier_set = {str(t).upper() for t in tiers}
-    strength_res = strength_view.compute(store, commander_names[0], StrengthSettings())
-    candidate_items: list[dict[str, object]] = []
-    try:
-        for entry in strength_res.get("cards", []):
-            tier = str(entry.get("tier") or "")
-            if tier not in tier_set:
-                continue
-            cid = str(entry.get("card_id") or "")
-            cname = str(entry.get("name") or "")
-            lookup_name = engine_name_by_id.get(cid) or cname
-            avail = inv_rows.get(cid, 0)
-            if (
-                avail <= 0
-                or (cid and cid in deck_card_ids)
-                or cname in deck_card_names
-                or lookup_name in deck_card_names
-            ):
-                continue
-            sim_st = get_status(lookup_name)
-            pilot_ok = bool(has_pilot(lookup_name))
-            ok = sim_st == "OK" and pilot_ok
-            candidate_items.append(
-                {
-                    "card_id": cid,
-                    "name": cname,
-                    "tier": tier,
-                    "index": entry.get("index"),
-                    "roles": roles_by_id.get(cid, []),
-                    "available": avail,
-                    "sim_status": sim_st,
-                    "pilot_known": pilot_ok,
-                    "ready": ok,
-                }
-            )
-    except (CardCatalogError, OSError, ValueError):
-        return _unknown_result(
-            "XMage-/Piloten-Kartendaten konnten nicht vollständig gelesen werden."
-        )
-
-    tier_order = {"S": 0, "A": 1, "B": 2, "C": 3, "D": 4}
-
-    def _cand_key(item: Mapping[str, object]) -> tuple[int, float, str]:
-        idx = item.get("index")
-        idx_val = float(idx) if isinstance(idx, (int, float)) else -1.0
-        return (
-            tier_order.get(str(item.get("tier") or ""), 9),
-            -idx_val,
-            str(item.get("name") or ""),
-        )
-
-    candidate_items.sort(key=_cand_key)
-    cand_issues = [item for item in candidate_items if not item["ready"]]
-    cand_ready = len(candidate_items) - len(cand_issues)
-
-    overall_ok = len(deck_issues) == 0 and len(cand_issues) == 0
     return {
         "schema": SCHEMA_READINESS_AUDIT,
-        "commander": list(commander_names),
+        "commander": commander_names,
         "available": True,
-        "status": "OK" if overall_ok else "GAPS_FOUND",
+        "status": "OK" if not deck_issues else "GAPS_FOUND",
         "deck": {
             "total": len(deck_seen),
             "ready": deck_ready,
             "issues": deck_issues,
-        },
-        "free_top_candidates": {
-            "tiers": list(tiers),
-            "total": len(candidate_items),
-            "ready": cand_ready,
-            "issues": cand_issues,
-            "items": candidate_items,
         },
     }
 

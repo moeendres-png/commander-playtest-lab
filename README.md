@@ -1,6 +1,6 @@
 # Commander Playtest Lab
 
-Commander Studio: a local application to build Commander decks, play them and simulate them. Games are full rules games on the pinned XMage engine through the Java bridge (`engine-bridge/`), played by the pilots in `src/commander_lab/engine/rules` and `src/commander_lab/agents`. The sealed qualification epoch (`qualification/`, `candidate-qualification/`) is the evidence that engine and bridge are fit for this. `docs/README.md` indexes the documents; what describes removed or finished things is under `docs/archive/`.
+Commander Studio: a local application to play Commander decks and simulate them. Decks are built in [`owner-build-studio`](https://github.com/moeendres-png/owner-build-studio) or elsewhere and come in as text lists (`docs/STUDIO_PAGES.md`). Games are full rules games on the pinned XMage engine through the Java bridge (`engine-bridge/`), played by the pilots in `src/commander_lab/engine/rules` and `src/commander_lab/agents`. The sealed qualification epoch (`qualification/`, `candidate-qualification/`) is the evidence that engine and bridge are fit for this. `docs/README.md` indexes the documents; what describes removed or finished things is under `docs/archive/`.
 
 ## Project authority — read these before anything else
 

@@ -173,7 +173,7 @@ def check_rows(
     rows: Sequence[Mapping[str, object] | sqlite3.Row], data_folder: str | Path
 ) -> dict[str, object]:
     """The whole check for deck rows (``decks.list_rows`` / ``revision_rows``)."""
-    from commander_lab.studio import builder, launch
+    from commander_lab.studio import deck_book, launch
 
     snapshot: dict[str, object] = {
         "cards": [
@@ -187,7 +187,7 @@ def check_rows(
     }
     failed_preconditions = preconditions(rows)
     construction = construction_check(rows)
-    consulted = builder.sim_readiness_available()
+    consulted = deck_book.sim_readiness_available()
     unsupported = launch.cards_unsupported_by_engine(snapshot) if consulted else []
     unknown = launch.cards_unknown_to_pilots(snapshot) if consulted else []
     ready, reason = engine_readiness(data_folder)

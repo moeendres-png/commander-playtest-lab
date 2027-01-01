@@ -44,7 +44,7 @@ def test_doctor_engine_runtime_dir_fails_on_wsl_unc_path_and_non_writable_file(
     monkeypatch.delenv(launch.ENGINE_COMMAND_ENV, raising=False)
     monkeypatch.setattr(launch, "_java_executable", lambda: "/usr/bin/java")
     monkeypatch.setattr(launch, "_java_major", lambda _java: 17)
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     report = doctor.run_doctor(tmp_path, check_dependencies=False)
     assert report["ok"] is False
@@ -104,7 +104,7 @@ def test_doctor_bridge_smoke_reports_plaintext_cp1252_stderr_on_failure(
         launch.ENGINE_COMMAND_ENV,
         launch.command_text((sys.executable, str(script), "full-game")),
     )
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
     monkeypatch.setattr(
         doctor,
         "_check_engine_runtime_dir",
@@ -158,7 +158,7 @@ def test_doctor_bridge_smoke_passes_on_healthy_bridge(
         launch.ENGINE_COMMAND_ENV,
         launch.command_text((sys.executable, str(script), "full-game")),
     )
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     code = studio_cli.main(["--data", str(tmp_path), "doctor", "--bridge-smoke", "--json"])
     assert code == 0

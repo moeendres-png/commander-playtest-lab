@@ -3,7 +3,7 @@
 // hand versus without, read-only from GET /api/outcomes. Cohort SIMULATED_RESULT only; never
 // mixed with usage/tournament figures and never part of the tier list (weight 0).
 // DOM only through h() and text nodes; numbers only through StudioUI.num / StudioUI.pct.
-// Rendered by app.js (Simulation tab) through renderCardOutcomes(slot, deps).
+// Rendered by vergleich.js through renderCardOutcomes(slot, deps).
 // Per deck state (#1657): the answer names its known stands (deck_hash) and "Stand unbekannt"
 // apart; several stands are only shown stratified (strata = number of stands), never added.
 // Per table size (#1683): a stratum is (deck state, table size); every stratum names its table

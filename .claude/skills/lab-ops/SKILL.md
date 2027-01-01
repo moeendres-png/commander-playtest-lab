@@ -74,10 +74,6 @@ PYTHONPATH="$PWD/src" "$SCRATCH/venv/bin/python" -m pytest -q -p no:cacheprovide
 ```
 
 `PYTHONPATH` keeps another worktree's editable install from shadowing this one. The
-same applies to `scripts/build_studio_web.py` and `scripts/card_ratings.py` in worktrees;
-after building a web bundle, verify `web.json["commit"]` plus `updated` and `counts`
-in the pre-baked `/api/ratings/...` answer referenced by `web.json["answers"]`
-match the intended commit before packing or uploading. The
 editable install can leave generated `src/*.egg-info` in the worktree; use an isolated
 owned worktree or the prepared test environment for source-clean checks. Keep generated
 security reports out of commits; `seal.py` can keep its own report in scratch. Do not

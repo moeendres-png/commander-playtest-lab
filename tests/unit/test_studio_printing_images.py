@@ -345,7 +345,7 @@ def test_each_standard_criterion_alone_decides(tmp_path: Path, traits: dict) -> 
 
 def test_static_pages_set_no_referrer_on_images() -> None:
     static_dir = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
-    for name in ("app.js", "tierliste.js", "partie.js", "index.html", "partie.html"):
+    for name in ("runde.js", "freunde.js", "partie.js", "partie.html"):
         text = (static_dir / name).read_text(encoding="utf-8")
         assert "no-referrer" in text, f"{name} must set referrerpolicy=no-referrer"
 

@@ -45,11 +45,10 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
 - **Long-running local servers:** Launch with `IsDaemon: true`, verify readiness, and stop via
   `manage_task` (`kill`) when done. Never use `pkill -f "pattern"` that can self-match the outer
   shell command (use `[p]attern` if needed).
-- **Exact counts, staging & public posts:** Derive file/deletion counts programmatically, stage
-  additions/deletions before tools calling `git ls-files` (`scripts/build_studio_web.py`), and never
+- **Exact counts & public posts:** Derive file/deletion counts programmatically and never
   put local paths (`/tmp/`, `/home/`) in `team.py share` posts (public board rejects them).
 - **Node subprocesses in Python tests:** Feed large JS payloads (>128 KiB Linux `MAX_ARG_STRLEN`,
-  such as `paired.js` or `app.js`) via `stdin` (`subprocess.run([node], input=script)`), never via
+  such as `paired.js` or `ui.js`) via `stdin` (`subprocess.run([node], input=script)`), never via
   `node -e <script>`.
 - **Bridge-env isolation in unit tests:** Tests asserting missing-engine (`409`) or offline paths
   must `monkeypatch.delenv` `COMMANDER_LAB_XMAGE_FULL_GAME_BRIDGE_CMD` and `ENGINE_START_COMMAND`
@@ -63,26 +62,17 @@ This file records only Antigravity-specific workflow habits and remote-VM guardr
   `game.id`, cross-game `XmageFullGameStateRedactor.endZoneFullLook()`, unguarded
   `recordLibraryShuffle` (`isSimulation()`), and hidden-zone blanking (never reshuffle unseen
   opponent decklists).
-- **Studio API performance:** `/api/ratings/*` (11–20 MB) gains ~40–50x speed via RFC 9110
-  negotiated GZip (`_accepts_gzip` + bounded thread-safe `rating_board.board_json_bytes`
-  serialized-bytes cache, with `_NegotiatedGZipMiddleware` / `GZipMiddleware` covering other
-  routes); verify `Content-Encoding: gzip` via `GET` in browser/perf checks.
-- **E30 separation & mobile (`412 px`) scope:** Mobile optimization is mandatory for Cloudflare web
-  bundles (DBS & CPL BUILD) and CPL PLAY; SIMULATE is PC-first. Decks from `deckbuild-studio` enter
-  CPL PLAY strictly as exported text lists (`freunde.html` / Spieldecks) — verify end-to-end with
-  the real engine including card-finder cards outside both collections.
-- **Pre-push SR32/PLAY/BUILD checklist:** Confirm `unknown != 0`, `UNKNOWN != PASS`,
+- **Scope (E30, E35) & mobile (`412 px`):** This repository is PLAY and SIMULATE; BUILD code and data belong
+  to `owner-build-studio` and `deckbuild-studio`. Mobile layout is mandatory for PLAY; SIMULATE is
+  PC-first. Decks enter strictly as exported text lists (`freunde.html` / Spieldecks): verify end-to-end
+  with the real engine, including card-finder cards outside both collections.
+- **Pre-push SR32/PLAY checklist:** Confirm `unknown != 0`, `UNKNOWN != PASS`,
   `BRIDGE_AHEAD_OF_QUALIFICATION` stays visible outside 4 seats, and `private_selection` /
   `source_private` redacts `choice` prompts and strips `frame["combat"]`.
 - **Known remote-VM quirks (never weaken tests or gates):**
-  - OverlayFS in `/tmp` can report different `st_dev` values for a directory vs. a file inside it,
-    causing 2 local failures in `tests/unit/test_rating_v4_eval.py` (`_same_device`); native Linux
-    CI is authoritative for those 2 cases and local failures must be disclosed honestly.
   - 600 s per-command wall-clock cap: run `pytest --shards=4` standalone (if the full suite exceeds
     600 s locally, verify targeted suites + `node --test` + `ruff` locally and rely on native Linux
-    CI `quality`, disclosing honestly); never pass `--zip` to `build_studio_web.py`; chunk long
+    CI `quality`, disclosing honestly), and chunk long
     paired series/duels into disjoint seed blocks (no peeking).
-  - Node `playwright` is not preinstalled in the remote VM; pass `--requests <file>` to
-    `scripts/build_studio_web.py` when rebuilding static Studio web bundles.
   - On Maven Central HTTP 429, pause and retry with backoff (`AGENTS.md` §13); see
     `.agents/skills/engine-perf-duel/SKILL.md` for the verified CI `Release Artifacts` fallback.

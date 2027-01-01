@@ -7,7 +7,6 @@ import vm from "node:vm";
 
 const STATIC = fileURLToPath(new URL("../../src/commander_lab/studio/static/", import.meta.url));
 const src = (name) => readFileSync(path.join(STATIC, name), "utf8");
-const between = (text, begin, end) => text.slice(text.indexOf(begin), text.indexOf(end));
 
 function makeDom() {
   const roots = [];
@@ -127,7 +126,7 @@ function loadEnv(language) {
       if (hit) hit.cleared = true;
     },
     document: doc,
-    location: { pathname: "/index.html", search: "", href: "http://localhost/index.html" },
+    location: { pathname: "/vergleich.html", search: "", href: "http://localhost/vergleich.html" },
     history: { replaceState() {} },
     localStorage: { getItem: () => null, setItem() {} },
     navigator: { language },
@@ -141,12 +140,6 @@ function loadEnv(language) {
   for (const name of ["ui.js", "zahl.js", "cohort.js", "run_compare.js", "plancost.js", "paired.js", "deckseries.js", "missioncontrol.js", "runde.js", "simulieren.js"]) {
     run(src(name));
   }
-  const app = src("app.js");
-  run(between(app, "// BEGIN batch-interim", "// END batch-interim"));
-  run(between(app, "// BEGIN batch-table", "// END batch-table"));
-  run(between(app, "function refreshBatchSimulations(", "function openPairedWithPreset("));
-  run(between(app, "function renderBatchEngineHint(", "function renderDeck("));
-  run(`function buildCopy(en, de) { return StudioLocale.text(en, de); }`);
   context.h = dom.h;
   context.$ = (id) => dom.byId(id);
   return { context, dom, run, timers };
@@ -184,84 +177,6 @@ test("2-8 seats: pod preset click preserves chosen seat count and podName recogn
   }
   assert.equal(StudioSeries.podName(["m2", "m1"], table.pods), "custom");
   assert.equal(StudioSeries.podName([], table.pods), "custom");
-});
-
-test("app.js: pollBatch retries with backoff on transient error while running, and cancel surfaces errors", async () => {
-  const { context, dom, run, timers } = loadEnv("en");
-  let callCount = 0;
-  let cancelFails = true;
-  const failCalls = [];
-  context.state = {
-    tab: "sim",
-    deckId: "d1",
-    baseRevision: "rev1",
-    commanderIds: [],
-    byId: new Map(),
-    batchTableSize: 4,
-    batchPollTimer: null,
-    activeBatch: {
-      batch_id: "b-retry",
-      status: "running",
-      pod: "precon",
-      table_size: 6,
-      games_planned: 10,
-      games_completed: 2,
-      games_played: 2,
-      games_failed: 0,
-      games: [],
-      outside_qualified_seat_range: true,
-      covered_by_sealed_epoch: false,
-      bridge_qualification: { status: "ALIGNED_WITH_SEALED_EPOCH", covered_by_sealed_epoch: false, outside_qualified_seat_range: true },
-    },
-    simulations: [],
-    recordedGames: [],
-  };
-  context.api = async (url, method) => {
-    if (url.endsWith("/cancel") && method === "POST") {
-      if (cancelFails) throw Object.assign(new Error("cancel boom"), { status: 500 });
-      return {};
-    }
-    callCount += 1;
-    if (callCount <= 2) throw Object.assign(new Error("transient down"), { status: 503 });
-    return { ...context.state.activeBatch, status: "running", games_completed: 3 };
-  };
-  context.fail = (err, asText = false) => {
-    failCalls.push(err.message);
-    return err.message;
-  };
-  context.refreshCardOutcomes = () => {};
-  context.renderDeck = () => {};
-  context.kids = (...n) => n.filter(Boolean);
-  context.qty = () => 1;
-  context.openCard = () => {};
-
-  const host = dom.h("div", { id: "batch-simulations-slot" });
-  run("renderBatchSimulations(document.getElementById('batch-simulations-slot'))");
-  const cancelBtn = collectNodes(host).find((n) => n.tag === "button" && n.textContent.includes("Cancel series"));
-  assert.ok(cancelBtn);
-  await cancelBtn.props.onclick();
-  assert.equal(cancelBtn.disabled, false, "cancel button re-enabled on failure");
-  assert.equal(failCalls.length, 1, "cancel error surfaced via fail()");
-
-  // pollBatch backoff retry on transient 503 while running
-  run("pollBatch('b-retry')");
-  assert.equal(timers.length, 1);
-  assert.equal(timers[0].delay, 1200);
-  await timers[0].fn(); // 1st 503 -> schedules backoff retry!
-  assert.equal(timers.length, 2, "must reschedule polling on transient error");
-  assert.ok(timers[1].delay > 1200, `expected backoff delay > 1200, got ${timers[1].delay}`);
-  await timers[1].fn(); // 2nd 503 -> longer backoff
-  assert.equal(timers.length, 3);
-  assert.ok(timers[2].delay > timers[1].delay);
-  await timers[2].fn(); // recovery -> resets back to 1200 and clears pollError
-  assert.equal(timers.length, 4);
-  assert.equal(timers[3].delay, 1200);
-  assert.equal(context.state.activeBatch.pollError, undefined);
-});
-
-test("app.js line 112 error handler respects EN/DE on SIMULATE tab (not German-only)", () => {
-  const appSource = src("app.js");
-  assert.doesNotMatch(appSource, /state\.tab === "sim" \? StudioUI\.germanError/);
 });
 
 test("paired.js renders structured error card on start failure", async () => {
@@ -378,51 +293,6 @@ for (const lang of ["en", "de"]) {
     } else {
       assert.ok(pairedText.includes("Besser (B > A)"));
       assert.match(pairedText, /4-Sitz-Qualifizierung|außerhalb der 4-Sitz/i);
-    }
-
-    // Batch card & placement table in app.js
-    context.state = {
-      tab: "sim", deckId: "d1", baseRevision: "rev1", commanderIds: [], byId: new Map(),
-      batchTableSize: 6, batchStartError: null, recordedGames: [], simulations: [],
-      activeBatch: {
-        batch_id: "b-6", status: "completed", pod: "precon", deck_id: "d1", table_size: 6,
-        games_planned: 10, games_completed: 10, games_played: 10, games_failed: 0, games_cancelled: 0, games_drawn: 0,
-        covered_by_sealed_epoch: false, outside_qualified_seat_range: true,
-        bridge_qualification: { status: "ALIGNED_WITH_SEALED_EPOCH", covered_by_sealed_epoch: false, outside_qualified_seat_range: true },
-        games: [],
-        summary: {
-          games_planned: 10, games_completed: 10, games_decided: 10, games_drawn: 0,
-          wins_fractional: 3, win_rate: 0.3, win_rate_percent: 30, mean_rounds: 9.2,
-          covered_by_sealed_epoch: false, outside_qualified_seat_range: true,
-          bridge_qualification_states: ["ALIGNED_WITH_SEALED_EPOCH"],
-          confidence_interval_95: { lower_percent: 10.8, upper_percent: 60.3 },
-          placements_modeled: {
-            data_class: "MODELED",
-            provenance: "abgeleitet aus Spielverlauf (winner_seats + players[].lost), keine Engine-Platzierungsmeldung",
-            games: 10,
-            by_seat: [{ seat: 1, label: "d1", games: 10, ranks: { "1": 3, "2": 7 }, unknown: 0, mean_placement: 1.7 }],
-          },
-        },
-      },
-    };
-    context.kids = (...n) => n.filter(Boolean);
-    context.qty = () => 1;
-    context.openCard = () => {};
-    context.renderDeck = () => {};
-    context.pollBatch = () => {};
-    context.fail = () => "";
-    const batchHost = dom.h("main");
-    context.__batchHost = batchHost;
-    run("renderBatchSimulations(__batchHost)");
-    const batchText = batchHost.textContent;
-    assert.ok(batchText.includes("SIMULATED_RESULT"), "batch card shows SIMULATED_RESULT");
-    if (lang === "en") {
-      assert.match(batchText, /outside 4-seat/i);
-      assert.ok(batchText.includes("Placement distribution") && batchText.includes("Average placement"));
-    } else {
-      assert.match(batchText, /4-Sitz-Qualifizierung|außerhalb der 4-Sitz/i);
-      assert.ok(batchText.includes("Platzierungsverteilung") && batchText.includes("Mittlere Platzierung"));
-      assert.ok(!batchText.includes("Average placement"), "no English leak in DE placement table");
     }
 
     // History card (deckseries.js) in EN & DE
@@ -578,38 +448,4 @@ test("SR32 & evidence invariants: legacy verdict fails closed on unknown n/p, hi
     result: { ...betterRes, status: "DECIDED", answer: "ABOVE", stop_reason: "DECIDED_ABOVE", covered_by_sealed_epoch: false, outside_qualified_seat_range: true, bridge_qualification_states: ["BRIDGE_AHEAD_OF_QUALIFICATION"] },
   }, { api: async () => ({}), setActivePaired() {}, pollPaired() {}, fail() {}, replayOf: () => null });
   assert.ok(pairedAhead.textContent.includes("BRIDGE_AHEAD_OF_QUALIFICATION"), "paired monitor must keep BRIDGE_AHEAD_OF_QUALIFICATION visible for 6-seat run");
-
-  context.state = {
-    tab: "sim", deckId: "d1", baseRevision: "rev1", commanderIds: [], byId: new Map(),
-    batchTableSize: 6, batchPollTimer: null, recordedGames: [],
-    activeBatch: {
-      batch_id: "b-ahead", status: "completed", pod: "precon", table_size: null,
-      games_planned: 4, games_completed: 4, games_played: 4, games_failed: 0, games: [],
-      outside_qualified_seat_range: true, covered_by_sealed_epoch: false,
-      bridge_qualification: { status: "BRIDGE_AHEAD_OF_QUALIFICATION", covered_by_sealed_epoch: false, outside_qualified_seat_range: true },
-      summary: {
-        games_completed: 4, games_planned: 4, wins_fractional: 2, win_rate: 0.5, win_rate_percent: 50,
-        covered_by_sealed_epoch: false, outside_qualified_seat_range: true,
-        bridge_qualification_states: ["BRIDGE_AHEAD_OF_QUALIFICATION"],
-      },
-    },
-    simulations: [{
-      pod: "precon", engine_pin: "pin", bridge_jar_sha256: "abc123", pilot_policy: "policy",
-      table_size: null, outside_qualified_seat_range: true, covered_by_sealed_epoch: false,
-      bridge_qualification_state: "BRIDGE_AHEAD_OF_QUALIFICATION",
-      games_completed: 4, games_planned: 4, wins_fractional: 2, win_rate: 0.5, mean_rounds: 8, cards: [],
-    }],
-  };
-  context.api = async () => ({});
-  context.fail = () => {};
-  context.refreshCardOutcomes = () => {};
-  context.renderDeck = () => {};
-  context.kids = (...n) => n.filter(Boolean);
-  context.qty = () => 1;
-  context.openCard = () => {};
-  const host = dom.h("div", { id: "batch-simulations-slot" });
-  run("renderBatchSimulations(document.getElementById('batch-simulations-slot'))");
-  assert.ok(host.textContent.includes("BRIDGE_AHEAD_OF_QUALIFICATION"), "app.js must keep BRIDGE_AHEAD_OF_QUALIFICATION visible for non-4-seat runs");
-  assert.ok(!host.textContent.includes("0-seat") && !host.textContent.includes("0 seats"), `null table_size must never render 0 seats: ${host.textContent}`);
 });
-

@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from commander_lab.studio import StudioStore, builder, create_revision
+from commander_lab.studio import StudioStore, create_revision, deck_book
 from commander_lab.studio.store import DATABASE_NAME, SCHEMA_VERSION
-from tests.unit.test_studio_builder import _deck, _fill
+from tests.unit.studio_decks import _deck, _fill
 
 COMBO_COLUMNS = ["commander_name", "ordinal", "cards", "num_decks", "source_id"]
-TABLES = ["card", "inventory", "deck_revision", "card_mark", "corpus_deck_card"]
+TABLES = ["card", "inventory", "deck_revision", "card_mark"]
 
 
 def _database(folder: Path) -> Path:
@@ -76,7 +76,8 @@ def schema_13(tmp_path: Path) -> Path:
     store = StudioStore.open(folder)
     _fill(store, tmp_path)
     create_revision(store, deck_id="test", name="Test", cards=_deck())
-    builder.set_mark(store, "card:project:0007", favorite=True, excluded=False, note="try it")
+    with store.connection as db:
+        db.execute("INSERT INTO card_mark VALUES ('card:project:0007', 1, 0, 'try it', 'then')")
     store.close()
     connection = sqlite3.connect(_database(folder))
     connection.execute("DROP TABLE commander_combo")
@@ -115,7 +116,7 @@ def test_a_schema_13_file_is_upgraded_and_keeps_every_row(schema_13: Path) -> No
             "SELECT favorite, excluded, note FROM card_mark WHERE card_id = 'card:project:0007'"
         ).fetchone()
         assert tuple(mark) == (1, 0, "try it")
-        assert builder.history(store, "test")[0]["cards"] == 100
+        assert deck_book.history(store, "test")[0]["cards"] == 100
         rat = store.connection.execute(
             "SELECT oracle_id FROM card_fact WHERE card_id = 'card:project:0007'"
         ).fetchone()

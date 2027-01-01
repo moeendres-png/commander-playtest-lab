@@ -25,6 +25,7 @@ from commander_lab.studio.card_outcomes import outcomes_for_folder
 from commander_lab.studio.store import StudioStore
 from commander_lab.studio.table_spec import TableSpec
 from commander_lab.studio.web import create_app
+from tests.unit.studio_decks import save_revision
 from tests.unit.test_studio_card_outcomes import DECK, _hash, _seats, _simple_frames, _write_log
 from tests.unit.test_studio_experiments import _cards, _seed
 
@@ -245,18 +246,14 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     client = TestClient(create_app(tmp_path))
     revs: dict[str, str] = {}
     for name, forests, parent in (("base", 40, None), ("variant", 38, "base")):
-        res = client.post(
-            "/api/decks/chulane-b2/revisions",
-            headers=HEADERS,
-            json={
-                "cards": _cards(forests),
-                "note": name,
-                "branch": "main" if parent is None else name,
-                **({"parent_revision_id": revs[parent]} if parent else {}),
-            },
+        revs[name] = save_revision(
+            tmp_path,
+            "chulane-b2",
+            _cards(forests),
+            note=name,
+            branch="main" if parent is None else name,
+            parent=revs[parent] if parent else None,
         )
-        assert res.status_code == 200, res.text
-        revs[name] = res.json()["revision_id"]
     return {"client": client, "folder": tmp_path, "revs": revs, "calls": calls, "player": player}
 
 
@@ -1153,13 +1150,8 @@ def test_a_five_seat_series_started_with_the_switch_does_not_resume_under_the_lo
     assert isinstance(client, TestClient) and isinstance(revs, dict)
     opponents = list(launch.pod_opponent_ids("precon", 4))
     if mixed:
-        res = client.post(
-            "/api/decks/other-b2/revisions",
-            headers=HEADERS,
-            json={"cards": _cards(45), "note": "opp", "branch": "main"},
-        )
-        assert res.status_code == 200, res.text
-        opponents = [*opponents[:3], res.json()["revision_id"]]
+        opponent = save_revision(folder, "other-b2", _cards(45), note="opp")
+        opponents = [*opponents[:3], opponent]
     store = StudioStore.open(folder)
     try:
         job = paired_series.paired_series_manager.start_series(

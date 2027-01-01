@@ -37,7 +37,7 @@ def test_doctor_passes_when_all_prerequisites_present(
     monkeypatch.delenv(launch.ENGINE_COMMAND_ENV, raising=False)
     monkeypatch.setattr(launch, "_java_executable", lambda: "/usr/bin/java")
     monkeypatch.setattr(launch, "_java_major", lambda _java: 17)
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     code = studio_cli.main(["--data", str(tmp_path), "doctor", "--json"])
     assert code == 0
@@ -52,7 +52,7 @@ def test_doctor_fails_when_bridge_jar_or_java_missing(
 ) -> None:
     monkeypatch.delenv(launch.ENGINE_COMMAND_ENV, raising=False)
     monkeypatch.setattr(launch, "_java_executable", lambda: None)
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     code = studio_cli.main(["--data", str(tmp_path), "doctor"])
     assert code == 1
@@ -68,7 +68,7 @@ def test_doctor_fails_on_java_too_old_or_pin_mismatch(
     monkeypatch.delenv(launch.ENGINE_COMMAND_ENV, raising=False)
     monkeypatch.setattr(launch, "_java_executable", lambda: "/usr/bin/java")
     monkeypatch.setattr(launch, "_java_major", lambda _java: 11)
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     report = doctor.run_doctor(tmp_path, check_dependencies=False)
     assert report["ok"] is False
@@ -88,7 +88,7 @@ def test_doctor_reports_missing_dependencies_and_env_command(
     custom_script.write_text("#!/bin/sh\n", encoding="utf-8")
     custom_script.chmod(0o755)
     monkeypatch.setenv(launch.ENGINE_COMMAND_ENV, str(custom_script))
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     # Normal run with valid non-java executable passes engine_bridge + java checks
     report = doctor.run_doctor(tmp_path, check_dependencies=False)
@@ -119,7 +119,7 @@ def test_doctor_warns_without_crashing_when_data_dir_env_unset(
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(launch, "_java_executable", lambda: "/usr/bin/java")
     monkeypatch.setattr(launch, "_java_major", lambda _java: 17)
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     report = doctor.run_doctor(None, check_dependencies=False)
     checks = report["checks"]
@@ -138,7 +138,7 @@ def test_doctor_fails_on_incomplete_jar_env_and_invalid_data_dir(
     monkeypatch.setenv(launch.ENGINE_COMMAND_ENV, "java -jar")
     monkeypatch.setattr(launch, "_java_executable", lambda: "/usr/bin/java")
     monkeypatch.setattr(launch, "_java_major", lambda _java: 17)
-    monkeypatch.setattr("commander_lab.studio.builder.sim_readiness_available", lambda: True)
+    monkeypatch.setattr("commander_lab.studio.deck_book.sim_readiness_available", lambda: True)
 
     report = doctor.run_doctor(None, check_dependencies=False)
     checks = report["checks"]

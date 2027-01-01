@@ -1,3 +1,0 @@
-# Local only: usage counts, popularity and v1 values. Written by scripts/extract_facts.py,
-# never checked in, never part of a rater prompt.
-data/usage_holdout.jsonl

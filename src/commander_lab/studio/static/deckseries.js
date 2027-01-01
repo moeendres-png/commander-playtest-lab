@@ -1,11 +1,11 @@
 "use strict";
-// "Serien im Verlauf" (#1404): per saved revision of the open deck, the stored paired series in
+// "Serien im Verlauf" (#1404): per saved revision of the chosen deck, the stored paired series in
 // which it was base (A) or variant (B). Only the stored fields are shown: counts with n/N, the
 // stored difference and intervals, status, seeds, seats and the engine/pilot state. No verdict,
 // no ranking; a series that is not completed is named as such and never shown as a result,
-// unknown stays text, never 0. Simulation results are never part of the tier list.
+// unknown stays text, never 0.
 // DOM only through h() / StudioUI.h and text nodes; numbers only through StudioUI.num.
-// Rendered by app.js (history dialog) through renderDeckSeries(slot, rows, deps).
+// Rendered by vergleich.js through renderDeckSeries(slot, rows, deps).
 // The difference B − A is shown through the number contract (zahl.js, #1659) as SIMULIERT, with
 // n/N pairs, the deck hashes of both states and the pilot origin; without a contract the old text.
 // Q1-c (#1666): under the figures one evidence row per series from data.reifegrad (maturity.py):
@@ -13,8 +13,8 @@
 // neutral pill, only a confirmed level R1-R3 is green), the four-step
 // verdict with n/N pairs, the state the finding is about (a finding of another state is named as
 // such, never as current) and "empfehlungsfähig" only when the answer says so. Nothing is added
-// to another figure; no EDHREC, Playgroup or tournament figure shares this row. Every row and the
-// diff name the table size (#1661): 4-, 5- and 6-seat series are separate cohorts.
+// to another figure; no EDHREC, Playgroup or tournament figure shares this row. Every row
+// names the table size (#1661): 4-, 5- and 6-seat series are separate cohorts.
 
 // German unless the page's locale says English; every page that loads this file has one.
 function dsCopy(english, german) {
@@ -343,43 +343,4 @@ async function renderDeckSeries(slot, historyRows, deps) {
     ? deckSeriesTable(h, data, historyRows, deps)
     : h("p", { class: "muted" }, data.scan_truncated ? dsCopy("no series in the checked files (older ones not checked)", "keine Serie in den geprüften Dateien (ältere nicht geprüft)") : dsCopy("no saved series", "keine gespeicherte Serie"));
   slot.replaceChildren(h("h3", {}, dsCopy("Saved paired series per revision", "Gespeicherte Paar-Serien je Stand")), note, body);
-}
-
-// The series answer for the diff: null when it cannot be read, never an empty list (an empty list
-// would read as "keine gespeicherte Serie" instead of "nicht gelesen").
-async function deckSeriesLoad(api, deckId) {
-  try {
-    return await api(`/api/decks/${encodeURIComponent(deckId)}/series`);
-  } catch (error) {
-    return null;
-  }
-}
-
-// Q1-c Paket 2 (#1666): the same evidence row in the diff of two saved states. Only a stored
-// series whose two states are exactly the two compared states counts (A and B in either order);
-// the answer of /api/decks/{id}/series (data) supplies series and data.reifegrad. No such series,
-// an unsaved opened state or an unreadable answer is "kein Befund" (unknown), never 0 and never
-// a finding of another pair of states. The opened state is "geöffneter Stand": "aktueller Stand"
-// in the finding's own text means main, so each series names that reference and its table.
-function deckSeriesDiffEvidence(h, data, baseRev, targetRev) {
-  const title = h("h3", {}, dsCopy("Simulation for this comparison (SIMULATED)", "Simulation zu diesem Vergleich (SIMULIERT)"));
-  const note = h("p", { class: "note note-compact" }, dsCopy("SIMULATED_RESULT: the saved series for these exact revisions. Not part of the tier list and never added to other figures.", "SIMULATED_RESULT: gespeicherte Serie genau dieser beiden Stände, nicht Teil der Tierliste und nie mit anderen Zahlen summiert."));
-  if (!data) return h("div", { id: "diff-evidence" }, title, note, h("p", { class: "muted" }, dsCopy("No finding: series could not be read (unknown, not zero).", "kein Befund: Serien konnten nicht gelesen werden (unbekannt, nicht 0).")));
-  if (!targetRev) return h("div", { id: "diff-evidence" }, title, note, h("p", { class: "muted" }, dsCopy("No finding: the open revision is not saved (unknown, not zero).", "kein Befund: der geöffnete Stand ist nicht gespeichert (unbekannt, nicht 0).")));
-  if (!Array.isArray(data.series)) return h("div", { id: "diff-evidence" }, title, note, h("p", { class: "muted" }, dsCopy("No finding: no series list was returned (unknown, not zero).", "kein Befund: die Antwort enthält keine Serienliste (unbekannt, nicht 0).")));
-  const side = (ref) => (ref === baseRev ? dsCopy("base revision", "Vergleichsbasis") : dsCopy("open revision", "geöffneter Stand"));
-  const befunde = (data.reifegrad && data.reifegrad.befunde) || {};
-  const found = data.series.filter((item) => (item.base_ref === baseRev && item.variant_ref === targetRev) || (item.base_ref === targetRev && item.variant_ref === baseRev));
-  const incomplete = data.truncated || data.scan_truncated ? dsCopy(" (older series were not checked)", " (ältere Serien nicht geprüft)") : "";
-  if (!found.length) return h("div", { id: "diff-evidence" }, title, note, h("p", { class: "muted" }, dsCopy(`No finding: no saved series for these exact revisions${incomplete} (unknown, not zero).`, `kein Befund: keine gespeicherte Serie für genau diese beiden Stände${incomplete} (unbekannt, nicht 0).`)));
-  return h("div", { id: "diff-evidence" }, title, note, ...found.map((item) => h("div", { class: "diff-evidence-series" },
-    h("p", { class: "muted" }, dsCopy(`Series dated ${deckSeriesDate(item.created_at)} · table ${item.pod || "unknown"} · ${deckSeriesTableText(item.table_size, item.table_size_check, item.table_size_source)}: A = ${side(item.base_ref)}, B = ${side(item.variant_ref)}`, `Serie vom ${deckSeriesDate(item.created_at)} · Tisch ${item.pod || "unbekannt"} · ${deckSeriesTableText(item.table_size, item.table_size_check, item.table_size_source)}: A = ${side(item.base_ref)}, B = ${side(item.variant_ref)}`)),
-    h("p", { class: "muted" }, dsCopy("The finding below is tied to main or its direct predecessor, regardless of which revision is open.", "Stand-Bezug des Befunds darunter: gemessen an main bzw. dessen direktem Vorgänger, unabhängig davon, welcher Stand geöffnet ist.")),
-    deckSeriesEvidence(h, befunde[item.series_id]))));
-}
-
-// Cutting and swapping: Simulation is stored per pair of saved states, never per card or per
-// swap, so a single card has no finding. The extra column says so instead of showing a figure.
-function deckSeriesCardEvidence(h) {
-  return h("span", { class: "muted evidence-card" }, dsCopy("No finding (no per-card series is stored; unknown, not zero)", "kein Befund (keine Serie je Karte gespeichert; unbekannt, nicht 0)"));
 }

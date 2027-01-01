@@ -482,70 +482,6 @@ function makeCtx(postImpl) {
     assert _node_json(script)["ok"] is True
 
 
-def test_r4_08_unknown_mana_value_excluded_from_curve_average_and_mv0() -> None:
-    script = r"""
-const path = require("path");
-const assert = require("assert");
-const HUD = require(path.join(STATIC, "deckhud.js"));
-const cards = [
-  { card_id: "c3", name: "Three Drop", group: "Creature", mana_value: 3, mana_cost: "{2}{G}", roles: [] },
-  { card_id: "cn", name: "Null MV", group: "Instant", mana_value: null, mana_cost: "", roles: [] },
-  { card_id: "ce", name: "Empty MV", group: "Sorcery", mana_value: "", mana_cost: "", roles: [] },
-  { card_id: "cs", name: "Spaces MV", group: "Artifact", mana_value: "   ", mana_cost: "", roles: [] },
-  { card_id: "ct", name: "True MV", group: "Enchantment", mana_value: true, mana_cost: "", roles: [] },
-  { card_id: "cf", name: "False MV", group: "Artifact", mana_value: false, mana_cost: "", roles: [] },
-];
-const sum = HUD.summarize(cards, () => 1);
-assert.strictEqual(sum.avgMv, 3);
-assert.strictEqual(sum.curve[0], 0);
-assert.strictEqual(sum.curve[3], 1);
-assert.strictEqual(sum.unknownMv, 5);
-
-const health = HUD.healthSummary(cards, () => 1, ["G"], []);
-assert.strictEqual(health.avgMv, 3);
-assert.strictEqual(health.curve[0], 0);
-assert.strictEqual(health.curve[3], 1);
-assert.strictEqual(health.unknownMv, 5);
-
-const fs = require("fs");
-const hudSrc = fs.readFileSync(path.join(STATIC, "deckhud.js"), "utf8");
-assert.ok(hudSrc.includes("hs.unknownMv > 0"));
-assert.ok(hudSrc.includes("summary.unknownMv > 0"));
-
-const cols = [];
-const h = (tag, props, ...children) => ({ tag, props: props || {}, children: children.flat().filter(Boolean) });
-const body = { textContent: "", append(node) { this.root = node; } };
-HUD.renderStacks(
-  body,
-  {
-    h,
-    deckCards: () => cards,
-    qty: () => 1,
-    GROUPS: ["Creature", "Instant", "Sorcery", "Land"],
-    GROUP_NAMES: { Creature: "Creature", Instant: "Instant", Sorcery: "Sorcery", Land: "Land" },
-    state: { stackMode: "curve" },
-    maxCopies: () => 1,
-    mana: () => "",
-    hoverPreview: () => {},
-    openCard: () => {},
-    cardImageUrl: () => "",
-    add: () => {}, remove: () => {}, inspect: () => {},
-    editable: () => true,
-  },
-  "curve"
-);
-const board = body.root;
-for (const col of board.children) {
-  cols.push(col.children[0].children[0].children[0]);
-}
-assert.ok(cols.includes("MV 3"), cols.join(","));
-assert.ok(cols.includes("Unknown") || cols.includes("Unbekannt"), cols.join(","));
-assert.ok(!cols.includes("MV 0"), cols.join(","));
-console.log(JSON.stringify({ ok: true }));
-"""
-    assert _node_json(script)["ok"] is True
-
-
 def test_r4_10_finished_interactive_session_is_evicted_and_readable_from_disk(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -805,8 +741,6 @@ assert.strictEqual(tl.activeStepLabel, "Game start");
 const partie = fs.readFileSync(path.join(STATIC, "partie.js"), "utf8");
 assert.ok(!partie.includes('"oben"'), 'German pill "oben" must be gone');
 assert.ok(partie.includes('name === "(verdeckt)" ? "Face-down" : name'));
-const deckhud = fs.readFileSync(path.join(STATIC, "deckhud.js"), "utf8");
-assert.ok(deckhud.includes('deckhudGerman ? "Suchergebnisse" : "Search results"'));
 console.log(JSON.stringify({ ok: true }));
 """
     assert _node_json(script)["ok"] is True

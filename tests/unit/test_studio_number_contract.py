@@ -1,7 +1,7 @@
 """The number contract EXAKT / GEZÄHLT / SIMULIERT / URTEIL (B3, #1659).
 
 ``number_contract.py`` (Python) and ``static/zahl.js`` (the UI component) apply the same rules;
-the builder routes Diff-Wirkung, ``/api/outcomes``, deck series and castability send their
+the routes ``/api/outcomes`` and deck series send their
 figures additionally as ``zahlen``, the old fields stay unchanged.
 
 A new file rather than an extension of ``test_studio_static_guards.py``: that file is changed by
@@ -23,11 +23,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, card_outcomes, castability, deck_diff, deck_series
+from commander_lab.studio import StudioStore, card_outcomes, deck_series
 from commander_lab.studio import number_contract as nc
-from commander_lab.studio.decks import RevisionCard, create_revision, list_rows
+from commander_lab.studio.decks import RevisionCard, create_revision
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _fill
+from tests.unit.studio_decks import _fill
 from tests.unit.test_studio_card_outcomes import DECK, PILOT_FP, _simple_frames, _write_log
 from tests.unit.test_studio_db_c_paired_readiness import (
     _make_store,
@@ -177,111 +177,7 @@ def _assert_all_valid(zahlen: object) -> list[dict[str, object]]:
     return zahlen
 
 
-def _diff_fixture(tmp_path: Path) -> tuple[str, list[dict[str, object]], dict[str, str]]:
-    store = StudioStore.open(tmp_path / "studio")
-    _fill(store, tmp_path)
-    ids = {
-        str(row["oracle_name"]): str(row["card_id"])
-        for row in store.connection.execute("SELECT card_id, oracle_name FROM card_fact")
-    }
-    cmd = RevisionCard("card:project:0001", 1, "commander")
-    revision = create_revision(
-        store, deck_id="d", name="D", cards=[cmd, RevisionCard(ids["Filler 01"])]
-    )
-    store.close()
-    cards: list[dict[str, object]] = [
-        {"card_id": "card:project:0001", "quantity": 1, "zone": "commander"},
-        {"card_id": ids["Swarm Rat"], "quantity": 1, "zone": "main"},
-    ]
-    return revision, cards, ids
-
-
-def test_diff_route_sends_valid_contracts_for_the_covered_figures(tmp_path: Path) -> None:
-    revision, cards, ids = _diff_fixture(tmp_path)
-    client = TestClient(create_app(tmp_path / "studio"), headers={"X-Studio": "1"})
-    body = client.post(
-        "/api/diff", json={"base_revision_id": revision, "cards": cards, "cohort": "picked"}
-    ).json()
-    zahlen = {item["id"]: item for item in _assert_all_valid(body["zahlen"])}
-    # covered paths: overlap (3), curve base/target per mana value (16), every colour row (4
-    # each), the two combo counts and the source-deck share of every card with a known cohort
-    assert {f"overlap.{k}" for k in ("shared_slots", "base_slots", "target_slots")} <= set(zahlen)
-    assert sum(1 for key in zahlen if key.startswith("curve.")) == 16
-    colour_rows = len(body["colour_deltas"])
-    assert sum(1 for key in zahlen if key.startswith("colour.")) == 4 * colour_rows
-    assert {"combos.base_complete", "combos.target_complete"} <= set(zahlen)
-    for key in ("overlap.shared_slots", "curve.0.base", "combos.target_complete"):
-        assert zahlen[key]["klasse"] == "EXAKT"
-    freq = zahlen[f"freq.added.{ids['Swarm Rat']}"]
-    assert freq["klasse"] == "GEZÄHLT" and str(freq["kohorte"]).startswith("picked · ")
-    assert (freq["n"], freq["N"], freq["wert"]) == (1, 1, 1.0)
-    for group in ("added", "removed", "changed"):
-        for item in body[group]:
-            if item["of"] is not None:
-                assert f"freq.{group}.{item['card_id']}" in zahlen
-    # the old fields are byte-for-byte what diff_impact gives: the answer only gained `zahlen`
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        base = [
-            RevisionCard(str(r["card_id"]), int(r["quantity"]), str(r["zone"]))
-            for r in store.connection.execute(
-                "SELECT card_id, quantity, zone FROM deck_revision_card WHERE revision_id = ?",
-                (revision,),
-            )
-        ]
-        target = [
-            RevisionCard(str(c["card_id"]), int(str(c["quantity"])), str(c["zone"])) for c in cards
-        ]
-        direct = deck_diff.diff_impact(store, base, target, cohort="picked")
-    finally:
-        store.close()
-    old = dict(body)
-    del old["zahlen"]
-    assert json.dumps(old, sort_keys=True) == json.dumps(direct, sort_keys=True, default=list)
-
-
-def test_diff_unknown_frequency_is_unknown_never_zero() -> None:
-    diff = {
-        "cohort": {"key": "all"},
-        "added": [
-            {"card_id": "c:1", "name": "Known", "decks": 4, "of": 10},
-            {"card_id": "c:2", "name": "Unnamed", "decks": None, "of": 10},
-            {"card_id": "c:3", "name": "No cohort", "decks": None, "of": None},
-        ],
-    }
-    zahlen = {item["id"]: item for item in nc.diff_zahlen(diff)}
-    assert zahlen["freq.added.c:1"]["wert"] == 0.4
-    unknown = zahlen["freq.added.c:2"]
-    assert unknown["wert"] is None and unknown["n"] is None and unknown["N"] == 10
-    assert "freq.added.c:3" not in zahlen  # no cohort size: no number exists, none is made up
-
-
-def test_diff_commander_change_names_side_and_commander_in_cohort_and_source() -> None:
-    diff = {
-        "cohort": {"key": "all"},
-        "commanders": {"base": ["Old Cmd"], "target": ["New Cmd"], "same": False},
-        "added": [{"card_id": "c:1", "name": "In", "decks": 4, "of": 10}],
-        "removed": [{"card_id": "c:2", "name": "Out", "decks": 7, "of": 50}],
-        "changed": [],
-    }
-    zahlen = {item["id"]: item for item in nc.diff_zahlen(diff)}
-    added, removed = zahlen["freq.added.c:1"], zahlen["freq.removed.c:2"]
-    assert added["kohorte"] == "all · New Cmd" and "aktuell (New Cmd)" in str(added["quelle"])
-    assert removed["kohorte"] == "all · Old Cmd" and "der Basis (Old Cmd)" in str(removed["quelle"])
-    assert added["kohorte"] != removed["kohorte"] and added["quelle"] != removed["quelle"]
-    assert added["bezug"] == removed["bezug"] == "Quelldecks (mit der Karte / Kohorte)"
-
-
 def test_inconsistent_source_data_leave_the_figure_out_instead_of_failing() -> None:
-    diff = {
-        "cohort": {"key": "all"},
-        "added": [
-            {"card_id": "c:1", "name": "Too many", "decks": 12, "of": 10},
-            {"card_id": "c:2", "name": "Fine", "decks": 2, "of": 10},
-        ],
-    }
-    ids = [item["id"] for item in nc.diff_zahlen(diff)]
-    assert ids == ["freq.added.c:2"]
     table = {
         "deck_id": "d",
         "cards": [
@@ -448,30 +344,6 @@ def test_series_without_planned_pairs_or_result_gets_no_contract() -> None:
     assert zahlen[0]["N"] == 8 and zahlen[0]["bezug"] == "Paare (abgeschlossen / geplant)"
 
 
-def test_what_if_route_only_gains_zahlen(tmp_path: Path) -> None:
-    revision, _cards, ids = _diff_fixture(tmp_path)
-    del revision
-    client = TestClient(create_app(tmp_path / "studio"), headers={"X-Studio": "1"})
-    cmd = "card:project:0001"
-    cards = [{"card_id": cmd, "quantity": 1, "zone": "commander"}]
-    cards += [{"card_id": ids[f"Filler {i:02d}"], "quantity": 1, "zone": "main"} for i in (1, 2)]
-    body = client.post(
-        "/api/cut-lab/what-if",
-        json={"cards": cards, "cut": ids["Filler 01"], "add": ids["Filler 05"]},
-    ).json()
-    _assert_all_valid(body["zahlen"])
-    base = [RevisionCard(str(c["card_id"]), 1, str(c["zone"])) for c in cards]
-    target = [base[0], RevisionCard(ids["Filler 02"]), RevisionCard(ids["Filler 05"])]
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        direct = deck_diff.diff_impact(store, base, target)
-    finally:
-        store.close()
-    old = dict(body)
-    del old["zahlen"]
-    assert json.dumps(old, sort_keys=True) == json.dumps(direct, sort_keys=True, default=list)
-
-
 def test_outcomes_route_sends_simulated_contracts_per_deck_state(tmp_path: Path) -> None:
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
@@ -565,57 +437,6 @@ def test_series_route_sends_simulated_contracts_with_both_deck_hashes(tmp_path: 
     # Q1-c (#1666): the maturity sits beside the stored fields and changes none of them
     assert old.pop("reifegrad")["data_class"] == "SIMULATED_RESULT"
     assert old == json.loads(json.dumps(deck_series.deck_series(folder, [rev_b, rev_a])))
-
-
-def test_castability_route_sends_exact_contracts_for_every_probability(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    _fill(store, tmp_path)
-    store.close()
-    client = TestClient(create_app(tmp_path / "studio"), headers={"X-Studio": "1"})
-    cards = [{"card_id": "card:project:0001", "quantity": 1, "zone": "commander"}]
-    cards += [
-        {"card_id": f"card:project:{100 + i:04d}", "quantity": 1, "zone": "main"} for i in range(70)
-    ]
-    cards.append({"card_id": "card:project:0002", "quantity": 29, "zone": "main"})
-    body = client.post("/api/castability", json={"cards": cards}).json()
-    zahlen = _assert_all_valid(body["zahlen"])
-    assert all(item["klasse"] == "EXAKT" for item in zahlen)
-    role_hands = sum(len(role["hands"]) for role in body["hand_roles"]["roles"])
-    # per requirement: land drops, colours direkt, colours mit Suchland (WP-2); per known
-    # commander: land drops, colours and on curve, each direkt, plus two mit Suchland (WP-3)
-    commanders = [item for item in body["commander"] if item["known"]]
-    assert len(commanders) == 1
-    # WP-4: four tapped classes, and per needed colour the opening hand and turns 1 and 2,
-    # each as a lower and an upper bound
-    colours = len(body["colour_access"]["colours"])
-    assert len(zahlen) == (
-        3 * len(body["requirements"]) + 1 + 5 * len(commanders) + 2 * role_hands + 4 + 6 * colours
-    )
-    search = [item for item in zahlen if item["id"].endswith("_with_search")]
-    assert len(search) == len(body["requirements"]) + 2
-    for item in search:
-        assert item["hinweise"] == [body["land_classes"]["assumption"]]
-    on_curve = next(item for item in zahlen if item["id"].endswith(".p_on_curve"))
-    assert on_curve["wert"] == commanders[0]["p_on_curve"]
-    keep = next(item for item in zahlen if item["id"] == "cast.opening_hand.p_keepable")
-    assert keep["wert"] == body["opening_hand"]["p_keepable"]
-    store = StudioStore.open(tmp_path / "studio")
-    try:
-        rows = [
-            dict(row)
-            for row in list_rows(
-                store,
-                [
-                    RevisionCard(str(c["card_id"]), int(str(c["quantity"])), str(c["zone"]))
-                    for c in cards
-                ],
-            )
-        ]
-    finally:
-        store.close()
-    old = dict(body)
-    del old["zahlen"], old["hand_roles"]
-    assert old == json.loads(json.dumps(castability.deck_castability(rows)))
 
 
 # --- the UI component under node --test ---------------------------------------------------
@@ -731,23 +552,6 @@ test("index keeps only valid contracts", () => {
   const found = Z.index([counted, { ...counted, id: "bad", kohorte: null }]);
   assert.deepEqual([...found.keys()], ["x"]);
 });
-test("diffimpact shows the source-deck share as a GEZÄHLT column from the contract", () => {
-  vm.runInThisContext(fs.readFileSync(__DIFF__, "utf8"));
-  const item = { card_id: "c:1", name: "Card", quantity: 1, mana_value: 2, roles: [], decks: 3, of: 10 };
-  const diff = { added: [item], removed: [], changed: [], zahlen: [{ ...counted, id: "freq.added.c:1" }] };
-  const nodes = diffImpactNodes(h, diff, { open() {}, roleName: (r) => r, cohortLabel: "alle" });
-  const cells = nodes.flatMap((node) => find(node, "zahl"));
-  assert.equal(cells.length, 1);
-  assert.equal(text(cells[0]), "30,0 % gezähltn/N 3 / 10 Quelldecks (mit der Karte / Kohorte)Quelle: Hypergeometrie · Kohorte: all");
-  // the column class is fixed GEZÄHLT: a judgement under the same id shows no number
-  const judged = { ...diff, zahlen: [{ ...CASES.find((c) => c[0] === "judgement")[1], id: "freq.added.c:1" }] };
-  const wrong = diffImpactNodes(h, judged, { open() {}, roleName: (r) => r, cohortLabel: "alle" });
-  const bad = wrong.flatMap((node) => find(node, "zahl-ungueltig"));
-  assert.equal(bad.length, 1);
-  assert.equal(text(bad[0]), "Klasse passt nicht zur Spalte");
-  const plain = diffImpactNodes(h, { ...diff, zahlen: undefined }, { open() {}, roleName: (r) => r, cohortLabel: "alle" });
-  assert.equal(plain.flatMap((node) => find(node, "zahl")).length, 0, "without a contract the old text stays");
-});
 test("deck series show the difference as SIMULIERT with n/N, state and pilot", () => {
   vm.runInThisContext(fs.readFileSync(__SERIES__, "utf8"));
   const item = { series_id: "s1", base_ref: "r1", variant_ref: "r2", counts_as_result: true, pairs_planned: 40,
@@ -775,7 +579,6 @@ def test_zahl_js_component_under_node_test(tmp_path: Path) -> None:
     script = (
         JS_TESTS.replace("__PRELUDE__", _ui_prelude())
         .replace("__ZAHL__", json.dumps(str(STATIC / "zahl.js")))
-        .replace("__DIFF__", json.dumps(str(STATIC / "diffimpact.js")))
         .replace("__SERIES__", json.dumps(str(STATIC / "deckseries.js")))
         .replace("__CASES__", json.dumps([[n, z, v] for n, z, v in CASES], ensure_ascii=False))
     )
@@ -850,9 +653,9 @@ def test_zahl_js_static_contract() -> None:
             "Punkte",
         )
     )
-    index = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert '<script src="zahl.js"></script>' in index
-    assert index.index("ui.js") < index.index("zahl.js") < index.index("diffimpact.js")
+    page = (STATIC / "vergleich.html").read_text(encoding="utf-8")
+    assert '<script src="zahl.js"></script>' in page
+    assert page.index("ui.js") < page.index("zahl.js") < page.index("deckseries.js")
     for forbidden in (
         "innerHTML",
         "outerHTML",
@@ -863,7 +666,7 @@ def test_zahl_js_static_contract() -> None:
         "eval(",
     ):
         assert forbidden not in js, forbidden
-    for user in ("diffimpact.js", "castability.js", "deckseries.js"):
+    for user in ("deckseries.js",):
         assert "StudioZahl." in (STATIC / user).read_text(encoding="utf-8"), user
 
 

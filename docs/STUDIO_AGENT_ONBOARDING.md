@@ -57,6 +57,9 @@ die Dateien so anzupassen, dass ein weiterer Agent weiß, wie abgearbeitet wird
 
 ## 3. Flächen
 
+BUILD hat hier keine Fläche mehr: Deckbauer, Tierliste, Sammlung und Bewertungen liegen in
+`owner-build-studio` (Register E35).
+
 Eine Fläche hat einen Halter; wer sie hält, zeigt `team.py claims`. Dateien außerhalb
 der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander_lab/studio/`.
 
@@ -66,22 +69,20 @@ der eigenen Fläche sind nur lesbar. Pfade unter `studio/` meinen `src/commander
 | Seiten „Spielen“ und „Simulieren“ | `studio/static/runde.*` (gemeinsamer Tisch mit Decks), `spielen.*` (Partie starten, Partienliste), `simulieren.*` (Serie starten und lesen), `partie_tisch.*` (Aufbau und Menü des Spieltischs); `tests/js/round_pages.test.mjs`, `tests/unit/test_studio_round_pages.py` |
 | PLAY-Server | `studio/play.py`, `studio/games.py`, Partie-Teil von `studio/launch.py` |
 | SIMULATE-Kern | `studio/paired_series.py`, `paired_comparison.py`, `play_batch.py`, `simulations.py`, `deck_series.py`; `studio/static/paired.js`, `deckseries.js` und ihre Tests. Pakete hier laufen nacheinander, nie zwei offene PRs auf `paired_series.py`. |
-| SIMULATE-Auswertung | `studio/card_outcomes.py`, `castability.py` und neue Auswertungs-Dateien |
-| BUILD-Tierliste | `studio/strength*.py`, `understanding_field.py`, `card_understanding.py`, `tiers.py`, `ranking_check.py`; `studio/static/tierliste.*` |
-| Tisch (Startseite) | `studio/deck_spread.py`; `studio/static/tisch.*`; `tests/unit/test_studio_table_page.py`, `tests/js/table_page.test.mjs` |
-| BUILD-Deckbauer | übrige Deckbau-Module unter `studio/`; `studio/static/app.js`, `decks.js`, `cutlab.js`, `search.js` |
+| SIMULATE-Auswertung | `studio/card_outcomes.py` und neue Auswertungs-Dateien |
+| Seite „Vergleichen“ | `studio/static/vergleich.*`, `run_compare.js`, `experiments.js`; `studio/experiments.py` |
+| Decks | `studio/deck_book.py`, `deck_entry.py`, `play_decks.py`; `studio/static/spieldeck.*`, `decklist.js` |
 | Betrieb | `studio/doctor.py`; `scripts/studio_start.*`, `scripts/provision_engine_bridge.py`; `docs/STUDIO_OWNER_PC_SETUP.md` |
 | Gate-Werkzeuge und CI | `scripts/benchmark_xmage_full_games.py`, `scripts/check_studio_series_identity.py`, `.github/workflows/**` (MATERIAL; einen Pflicht-Check entfernt nur der Owner, `AGENTS.md` §8) |
 | Bridge | `engine-bridge/**` (Studio-Bridge-Gate, `AGENTS.md` §10) |
 | Governance | `AGENTS.md`, `CLAUDE.md`, `docs/STUDIO_CHARTA_V2.md`, `docs/OWNER_DECISIONS_*`, `GEMINI.md`, `.claude/**`, `.agents/**`, `.github/pull_request_template.md` |
 
-**Kollisionsdateien** (mehrere Flächen wollen hinein): `studio/web.py`, `studio/static/app.js`,
-`studio/static/partie.js`, `studio/static/tierliste.js`, `studio/__main__.py`, `studio/launch.py`,
-`studio/static/index.html`, `tests/unit/test_studio_static_guards.py`, `docs/README.md`. Dort gilt:
+**Kollisionsdateien** (mehrere Flächen wollen hinein): `studio/web.py`, `studio/static/ui.js`,
+`studio/static/shell.js`, `studio/static/partie.js`, `studio/__main__.py`, `studio/launch.py`,
+`tests/unit/test_studio_static_guards.py`, `docs/README.md`. Dort gilt:
 
 1. Neue Funktion in neuer Datei; in die Kollisionsdatei kommt nur die Einhängung (eine Route, ein
-   `<script>`-Eintrag, ein Aufruf, ein Unterbefehl). Muster: `studio/static/deckseries.js` mit dem
-   Platzhalter `deck-series-slot` in `app.js`.
+   `<script>`-Eintrag, ein Aufruf, ein Unterbefehl). Muster: `studio/static/deckseries.js`.
 2. Vorher im Claim unter `shared` (nicht `surface`, das lehnt der Zweite ab) die Datei und unter
    `next` den Funktionsbereich nennen. Der frühere Kommentar hat Vorrang; der
    spätere mergt `main` in seinen Branch.
@@ -145,8 +146,8 @@ bestehende Einträge in `docs/OWNER_DECISIONS_*` werden im Sinn nicht geändert.
 - Neue Repository-Inhalte nennen kein KI-Modell und keinen Anbieter (`AGENTS.md` §12).
 - Ergebnisse aus Simulation heißen `SIMULATED_RESULT` und haben kein Gewicht in der Tierliste
   (seit E15 Q1, 2026-11-20, entfernt; die Fassung „bevor G-SIM erfüllt ist“ ist überholt); sie
-  erscheinen als Evidenz mit Reifegrad R0-R3 im Deckbauer (Q1-c, #1666; Paket 1 mit #1717 im
-  Serien-Verlauf gebaut, höchstens R1 erreichbar, Diff und Kürzen/Tauschen offen).
+  erscheinen als Evidenz mit Reifegrad R0-R3 im Serien-Verlauf (Q1-c, #1666, #1717; höchstens R1
+  erreichbar).
 - Jede Zahl mit n/N und Herkunft. Was nicht belegt ist, heißt `UNKNOWN`, nie PASS.
 
 ## 8. Teilen und Übergabe

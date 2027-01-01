@@ -30,6 +30,7 @@ from commander_lab.studio.paired_series import SCHEMA_PAIRED_JOB
 from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.table_spec import TableSpec
 from commander_lab.studio.web import create_app
+from tests.unit.studio_decks import save_revision
 
 pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
 
@@ -326,18 +327,14 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
         ("variant2", "chulane-b2", 36, "base"),
         ("other", "other-b2", 45, None),
     ):
-        res = client.post(
-            f"/api/decks/{deck_id}/revisions",
-            headers=HEADERS,
-            json={
-                "cards": _cards(forests),
-                "note": name,
-                "branch": "main" if parent is None else name,
-                **({"parent_revision_id": revs[parent]} if parent else {}),
-            },
+        revs[name] = save_revision(
+            tmp_path,
+            deck_id,
+            _cards(forests),
+            note=name,
+            branch="main" if parent is None else name,
+            parent=revs[parent] if parent else None,
         )
-        assert res.status_code == 200, res.text
-        revs[name] = res.json()["revision_id"]
     return {"client": client, "folder": tmp_path, "revs": revs}
 
 

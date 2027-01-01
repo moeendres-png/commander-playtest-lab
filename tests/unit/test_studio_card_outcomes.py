@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, card_outcomes
+from commander_lab.studio import card_outcomes
 from commander_lab.studio.__main__ import main
 from commander_lab.studio.card_outcomes import (
     DATA_CLASS,
@@ -31,7 +31,6 @@ from commander_lab.studio.card_outcomes import (
 )
 from commander_lab.studio.simulations import wilson_score_interval
 from commander_lab.studio.web import create_app
-from tests.unit.test_studio_builder import _fill
 
 COMMIT = "a" * 40
 DECK = "deck/a"
@@ -564,24 +563,6 @@ def test_api_returns_no_games_for_an_empty_folder(tmp_path: Path) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "NO_GAMES" and body["cards"] == []
-
-
-def test_owner_marks_do_not_change_the_outcomes_response(tmp_path: Path) -> None:
-    store = StudioStore.open(tmp_path / "studio")
-    _fill(store, tmp_path)
-    assert store.path is not None
-    folder = store.path.parent
-    store.close()
-    _write_log(folder / "games", "g1", _simple_frames(["Forest", "Spell"]))
-    marker = {"X-Studio": "1"}
-    with TestClient(create_app(folder)) as client:
-        before = client.get("/api/outcomes", params={"deck_id": DECK, "min_exposed": 1}).json()
-        mark = {"favorite": True, "excluded": True, "note": "mine"}
-        put = client.put("/api/cards/card:project:0007/mark", json=mark, headers=marker)
-        assert put.status_code == 200
-        after = client.get("/api/outcomes", params={"deck_id": DECK, "min_exposed": 1}).json()
-    assert before["games_total"] == 1 and before["cards"]
-    assert before == after
 
 
 def test_api_refuses_mixed_commits_with_409(tmp_path: Path) -> None:

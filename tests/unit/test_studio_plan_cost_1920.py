@@ -265,9 +265,8 @@ def test_render_builds_elements_without_innerhtml_and_keeps_the_start_untouched(
 def test_hook_in_paired_js_is_display_only() -> None:
     paired = (STATIC / "paired.js").read_text(encoding="utf-8")
     assert "renderPlanCost(h, planned.cost)" in paired
-    assert (STATIC / "index.html").read_text(encoding="utf-8").index("plancost.js") < (
-        STATIC / "index.html"
-    ).read_text(encoding="utf-8").index("paired.js")
+    page = (STATIC / "vergleich.html").read_text(encoding="utf-8")
+    assert page.index("plancost.js") < page.index("paired.js")
     # The hook degrades to no table when plancost.js is not loaded.
     assert 'typeof renderPlanCost === "function"' in paired
 

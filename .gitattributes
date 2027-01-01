@@ -25,28 +25,7 @@ src/commander_lab/decision_statistics.py -text
 src/commander_lab/models/optimization.py -text
 tests/unit/test_j_p5_optimizer_validation.py -text
 
-# Sealed rubric-v2 pooled output is verified by SHA-256 against results_sha256.txt.
-data/research/chulane_rubric_v2_20261118/second_run_full_20261122/pooled.jsonl -text
-data/research/chulane_rubric_v2_20261118/second_run_full_20261122/rater/*.jsonl -text
-
 # Windows batch files need CRLF line endings on checkout (one-click starter, Refs #1519).
 *.cmd text eol=crlf
 # Shell scripts keep LF on a Windows checkout so WSL can run them from /mnt/c.
 *.sh text eol=lf
-
-# Frozen public TAM importer snapshots are identified by their exact bytes.
-data/research/tam_evidence_20261211/tam_archidekt_decks_1.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_10.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_2.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_3.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_4.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_5.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_6.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_7.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_8.json -text
-data/research/tam_evidence_20261211/tam_archidekt_decks_9.json -text
-data/research/tam_evidence_20261211/tam_bracket_signals_b3.json -text
-data/research/tam_evidence_20261211/tam_bracket_signals_b4.json -text
-data/research/tam_evidence_20261211/tam_bracket_signals_b5.json -text
-data/research/tam_evidence_20261211/tam_guide_evidence_1.json -text
-data/research/tam_evidence_20261211/tam_guide_evidence_2.json -text
