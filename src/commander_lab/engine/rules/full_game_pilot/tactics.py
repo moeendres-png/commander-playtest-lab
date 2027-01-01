@@ -216,10 +216,14 @@ class CombatPlanner:
 
         It names every creature the engine offered, those that stay out with no target."""
         state = request["pilot_state"]
-        if isinstance(state, dict) and CROWDED_BOARD <= sum(
-            is_creature_entry(item)
-            for player in players(state)
-            for item in _items(player.get("battlefield"))
+        if (
+            isinstance(state, dict)
+            and sum(
+                is_creature_entry(item)
+                for player in players(state)
+                for item in _items(player.get("battlefield"))
+            )
+            >= CROWDED_BOARD
         ):
             return None  # every tried declaration asks for each of them again
         self.stats["plans"] += 1
