@@ -216,20 +216,19 @@ class CombatPlanner:
 
         It names every creature the engine offered, those that stay out with no target."""
         state = request["pilot_state"]
-        if (
-            isinstance(state, dict)
-            and sum(
+        attack = request["decision_class"] == "declare_attacker"
+        if isinstance(state, dict):
+            creatures = (
                 is_creature_entry(item)
                 for player in players(state)
                 for item in _items(player.get("battlefield"))
             )
-            >= CROWDED_BOARD
-        ):
-            return None  # every tried declaration asks for each of them again
+            if sum(creatures) >= CROWDED_BOARD:
+                # Every tried declaration would ask for each of them again.
+                return overrun(state, str(request["actor_id"])) if attack else None
         self.stats["plans"] += 1
         decision_id = str(request["decision_id"])
         actor_id = str(request["actor_id"])
-        attack = request["decision_class"] == "declare_attacker"
         offers: dict[str, _Offer] = {}
         usual: Declaration = {}
         spent = 0
@@ -326,6 +325,34 @@ class CombatPlanner:
         if payload.get("probe_status") != "OK" or not isinstance(view, dict):
             raise ProbeRefused
         return view
+
+
+def overrun(state: Mapping[str, object], actor_id: str) -> Declaration | None:
+    """Everybody at one player who dies even if each untapped creature stops the biggest attacker."""
+    army: dict[str, int] = {}
+    defenders: list[tuple[float, str, int]] = []
+    for player in players(state):
+        player_id = str(player.get("player_id"))
+        creatures = [
+            item
+            for item in _items(player.get("battlefield"))
+            if is_creature_entry(item) and item.get("tapped") is not True
+        ]
+        if player_id == actor_id:
+            army = {
+                str(item.get("object_id")): creature_power(item)
+                for item in creatures
+                if item.get("summoning_sick") is not True and creature_power(item) > 0
+            }
+        else:
+            life = player.get("life")
+            if isinstance(life, int | float) and life > 0:
+                defenders.append((float(life), player_id, len(creatures)))
+    powers = sorted(army.values(), reverse=True)
+    for life, player_id, blockers in sorted(defenders):
+        if sum(powers[blockers:]) >= life:
+            return dict.fromkeys(army, (player_id,))
+    return None
 
 
 def _key(declaration: Declaration) -> frozenset[tuple[str, tuple[str, ...]]]:
