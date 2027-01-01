@@ -14,7 +14,8 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from commander_lab.agents.card_knowledge import card_facts, evasion
+from commander_lab.agents.card_knowledge import card_facts, card_roles, evasion
+from commander_lab.models import CardRole
 
 from ..full_game_pilot_views import (
     _items,
@@ -46,17 +47,17 @@ FEATURES = (
     "life_log",
     "life",
     "creature_value",
-    "creatures",
-    "lands",
-    "other_permanents",
-    "hand",
     "leak_mean",
     "leak_max",
+    "commander_tax",
+    "mana_log",
+    "graveyard",
 )
-# Conditional-logit weights of FEATURES: who won 121 self-played four-player precon games, 5,553
-# boards at the start of a turn, L2 0.01. Log-loss in 5-fold cross-validation by game: 1.167,
-# against 1.221 for life totals alone and 1.297 for equal chances.
-WEIGHTS: tuple[float, ...] = (0.853, 0.42, 0.248, -0.137, 0.487, 0.02, 0.043, -0.529, -0.644)
+# Conditional-logit weights of FEATURES: who won 155 self-played four-player precon games, 7,215
+# boards at the start of a turn, L2 0.01. Log-loss in 6-fold cross-validation by game: 1.120,
+# against 1.146 for the features used before. The worth of artifacts and enchantments was tried in
+# several forms and did not help beyond the mana they make.
+WEIGHTS: tuple[float, ...] = (1.009, 0.644, 0.198, -0.469, -0.554, -0.494, 0.832, -0.634)
 
 
 def _texts(value: object) -> tuple[str, ...]:
@@ -73,22 +74,37 @@ def _keywords(item: Mapping[str, object]) -> frozenset[str]:
 class _Side:
     player_id: str
     life: float
-    hand: float
-    lands: int = 0
-    others: int = 0
+    graveyard: float
+    tax: float = 0.0
+    mana: int = 0
     value: float = 0.0
     creatures: list[tuple[int, int, frozenset[str], bool]] = field(default_factory=list)
 
 
+def _number(value: object, default: float) -> float:
+    return float(value) if isinstance(value, int | float) else default
+
+
+def _makes_mana(item: Mapping[str, object]) -> bool:
+    facts = card_facts(str(item.get("name") or ""))
+    return facts is not None and CardRole.MANA_SOURCE in card_roles(facts)
+
+
 def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
-    life = player.get("life")
-    hand = player.get("hand_count")
+    player_id = str(player.get("player_id") or "")
     side = _Side(
-        str(player.get("player_id") or ""),
-        float(life) if isinstance(life, int | float) else 40.0,
-        float(hand) if isinstance(hand, int | float) else 0.0,
+        player_id,
+        _number(player.get("life"), 40.0),
+        _number(player.get("graveyard_count"), 0.0),
+        sum(
+            _number(commander.get("commander_tax"), 0.0)
+            for commander in _items(state.get("commander_status"))
+            if commander.get("owner_id") == player_id
+        ),
     )
     for item in _items(player.get("battlefield")):
+        land = is_land_entry(item)
+        side.mana += land or _makes_mana(item)
         if is_creature_entry(item):
             side.value += entry_value(item, state)
             side.creatures.append(
@@ -99,10 +115,6 @@ def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
                     item.get("tapped") is True,
                 )
             )
-        elif is_land_entry(item):
-            side.lands += 1
-        else:
-            side.others += 1
     return side
 
 
@@ -143,12 +155,11 @@ def features(side: _Side, others: list[_Side]) -> tuple[float, ...]:
         math.log1p(life),
         life / 40.0,
         side.value / 10.0,
-        len(side.creatures) / 5.0,
-        side.lands / 5.0,
-        side.others / 5.0,
-        side.hand / 5.0,
         sum(leaks) / len(leaks) if leaks else 0.0,
         max(leaks, default=0.0),
+        side.tax / 4.0,
+        math.log1p(side.mana),
+        side.graveyard / 20.0,
     )
 
 
@@ -163,7 +174,7 @@ def living_sides(state: Mapping[str, object]) -> list[_Side]:
 
 
 def win_chance(state: Mapping[str, object], actor_id: str) -> float:
-    """The actor's share of a win, read from life, boards and hands."""
+    """The actor's share of a win, read from life, boards, mana, graveyards and commander tax."""
     sides = living_sides(state)
     scores: dict[str, float] = {}
     for side in sides:
