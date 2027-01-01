@@ -426,8 +426,9 @@ def planning_baseline(table_size: int) -> dict[str, object]:
 
 
 SERIES_PURPOSES = ("unspecified", "exploration", "confirmation", "control")
-# Lower case only: the id is the prefix of every game id, and ``games`` refuses anything else.
-_SAFE_SERIES_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,95}$")
+# The id is the prefix of every game id ("<series>-variant-s6105-t3"), and ``games`` refuses
+# capitals and more than 80 characters: 60 leave room for seeds of seven digits.
+_SAFE_SERIES_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
 
 
 class SeriesCancelledError(RuntimeError):
@@ -491,7 +492,10 @@ def _copy_mark(pair: Mapping[str, object]) -> dict[str, object]:
 def validate_series_id(series_id: str) -> str:
     cleaned = series_id.strip()
     if not _SAFE_SERIES_ID.fullmatch(cleaned):
-        raise ValueError("invalid series_id")
+        raise ValueError(
+            "invalid series_id: 1 to 60 lower-case letters, digits, '-' and '_', "
+            "starting with a letter or digit"
+        )
     return cleaned
 
 
