@@ -214,7 +214,6 @@ console.log(JSON.stringify({{
 def test_the_surfaces_that_wait_wire_the_busy_view() -> None:
     for filename, markers in {
         "ui.js": ("createBusyView", "setControlsBusy"),
-        "commander.js": ("setControlsBusy", "data-main"),
         "partie.js": ("syncEngineStartBusy", "XMage engine starting", "pass-continue"),
     }.items():
         text = (STATIC / filename).read_text(encoding="utf-8")

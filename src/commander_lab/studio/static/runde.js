@@ -203,10 +203,11 @@ const StudioRound = (() => {
   }
   // The engine state both pages must show: not ready, another engine than the pinned one, or ahead of
   // the sealed qualification.
+  const server = (text) => (text ? t(StudioUI.englishError(text), text) : ""); // the server writes German
   function engineNotice(engine) {
-    if (!engine || !engine.ready) return el("p", { class: "pill bad round-notice", role: "status" }, `${t("The rules engine is not set up on this computer yet.", "Die Regel-Engine ist auf diesem Rechner noch nicht eingerichtet.")} ${(engine && engine.reason) || ""}`);
+    if (!engine || !engine.ready) return el("p", { class: "pill bad round-notice", role: "status" }, `${t("The rules engine is not set up on this computer yet.", "Die Regel-Engine ist auf diesem Rechner noch nicht eingerichtet.")} ${server(engine && engine.reason)}`);
     const state = engine.bridge_qualification, notes = [];
-    if (engine.warning) notes.push(el("p", { class: "pill warn round-notice", role: "status" }, engine.warning));
+    if (engine.warning) notes.push(el("p", { class: "pill warn round-notice", role: "status" }, server(engine.warning)));
     if (state && state.status && !state.covered_by_sealed_epoch) notes.push(el("p", { class: "pill warn round-notice", title: state.reason || "" }, `${state.status} · ${t("not covered by the sealed epoch", "nicht durch die versiegelte Epoche abgedeckt")}`));
     return notes.length ? el("div", {}, notes) : null;
   }
