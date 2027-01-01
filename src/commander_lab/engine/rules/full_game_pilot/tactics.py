@@ -14,8 +14,7 @@ from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from commander_lab.agents.card_knowledge import card_facts, card_roles, evasion
-from commander_lab.models import CardRole
+from commander_lab.agents.card_knowledge import card_facts, evasion
 
 from ..full_game_pilot_views import (
     _items,
@@ -27,7 +26,7 @@ from ..full_game_pilot_views import (
     players,
     resolve_player,
 )
-from .common import CROWDED_BOARD, FullGameProtocolError
+from .common import CROWDED_BOARD, FullGameProtocolError, offers_mana_ability
 
 Declaration = dict[str, tuple[str, ...]]
 """Creature id to the ids it attacks or blocks; a creature that is not named stays out."""
@@ -54,10 +53,10 @@ FEATURES = (
     "graveyard",
 )
 # Conditional-logit weights of FEATURES: who won 155 self-played four-player precon games, 7,215
-# boards at the start of a turn, L2 0.01. Log-loss in 6-fold cross-validation by game: 1.120,
+# boards at the start of a turn, L2 0.01. Log-loss in 6-fold cross-validation by game: 1.126,
 # against 1.146 for the features used before. The worth of artifacts and enchantments was tried in
 # several forms and did not help beyond the mana they make.
-WEIGHTS: tuple[float, ...] = (1.009, 0.644, 0.198, -0.469, -0.554, -0.494, 0.832, -0.634)
+WEIGHTS: tuple[float, ...] = (1.015, 0.64, 0.202, -0.471, -0.554, -0.494, 0.679, -0.633)
 
 
 def _texts(value: object) -> tuple[str, ...]:
@@ -85,11 +84,6 @@ def _number(value: object, default: float) -> float:
     return float(value) if isinstance(value, int | float) else default
 
 
-def _makes_mana(item: Mapping[str, object]) -> bool:
-    facts = card_facts(str(item.get("name") or ""))
-    return facts is not None and CardRole.MANA_SOURCE in card_roles(facts)
-
-
 def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
     player_id = str(player.get("player_id") or "")
     side = _Side(
@@ -103,8 +97,9 @@ def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
         ),
     )
     for item in _items(player.get("battlefield")):
-        land = is_land_entry(item)
-        side.mana += land or _makes_mana(item)
+        side.mana += is_land_entry(item) or any(
+            map(offers_mana_ability, _texts(item.get("abilities")))
+        )
         if is_creature_entry(item):
             side.value += entry_value(item, state)
             side.creatures.append(

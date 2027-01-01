@@ -20,7 +20,14 @@ from commander_lab.engine.rules import full_game
 from commander_lab.engine.rules.full_game_pilot import tactics
 from commander_lab.engine.rules.full_game_pilot.common import FullGameProtocolError
 from commander_lab.studio import launch, play
-from tests.unit.test_full_game_pilot_judgment import _PASS, _card, _policy, _request, _state
+from tests.unit.test_full_game_pilot_judgment import (
+    _PASS,
+    _card,
+    _policy,
+    _request,
+    _state,
+)
+from tests.unit.test_full_game_pilot_mana_and_may import _option
 from tests.unit.test_pilot_block_rounds import _declare, _frame
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -297,3 +304,78 @@ def test_play_and_series_look_ahead_and_name_it(
     assert play.studio_policy_version() == play.PLAIN_POLICY_VERSION != play.POLICY_VERSION
     # two policies, two pilots: nothing counts the two kinds of games together
     assert play.header_pilot_fingerprint() != ahead
+
+
+# --- everybody at one player, and boards too big to try anything ---------------------------------
+
+_ENGINE_ID = "59bd2047-cfe2-47ec-9c7d-1cf521eaadc7"
+
+
+def _swarm(attackers: int, blockers: int, life: int) -> dict[str, Any]:
+    """An attack frame with the engine's own id for an opponent the state calls by seat."""
+    state = _state(
+        actor_board=[_card(f"a{n}", "Scute Swarm", 1, 1) for n in range(attackers)],
+        opponent_board=[_card(f"d{n}", "Fixture Wall", 1, 3) for n in range(blockers)],
+        actor_life=14,
+        opponent_life=life,
+    )
+    foe = state["players"][1]
+    options = [
+        _option("hold", "hold_attacker", "Do not attack with Scute Swarm", object_id="a0"),
+        _option(
+            "go",
+            "declare_attacker",
+            f"Scute Swarm attacks Full Game Seat {foe['seat'] + 1}",
+            object_id="a0",
+            defender_id=_ENGINE_ID,
+        ),
+    ]
+    return _request("declare_attacker", options, state)
+
+
+def test_an_opponent_named_by_seat_is_attacked_by_everybody_once() -> None:
+    request = _swarm(3, 1, 40)
+    offers = {f"a{n}": tactics._Offer([_ENGINE_ID, "d0"]) for n in range(3)}
+    starts = tactics.CombatPlanner._starts(True, offers, request)
+    assert {f"a{n}": (_ENGINE_ID,) for n in range(3)} in starts
+    assert {f"a{n}": ("d0",) for n in range(3)} not in starts  # a planeswalker, not a player
+
+
+@pytest.mark.parametrize(
+    ("attackers", "blockers", "life", "attacks"),
+    [(100, 30, 40, True), (100, 60, 40, True), (100, 61, 40, False)],
+)
+def test_a_crowded_board_attacks_when_numbers_win(
+    attackers: int, blockers: int, life: int, attacks: bool
+) -> None:
+    engine = _Engine(lambda _declaration: None)
+    policy = _policy()
+    policy.look_ahead(engine)
+    answer = policy.decide(_swarm(attackers, blockers, life))["selected_option_ids"]
+    assert answer == (["go"] if attacks else ["hold"])
+    assert engine.tried == []  # nothing is tried on a board of this size
+
+
+@pytest.mark.parametrize(("size", "chosen"), [(99, "land"), (100, "pass")])
+def test_a_seat_with_an_army_goes_to_combat_before_it_adds_more(size: int, chosen: str) -> None:
+    state = _state(actor_board=[_card(f"a{n}", "Scute Swarm", 1, 1) for n in range(size)])
+    state["active_player_id"] = state["actor_id"]
+    land = _option(
+        "land", "play_land", "Play Forest", ability_type="play_land", source_name="Forest"
+    )
+    request = _request("priority", [_PASS, land], state)
+    assert _policy().decide(request)["selected_option_ids"] == [chosen]
+
+
+def test_the_evaluation_counts_mana_and_what_a_commander_costs_by_now() -> None:
+    state = _table()
+    me = state["actor_id"]
+    before = tactics.win_chance(state, me)
+    richer = copy.deepcopy(state)
+    mine = next(p for p in richer["players"] if p["player_id"] == me)
+    mine["battlefield"].append(
+        {"object_id": "ring", "name": "Sol Ring", "abilities": ["{T}: Add {C}{C}."]}
+    )
+    assert tactics.win_chance(richer, me) > before
+    state["commander_status"] = [{"owner_id": me, "commander_tax": 4}]
+    assert tactics.win_chance(state, me) < before
