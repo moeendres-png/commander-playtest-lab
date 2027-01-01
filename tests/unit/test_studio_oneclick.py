@@ -580,27 +580,27 @@ def test_first_import_runs_once_and_marks_only_success(world: World) -> None:
     scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-20261110.jsonl.gz"
     scry.parent.mkdir(parents=True)
     scry.write_bytes(b"x")
-    run.on(has("import-all"), oc.Lauf(1))
+    run.on(has("import-scryfall"), oc.Lauf(1))
     oc.erstimport(u, oc.Bericht(), None, nur_pruefen=False)
-    assert run.ran("import-all", "--from-repo", oc.COMMANDER, str(scry))
+    assert run.ran("import-scryfall", str(scry))
     assert not (u.data / oc.STATE_FOLDER / oc.IMPORT_MARKER).exists()
     assert not (u.data / oc.DATABASE_NAME).exists()  # the empty check created no database
-    run.on(has("import-all"), oc.Lauf(0))
+    run.on(has("import-scryfall"), oc.Lauf(0))
     oc.erstimport(u, oc.Bericht(), None, nur_pruefen=False)
     assert (u.data / oc.STATE_FOLDER / oc.IMPORT_MARKER).is_file()
     _fill_store(u)
     run.calls.clear()
     bericht = oc.Bericht()
     oc.erstimport(u, bericht, None, nur_pruefen=False)
-    assert not run.ran("import-all")
+    assert not run.ran("import-scryfall")
     assert bericht.befunde[-1].farbe == oc.GRUEN
 
 
 def _fill_store(u: oc.Umgebung) -> None:
     u.data.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(u.data / oc.DATABASE_NAME) as db:
-        db.execute("CREATE TABLE IF NOT EXISTS card (oracle_id TEXT)")
-        db.execute("INSERT INTO card VALUES ('x')")
+        db.execute("CREATE TABLE IF NOT EXISTS scryfall_card (oracle_id TEXT)")
+        db.execute("INSERT INTO scryfall_card VALUES ('x')")
     db.close()
 
 
@@ -616,14 +616,14 @@ def test_a_marker_without_a_store_is_not_green_and_imports_again(world: World) -
     scry.parent.mkdir(parents=True)
     scry.write_bytes(b"x")
     oc.erstimport(u, oc.Bericht(), None, nur_pruefen=False)
-    assert run.ran("import-all")
+    assert run.ran("import-scryfall")
 
 
 def test_no_scryfall_file_means_no_import_and_a_yellow_hint(world: World) -> None:
     u, run, _out = world
     bericht = oc.Bericht()
     oc.erstimport(u, bericht, None, nur_pruefen=False)
-    assert not run.ran("import-all")
+    assert not run.ran("import-scryfall")
     assert bericht.befunde[-1].farbe == oc.GELB
 
 
@@ -631,57 +631,30 @@ def test_a_filled_store_is_not_imported_again(world: World) -> None:
     u, run, _out = world
     u.data.mkdir(parents=True)
     with sqlite3.connect(u.data / oc.DATABASE_NAME) as db:
-        db.execute("CREATE TABLE card (oracle_id TEXT)")
-        db.execute("INSERT INTO card VALUES ('x')")
+        db.execute("CREATE TABLE scryfall_card (oracle_id TEXT)")
+        db.execute("INSERT INTO scryfall_card VALUES ('x')")
         db.execute("CREATE TABLE scryfall_card (oracle_id TEXT)")
         db.execute("INSERT INTO scryfall_card VALUES ('x')")
         db.execute("CREATE TABLE card_signal (card_name TEXT)")
         db.execute("INSERT INTO card_signal VALUES ('x')")
     db.close()
     oc.erstimport(u, oc.Bericht(), Path("/nope"), nur_pruefen=False)
-    assert not run.ran("import-all")
+    assert not run.ran("import-scryfall")
 
 
-def test_partial_pre_open_marker_store_is_reimported_instead_of_green(world: World) -> None:
-    """R1-05: card rows alone, without a marker file and later layers, must re-import."""
+def test_cards_without_a_marker_are_read_again_instead_of_green(world: World) -> None:
+    """R1-05: card rows alone do not prove that the read was complete."""
     u, run, _out = world
     _fill_store(u)
     scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-20261229.jsonl.gz"
     scry.parent.mkdir(parents=True)
     scry.write_bytes(b"x")
-    run.on(has("import-all"), oc.Lauf(0))
+    run.on(has("import-scryfall"), oc.Lauf(0))
     bericht = oc.Bericht()
     oc.erstimport(u, bericht, None, nur_pruefen=False)
-    assert run.ran("import-all", "--from-repo", oc.COMMANDER, str(scry))
+    assert run.ran("import-scryfall", str(scry))
     assert (u.data / oc.STATE_FOLDER / oc.IMPORT_MARKER).is_file()
     assert bericht.befunde[-1].farbe == oc.GRUEN
-
-
-def _add_rows(u: oc.Umgebung, table: str) -> None:
-    with sqlite3.connect(u.data / oc.DATABASE_NAME) as db:
-        db.execute(f"CREATE TABLE IF NOT EXISTS {table} (oracle_id TEXT)")
-        db.execute(f"INSERT INTO {table} VALUES ('x')")
-    db.close()
-
-
-def _scryfall_file(u: oc.Umgebung) -> Path:
-    scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-20261229.jsonl.gz"
-    scry.parent.mkdir(parents=True, exist_ok=True)
-    scry.write_bytes(b"x")
-    return scry
-
-
-def test_scryfall_rows_alone_do_not_finish_a_store_without_marker(world: World) -> None:
-    """R1-05: Scryfall is only step 2 of import-all; a later abort must be imported again."""
-    u, run, _out = world
-    _fill_store(u)
-    _add_rows(u, "scryfall_card")
-    _scryfall_file(u)
-    run.on(has("import-all"), oc.Lauf(0))
-    bericht = oc.Bericht()
-    oc.erstimport(u, bericht, None, nur_pruefen=False)
-    assert run.ran("import-all", "--from-repo")
-    assert (u.data / oc.STATE_FOLDER / oc.IMPORT_MARKER).is_file()
 
 
 # --- step 8: start ---------------------------------------------------------------------------
@@ -833,9 +806,9 @@ def test_a_locked_or_damaged_store_is_not_empty(world: World) -> None:
     scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-1.jsonl.gz"
     scry.parent.mkdir(parents=True)
     scry.write_bytes(b"x")
-    assert oc.datenordner_leer(u.data) is False
+    assert oc.store_zustand(u.data, "scryfall_card") == "unlesbar"
     oc.erstimport(u, oc.Bericht(), None, nur_pruefen=False)
-    assert not run.ran("import-all")
+    assert not run.ran("import-scryfall")
 
 
 def test_a_store_without_the_card_table_is_empty(world: World) -> None:
@@ -844,7 +817,7 @@ def test_a_store_without_the_card_table_is_empty(world: World) -> None:
     with sqlite3.connect(u.data / oc.DATABASE_NAME) as db:
         db.execute("CREATE TABLE meta (key TEXT)")
     db.close()
-    assert oc.datenordner_leer(u.data) is True
+    assert oc.store_zustand(u.data, "scryfall_card") == "leer"
 
 
 def test_a_running_studio_stops_the_starter_before_any_change(world: World) -> None:
@@ -872,11 +845,11 @@ def test_a_store_locked_by_a_running_studio_is_not_empty(world: World) -> None:
     u.data.mkdir(parents=True)
     holder = sqlite3.connect(u.data / oc.DATABASE_NAME)
     try:
-        holder.execute("CREATE TABLE card (oracle_id TEXT)")
+        holder.execute("CREATE TABLE scryfall_card (oracle_id TEXT)")
         holder.commit()
         holder.execute("BEGIN EXCLUSIVE")
-        holder.execute("INSERT INTO card VALUES ('x')")
-        assert oc.datenordner_leer(u.data) is False
+        holder.execute("INSERT INTO scryfall_card VALUES ('x')")
+        assert oc.store_zustand(u.data, "scryfall_card") == "unlesbar"
     finally:
         holder.rollback()
         holder.close()

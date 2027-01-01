@@ -142,7 +142,7 @@ console.log(JSON.stringify({{
     assert out["ephemeralAriaBusy"] is None
 
 
-def test_sync_engine_start_and_daten_error_cleanup_behavior_in_node() -> None:
+def test_sync_engine_start_behavior_in_node() -> None:
     node = shutil.which("node")
     assert node is not None
     script = f"""
@@ -199,40 +199,9 @@ const lockedDuringWait = [speedSel.disabled, ffMode.disabled, ffBtn.disabled, pa
 syncFn(false);
 const unlockedAfterWait = [speedSel.disabled, ffMode.disabled, ffBtn.disabled, passOnce.disabled];
 
-// Test daten.js error cleanup removes all 6 busy cards from sections
-const datenCode = fs.readFileSync(path.join(staticDir, 'daten.js'), 'utf8');
-const dStart = datenCode.indexOf('let loadTicket = 0;');
-const dEnd = datenCode.indexOf('async function init()');
-const loadAllCode = datenCode.slice(dStart, dEnd);
-['data-summary', 'data-bridge', 'data-sources', 'data-collection', 'data-roles', 'data-corpus', 'data-layers'].forEach((id) => getEl(id));
-const cmdSel = Object.assign(getEl('commander-select'), {{ value: 'Chulane', disabled: false }});
-const refBtn = Object.assign(getEl('data-refresh'), {{ disabled: false }});
-let failedMsg = null;
-const fakeUI = Object.assign({{}}, StudioUI, {{
-  request: async () => {{ throw new Error('offline'); }},
-  fail: (m) => {{ failedMsg = m; }},
-  germanError: () => 'Offline',
-}});
-const loadAllFn = new Function('StudioUI', 'StudioCommander', '$', 'h', 'nf', 'renderBridge', 'renderSources', 'renderCollection', 'renderRoles', 'renderCorpus', 'renderLayersAndRecipes', loadAllCode + '; return loadAll;')(
-  fakeUI, {{ current: 'Chulane', shortName: () => 'Chulane' }}, getEl, StudioUI.el, String,
-  () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => {{}}, () => getEl('data-layers').replaceChildren(StudioUI.el('p', {{ class: 'warn' }}, 'offline'))
-);
-(async () => {{
-  await loadAllFn();
-  const stuckBusyAttrs = ['data-bridge', 'data-sources', 'data-collection', 'data-roles', 'data-corpus', 'data-layers']
-    .map((id) => getEl(id).children[0]?.className || '');
-  console.log(JSON.stringify({{
-    ctrlBefore,
-    hasBusyEl: Boolean(busyObj && busyObj.el),
-    lockedDuringWait,
-    unlockedAfterWait,
-    stuckBusyAttrs,
-    failedMsg,
-    datenCmdDisabledAfter: cmdSel.disabled,
-    datenRefreshDisabledAfter: refBtn.disabled,
-    summaryTag: getEl('data-summary').textContent,
-  }}));
-}})();
+console.log(JSON.stringify({{
+  ctrlBefore, hasBusyEl: Boolean(busyObj && busyObj.el), lockedDuringWait, unlockedAfterWait,
+}}));
 """
     raw = subprocess.check_output([node, "-e", script], text=True)
     out = json.loads(raw)
@@ -240,39 +209,14 @@ const loadAllFn = new Function('StudioUI', 'StudioCommander', '$', 'h', 'nf', 'r
     assert out["hasBusyEl"] is True
     assert out["lockedDuringWait"] == [True, True, True, True]
     assert out["unlockedAfterWait"] == [False, False, False, False]
-    # Five sections carry the shared error card; data-layers is rendered by this harness's own
-    # fake renderer (its request is caught to null), so it never passes showSectionError.
-    assert out["stuckBusyAttrs"] == ["error-card"] * 5 + ["warn"]
-    assert out["failedMsg"] == "Could not load data health."
-    assert out["datenCmdDisabledAfter"] is False and out["datenRefreshDisabledAfter"] is False
 
 
-def test_all_seven_surfaces_wire_create_busy_view() -> None:
-    expected = {
+def test_the_surfaces_that_wait_wire_the_busy_view() -> None:
+    for filename, markers in {
         "ui.js": ("createBusyView", "setControlsBusy"),
-        "app.js": ("Calculating deck metrics", "Loading the card pool and deck data"),
-        "castability.js": ("Calculating on-curve colors",),
-        "cardduel.js": ("createBusyView", "setControlsBusy"),
-        "packages.js": ("Preparing six-step build plan", "Packages and upgrades"),
         "commander.js": ("setControlsBusy", "data-main"),
         "partie.js": ("syncEngineStartBusy", "XMage engine starting", "pass-continue"),
-        "tierliste.js": (
-            "Loading the card pool",
-            "Loading counted usage",
-            "Counting usage and matching decklists",
-        ),
-        "daten.js": (
-            "Refreshing data health",
-            "setControlsBusy",
-            "Could not load this section.",
-        ),
-    }
-    assert len(expected) == 9
-    checked = 0
-    for filename, markers in expected.items():
+    }.items():
         text = (STATIC / filename).read_text(encoding="utf-8")
-        assert len(markers) >= 1
         for marker in markers:
             assert marker in text, f"{filename} missing {marker}"
-        checked += 1
-    assert checked == 9

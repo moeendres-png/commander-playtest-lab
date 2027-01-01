@@ -1,8 +1,8 @@
 "use strict";
 // Commander Studio: the one app shell. Every page carries an empty <header id="brand" class="app-shell">
-// and this script (loaded right after it) fills it, so the brand, the area links, the commander
-// pick, the status chip and the theme toggle exist once and cannot drift between pages. ui.js adds the
-// behaviour (current page, commander badge, theme, bridge and data state). No HTML strings: DOM only.
+// and this script (loaded right after it) fills it, so the brand, the area links, the status
+// chip and the theme toggle exist once and cannot drift between pages. ui.js adds the
+// behaviour (current page, theme, bridge and data state). No HTML strings: DOM only.
 
 (() => {
   const SVG = "http://www.w3.org/2000/svg";
@@ -16,7 +16,6 @@
     bridgeLoading: "Stand wird geladen …",
     simHeading: "Simulationsergebnisse",
     simNote: "Messungen aus Simulationen sind SIMULATED_RESULT: sie zeigen, was Simulationspartien ergeben haben, sind keine Qualifikation und sind keine Kartenbewertung.",
-    commanderChoose: "Commander wählen",
   };
   // ---- English texts (lang="en") ----
   const ENGLISH_TEXTS = {
@@ -28,7 +27,6 @@
     bridgeLoading: "Loading state …",
     simHeading: "Simulation results",
     simNote: "Measurements from simulations are SIMULATED_RESULT: they show what simulated games produced, are no qualification and no card rating.",
-    commanderChoose: "Choose commander",
   };
   // ---- end English texts ----
   const T = document.documentElement && document.documentElement.lang === "en" ? ENGLISH_TEXTS : GERMAN_TEXTS;
@@ -91,9 +89,6 @@
 
   shell.append(heading, nav, make("span", { class: "spacer" }));
   shell.append(statusWrap);
-  if (shell.dataset.select !== "none") {
-    shell.append(make("label", {}, "Commander ", make("select", { id: "commander-select", "aria-label": T.commanderChoose })));
-  }
   if (typeof StudioLocale !== "undefined") {
     const languageLabel = StudioLocale.text("Language", "Sprache");
     const language = make("select", { id: "studio-language", "aria-label": languageLabel, title: languageLabel },

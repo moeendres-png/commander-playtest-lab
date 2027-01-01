@@ -420,14 +420,6 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
         finally:
             store.close()
 
-    @app.get("/api/commanders")
-    def commanders(collection: bool = False) -> list[dict[str, object]]:
-        store = open_store()
-        try:
-            return deck_book.list_commanders(store, include_collection=collection)
-        finally:
-            store.close()
-
     @app.get("/api/simulations")
     def simulations(
         commander: list[str] = Query(min_length=1, max_length=2),

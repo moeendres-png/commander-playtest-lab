@@ -74,6 +74,13 @@
           row.revision_id === base ? el("span", { class: "pill" }, t("current", "aktuell")) : el("button", { type: "button", class: "small", onclick: () => preset(row.revision_id, base) }, t("Compare with the current one", "Mit dem aktuellen vergleichen")),
           el("a", { href: `/api/revisions/${encodeURIComponent(row.revision_id)}/export?format=moxfield`, download: `${row.revision_id}.txt` }, t("Text list", "Textliste"))))))))));
   }
+  // What you wrote on the postgame sheets of this deck; never mixed with a simulated figure.
+  function drawNotes(notes) {
+    $("play-notes-slot").replaceChildren(!notes ? el("p", { class: "muted" }, t("The notes from played games could not be read.", "Die Notizen aus gespielten Partien konnten nicht gelesen werden."))
+      : !notes.length ? "" : el("section", {}, el("h4", {}, t("Notes from played games", "Notizen aus gespielten Partien")),
+        el("ul", { class: "play-notes" }, notes.map((note) => el("li", {}, el("b", {}, note.card_name || t("General", "Allgemein")), ` ${note.note_text} `,
+          el("span", { class: "muted" }, String(note.created_at).slice(0, 16).replace("T", " ")))))));
+  }
   async function loadDeck() {
     const id = state.deckId;
     state.audit = null;
@@ -83,6 +90,7 @@
     try { state.history = await api(`/api/decks/${encodeURIComponent(id)}/history`); } catch (error) { fail(error); return; }
     if (id !== state.deckId) return; // another deck was chosen meanwhile
     drawHistory();
+    void api(`/api/decks/${encodeURIComponent(id)}/play-notes`).then((answer) => answer.notes, () => null).then((notes) => { if (id === state.deckId) drawNotes(notes); });
     void renderDeckSeries($("deck-series-slot"), state.history, { h: el, api, deckId: id, open: openSeries });
     void renderExperiments($("experiment-slot"), state.history, { h: el, api, deckId: id, openPaired: preset, onDecided: async (decision) => {
       const done = { adopted: t("Variant adopted: main shows this revision now.", "Variante übernommen: main zeigt jetzt diesen Stand."), "adoption-undone": t("Adoption undone: main shows the previous revision again.", "Übernahme zurückgenommen: main zeigt wieder den vorherigen Stand.") }[decision];

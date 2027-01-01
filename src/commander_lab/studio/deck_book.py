@@ -73,14 +73,10 @@ def bound_to(kind: str, column: str, commander_names: Sequence[str]) -> tuple[st
     return one * len(commander_names) + exact, [str(name) for name in commander_names]
 
 
-def list_commanders(
-    store: StudioStore, *, include_collection: bool = False
-) -> list[dict[str, object]]:
+def list_commanders(store: StudioStore) -> list[dict[str, object]]:
     """Commanders the Studio knows: those of saved decks and those source data is bound to.
 
-    ``in_collection`` says whether the card is in the collection (the pool needs it there).
-    With ``include_collection`` the Commander-legal legendary creatures of the collection are
-    listed too (``has_data`` False), so a commander without any data yet can be chosen."""
+    ``in_collection`` says whether the card is in a collection this store holds."""
     db = store.connection
     found: dict[str, dict[str, object]] = {}
 
@@ -129,26 +125,6 @@ def list_commanders(
             item["in_collection"] = False
             item["card_id"] = None if scry is None else f"scryfall:{scry['oracle_id']}"
             item["identity"] = None if scry is None else scry["color_identity"]
-        item["has_data"] = True
-    if include_collection:
-        for row in db.execute(
-            "SELECT c.card_id, c.oracle_name, c.color_identity, c.type_line, c.oracle_text "
-            "FROM card_fact c JOIN inventory i USING (card_id) WHERE c.commander_legal = 1"
-        ):
-            front = str(row["type_line"] or "").split(" // ")[0]
-            legendary_creature = "Legendary" in front and "Creature" in front
-            named = "can be your commander" in str(row["oracle_text"] or "").casefold()
-            if (legendary_creature or named) and str(row["oracle_name"]) not in found:
-                found[str(row["oracle_name"])] = {
-                    "name": str(row["oracle_name"]),
-                    "saved_decks": 0,
-                    "source_decks": 0,
-                    "observation_cohorts": 0,
-                    "in_collection": True,
-                    "card_id": str(row["card_id"]),
-                    "identity": row["color_identity"],
-                    "has_data": False,
-                }
     return sorted(found.values(), key=lambda item: str(item["name"]))
 
 

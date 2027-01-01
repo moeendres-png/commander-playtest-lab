@@ -757,17 +757,6 @@ const StudioUI = (() => {
     for (const link of document.querySelectorAll("#areas a")) {
       if (link.getAttribute("href") === here) link.setAttribute("aria-current", "page");
     }
-    const bar = document.getElementById("brand");
-    if (bar && typeof StudioCommander !== "undefined" && !document.getElementById("commander-badge")) {
-      const badge = el("span", { id: "commander-badge", class: "commander-badge", title: StudioCommander.current }, StudioCommander.shortName(StudioCommander.current));
-      const portrait = el("img", { alt: "", referrerpolicy: "no-referrer", src: `/img/by-name?optional=true&name=${encodeURIComponent(StudioCommander.current)}` });
-      const face = el("span", { class: "commander-face", "aria-hidden": "true" }, portrait);
-      portrait.addEventListener("error", () => { portrait.hidden = true; });
-      badge.prepend(face);
-      const select = document.getElementById("commander-select");
-      const status = bar.querySelector(".shell-status-wrap");
-      if (select && select.closest("label")) select.closest("label").before(badge); else if (status) status.after(badge); else bar.append(badge);
-    }
     const toggle = document.getElementById("theme-toggle");
     if (toggle) {
       const paint = () => {
@@ -782,7 +771,7 @@ const StudioUI = (() => {
       });
       paint();
     }
-    mountStatusChip(bar);
+    mountStatusChip(document.getElementById("brand"));
   }
   // The one status chip of the shell (shell.js builds the markup): bridge/qualification state and the
   // data-gap notice share it; the popover keeps the full, truthful texts reachable. The chip text is

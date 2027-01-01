@@ -36,17 +36,6 @@ def test_the_table_lists_the_saved_revision_the_button_hands_over(tmp_path: Path
     assert revision_id in revisions  # the page preselects exactly this id
 
 
-def test_the_builder_page_has_the_button_and_hands_over_only_a_saved_state() -> None:
-    page = (STATIC / "index.html").read_text(encoding="utf-8")
-    script = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert 'id="play-state"' in page
-    assert "Play with this revision" in page
-    assert "spielen.html?revision=" in script
-    # an unsaved draft is named on the button and never handed over
-    assert "Save a revision before playing" in script
-    assert "if (state.dirty || !state.baseRevision)" in script
-
-
 def test_the_lobby_reads_the_revision_and_older_links_lead_there() -> None:
     lobby = (STATIC / "spielen.js").read_text(encoding="utf-8")
     query = parse_qs(urlparse("spielen.html?revision=rev%40test%2Fmain%2F1").query)

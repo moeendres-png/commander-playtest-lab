@@ -780,7 +780,7 @@ def test_a_second_serve_on_the_same_folder_ends_with_a_message(
         second.append(studio_cli._serve(str(folder), 8765, False))
 
     monkeypatch.setattr(uvicorn, "run", run_second_start)
-    monkeypatch.setattr(studio_cli, "_warm_caches", lambda _data: None)
+    monkeypatch.setattr(studio_cli, "_warm_table", lambda _data: None)
     assert studio_cli._serve(str(folder), 8765, False) == 0
     assert second == [3]
     assert "läuft schon" in capsys.readouterr().err

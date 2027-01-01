@@ -15,7 +15,7 @@ from commander_lab.studio.web import create_app
 MARK = {"x-studio": "1"}
 
 
-def test_the_table_alone_has_no_collection_and_no_deck_builder(tmp_path: Path) -> None:
+def test_the_table_alone_has_no_decks_of_the_studio_and_no_simulation(tmp_path: Path) -> None:
     with TestClient(create_app(tmp_path, play_only=True), base_url="http://127.0.0.1") as table:
         start = table.get("/?deck=pd-0123456789ab", follow_redirects=False)
         assert start.headers["location"] == "/freunde.html?deck=pd-0123456789ab"
@@ -26,14 +26,11 @@ def test_the_table_alone_has_no_collection_and_no_deck_builder(tmp_path: Path) -
         for path in ("/ui.js", "/base.css", "/api/friends/host", "/api/play-decks", "/api/games"):
             assert table.get(path).status_code == 200, path
         for path in (
-            "/daten.html",
+            "/vergleich.html",
             "/simulieren.html",
-            "/bewertungen.html",
-            "/api/commanders",
-            "/api/layers?commander=X",
+            "/api/decks",
             "/api/table",
-            "/api/data-report",
-            "/api/play/..%2F..%2Fdaten.html",
+            "/api/play/..%2F..%2Fvergleich.html",
         ):
             assert table.get(path).status_code == 404, path
         assert table.post("/api/games", json={}, headers=MARK).status_code == 404
@@ -45,10 +42,10 @@ def test_the_table_alone_has_no_collection_and_no_deck_builder(tmp_path: Path) -
 
 def test_the_studio_itself_is_unchanged(tmp_path: Path) -> None:
     with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as studio:
-        assert studio.get("/", follow_redirects=False).headers["location"] == "tisch.html"
+        assert studio.get("/", follow_redirects=False).headers["location"] == "spielen.html"
         assert "data-play-only" not in studio.get("/freunde.html").text
         # what the table on its own refuses exists here, so the 404 there is the refusal
-        for path in ("/daten.html", "/api/commanders", "/api/layers?commander=X", "/api/table"):
+        for path in ("/vergleich.html", "/api/decks", "/api/table"):
             assert studio.get(path).status_code == 200, path
 
 
@@ -124,7 +121,6 @@ def test_the_starter_reads_card_facts_and_never_a_collection(
     cards.write_text("{}\n", encoding="utf-8")
     oc.erstimport(u, oc.Bericht(), cards, nur_pruefen=False)
     assert calls[0][-2:] == ["import-scryfall", str(cards)]
-    assert not any("import-all" in call for call in calls)
     # the same file is not read twice, a newer one is
     monkeypatch.setattr(oc, "store_zustand", lambda *_a: "voll")
     oc.erstimport(u, oc.Bericht(), cards, nur_pruefen=False)
