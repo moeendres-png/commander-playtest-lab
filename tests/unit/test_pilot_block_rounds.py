@@ -509,11 +509,12 @@ def test_two_tokens_carry_a_declaration_every_valuable_declines() -> None:
     }
 
 
+@pytest.mark.parametrize("all_taken_back", [True, False])
 @pytest.mark.parametrize("required", [3, 4, 5, 7])
 @pytest.mark.parametrize("blockers", [2, 3, 4])
 @pytest.mark.parametrize("order", range(8))
 def test_blockers_spread_over_attackers_that_each_need_exactly_one(
-    required: int, blockers: int, order: int
+    required: int, blockers: int, order: int, all_taken_back: bool
 ) -> None:
     """Pilot-duel seed 713101018: a real game ended in BLOCKER_REASK_LIMIT.
 
@@ -522,6 +523,7 @@ def test_blockers_spread_over_attackers_that_each_need_exactly_one(
     its own, but the blockers climbed their ladders in step and always met on the same one. The
     model below follows the engine's checks: a War-Pride with two blockers loses both, then one
     blocker at a time that serves no requirement is taken off, and what stands is not asked again.
+    Since #2691 the bridge takes the whole rejected declaration back; only paid blocks still stand.
     Which one the engine names first follows no order the pilot can see, hence the shuffles.
     """
     prides = [f"pride-{index}" for index in range(required)]
@@ -544,12 +546,16 @@ def test_blockers_spread_over_attackers_that_each_need_exactly_one(
                 standing[blocker] = picked[0]
         crowded = [a for a in prides if list(standing.values()).count(a) > 1]
         if crowded:
-            standing = {b: a for b, a in standing.items() if a not in crowded}
+            standing = {
+                b: a for b, a in standing.items() if a not in crowded and not all_taken_back
+            }
             continue
         idle = [name for name in names if standing.get(name) not in prides]
         if not idle or set(prides) <= set(standing.values()):
             return
         standing.pop(engine.choice(idle), None)
+        if all_taken_back:
+            standing = {}
     raise AssertionError("the pilot never spread its blockers")
 
 

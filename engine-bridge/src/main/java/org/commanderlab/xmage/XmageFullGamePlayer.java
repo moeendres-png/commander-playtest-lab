@@ -69,6 +69,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -3225,7 +3226,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
             UUID defendingPlayerId
     ) {
         witness("declare_blocker");
-        noteBlockDeclarationRound(game, defendingPlayerId);
+        Set<UUID> declaredBlockers = withdrawRejectedBlocks(
+                noteBlockDeclarationRound(game, defendingPlayerId), game);
         // #1584: the creatures that may block are the defending player's
         // (CR 509.1a). XMage asks the player who controls how they block:
         // normally the defender itself, but a block controller other than the
@@ -3310,6 +3312,13 @@ final class XmageFullGamePlayer extends PlayerImpl {
                 }
                 declared.add(attackerId);
                 declareBlocker(defendingPlayerId, blocker.getId(), attackerId, game, false);
+                // A block that opened a decision of its own was paid for (Archangel of Tithes). The
+                // payment cannot be undone here, so that block stays instead of being charged twice.
+                if (answeredDecisionOffset() == answered) {
+                    declaredBlockers.add(blocker.getId());
+                } else {
+                    declaredBlockers.remove(blocker.getId());
+                }
             }
             // #689: this callback returns void, so the blocks it declares are
             // the witness of the option set the pilot selected (empty = no
@@ -3332,8 +3341,29 @@ final class XmageFullGamePlayer extends PlayerImpl {
     static final int MAX_BLOCK_DECLARATION_ROUNDS = 64;
 
     private final Map<String, Integer> blockDeclarationRounds = new HashMap<>();
+    private final Set<UUID> blockersDeclaredLast = new LinkedHashSet<>();
 
-    void noteBlockDeclarationRound(Game game, UUID defendingPlayerId) {
+    /**
+     * An engine that asks again has rejected the whole declaration, and an illegal declaration is
+     * taken back before the player declares anew (CR 509.1). XMage leaves that to the client:
+     * the blocks of the rejected round stay in its combat until they are removed. Left there, those
+     * creatures could block nothing else and were not asked again, so "must be blocked" on an
+     * attacker with menace could no longer be met, and a part-blocked Tromokratis was re-asked
+     * without a single frame until the round limit ended the game (#2691). Known gap: blocks with
+     * a cost stay declared, because their payment is not rewound.
+     */
+    private Set<UUID> withdrawRejectedBlocks(int round, Game game) {
+        if (round > 1) {
+            for (UUID blockerId : blockersDeclaredLast) {
+                game.getCombat().removeBlocker(blockerId, game);
+            }
+        }
+        blockersDeclaredLast.clear();
+        return blockersDeclaredLast;
+    }
+
+    /** Counts the engine's asks for one defender's blocks; returns how many it has made by now. */
+    int noteBlockDeclarationRound(Game game, UUID defendingPlayerId) {
         // one declare-blockers step is one combat: its re-asks share the step number, the
         // next combat phase of the same turn has its own
         String key = game.getState().getTurnNum() + ":" + game.getState().getStepNum()
@@ -3343,6 +3373,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             fail("BLOCKER_REASK_LIMIT",
                     "the engine asked for blocks " + rounds + " times in one turn");
         }
+        return rounds;
     }
 
     /**
