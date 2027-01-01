@@ -1,6 +1,6 @@
 /* Commander Studio: the shared foundation. Every page loads this file FIRST.
-   Layers: tokens -> base -> components -> shell. The page sheets (app, build, workbench, partie,
-   tierliste) only lay out their own surface and use these tokens; they define no colour of their own.
+   Layers: tokens -> base -> components -> shell. The page sheets (app, vergleich, runde, partie,
+   spieldeck) only lay out their own surface and use these tokens; they define no colour of their own.
 
    Reserved single-meaning colours (#1965 LOOK-32, #1977): --gold is the active turn / priority ONLY (never brand,
    primary button, favourite or decoration); --lethal is lethal-danger ONLY (ordinary errors use --bad);
@@ -109,7 +109,7 @@ a:hover{color:color-mix(in srgb,var(--accent) 80%,var(--text))}
 code{font-family:var(--font-mono);font-size:.92em;background:var(--panel2);border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:var(--radius-1);padding:1px var(--sp-1)}
 .muted{color:var(--muted)}
 .spacer{flex:1}
-.tnum,.num{font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
 
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip-link{position:absolute;left:var(--sp-2);top:-48px;z-index:100;background:var(--accent);color:var(--accent-fg);padding:var(--sp-1) var(--sp-3);border-radius:var(--radius-1);transition:top var(--dur-fast) var(--ease)}
@@ -122,7 +122,7 @@ button:hover:not(:disabled){border-color:var(--accent);background:color-mix(in s
 button:active:not(:disabled){transform:translateY(.5px)}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600;box-shadow:var(--shadow-1)}
 button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 86%,var(--on-dark) 14%);border-color:transparent}
-button.secondary{background:var(--panel2);border-color:var(--line-strong)}
+
 button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 button.ghost:hover:not(:disabled){color:var(--text);background:var(--panel2);border-color:var(--line)}
 button.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
@@ -164,14 +164,9 @@ label{color:var(--muted)}
 .ms-W{background:var(--w)}.ms-U{background:var(--u)}.ms-B{background:var(--b)}.ms-R{background:var(--r)}.ms-G{background:var(--g)}
 
 /* ---------- tabs ---------- */
-.tabs{display:flex;gap:var(--sp-1);border-bottom:1px solid var(--line)}
-.tabs>button,.tabs>a{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:var(--sp-2) var(--sp-3);min-height:34px;text-decoration:none}
-.tabs>button:hover:not(:disabled),.tabs>a:hover{color:var(--text);background:transparent;border-bottom-color:var(--line-strong)}
-.tabs>[aria-selected=true],.tabs>[aria-current=page],.tabs>.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
 
 /* ---------- panels and cards ---------- */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-2);padding:var(--sp-4);box-shadow:var(--shadow-1)}
-.panel.raised{background:var(--panel2);box-shadow:var(--shadow-2)}
 
 /* ---------- tables: zebra, sticky header, numerals ---------- */
 table{border-collapse:collapse;width:100%}
@@ -232,14 +227,14 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .shell-status .shell-status-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shell-status .pill-long{display:none}
 .shell-status .pill-short{display:inline}
-.shell-status .shell-gap[hidden]{display:none}
+
 .shell-pop{position:absolute;right:0;top:calc(100% + var(--sp-2));width:min(560px,92vw);max-height:min(70vh,640px);overflow:auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius-3);box-shadow:var(--shadow-3);padding:var(--sp-3) var(--sp-4);z-index:40;display:flex;flex-direction:column;gap:var(--sp-3)}
 .shell-pop[hidden]{display:none}
 .shell-pop h2{font-family:var(--font-body);font-size:var(--fs-s);text-transform:uppercase;letter-spacing:var(--track-micro);color:var(--muted);margin:0 0 var(--sp-1);font-weight:600}
 .shell-pop p{margin:0;font-size:var(--fs-m)}
 .shell-pop .shell-pop-reason{color:var(--muted);font-size:var(--fs-s)}
 .shell-pop #data-state{min-height:0;max-height:none;overflow:visible}
-.shell-pop details.datastate{margin:0;border-color:var(--line-strong)}
+
 /* the commander's own card art is the badge; on pages with a commander choice the select lies on top of it */
 /* wide windows: the shell is a rail on the left, the page keeps its full height. The
    game page needs its whole width for the seats and keeps the areas in one line on top. */
@@ -259,7 +254,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  :where(body:not(:has(>#game))) .shell-status .shell-status-text{overflow:visible}
  :where(body:not(:has(>#game))) .shell-status .shell-status-text{font-size:0}
  :where(body:not(:has(>#game))) .shell-status #shell-status-text::before{content:attr(data-short);font-size:var(--fs-xs)}
- :where(body:not(:has(>#game))) .shell-status .shell-gap{display:none}
+
  :where(body:not(:has(>#game))) .shell-pop{left:calc(100% + var(--sp-3));right:auto;top:auto;bottom:0;width:min(560px,calc(100vw - 120px))}
  :where(body:not(:has(>#game))) #brand #studio-language,:where(body:not(:has(>#game))) #brand #theme-toggle{order:3;width:100%;min-width:0;padding:2px;font-size:var(--fs-s);font-stretch:88%;min-height:28px;text-align:center}
 }

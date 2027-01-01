@@ -1,6 +1,5 @@
 """Completed paired replay rows page and filter without altering series evidence."""
 
-from tests.unit.test_play_animation_pipeline_1937 import STATIC_DIR, _drive
 from tests.unit.test_seats_5_6_simulate_1702 import _paired_node
 
 _FIXTURE = """

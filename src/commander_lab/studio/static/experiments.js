@@ -80,7 +80,7 @@ function experimentStory(h, detail, ctx) {
 // this series' own stored plan — the lines of the plan box (planPairedLines of paired.js,
 // the same lines the start form shows) at the planned budget — plus a one-click follow-up:
 // the paired start form prefilled with this series' two arms (ctx.openPaired, wired by
-// app.js). Shown only while the decision is open, the plan is intact and the series counts
+// vergleich.js). Shown only while the decision is open, the plan is intact and the series counts
 // as a result. The figures come from the plan endpoint; nothing is projected locally beyond
 // subtracting the completed pairs from the plan's own pairs-needed figures.
 function experimentDecideBlock(h, detail, ctx) {
@@ -381,17 +381,6 @@ function experimentConsequences(decision, detail, labels) {
   return lines;
 }
 
-// Adopting moves main: an unsaved draft on main (this tab or stored on the server) would later
-// put the old base back. While one exists, or the server will refuse anyway, "Ja, übernehmen"
-// stays disabled and the panel says why.
-async function experimentCheckDraft(detail, deps, lines, done, action = expCopy("Adopt", "Übernehmen")) {
-  const h = deps.h;
-  const reasons = [];
-  if (action === expCopy("Adopt", "Übernehmen") && experimentAdoptRefused(detail)) reasons.push(expCopy("Adopting is blocked while main is not at the base.", "Übernehmen ist gesperrt, solange main nicht auf der Basis steht."));
-  for (const reason of reasons) lines.append(h("li", { class: "bad" }, reason));
-  done(reasons.length === 0);
-}
-
 // Take a decision back (#2486): the server restores main only while it still is the variant.
 function experimentUndo(h, detail, deps) {
   const adopted = detail.experiment.decision === "adopted";
@@ -411,13 +400,11 @@ function experimentUndo(h, detail, deps) {
       expCopy("Date and note of the decision then remain only in decision.json, until the next decision.", "Datum und Notiz der Entscheidung stehen danach nur noch in decision.json, bis zur nächsten Entscheidung."),
     ].map((line) => h("li", {}, line)));
     let sending = false;
-    let blocked = adopted; // until the draft check below has answered
     const cancel = h("button", { type: "button", onclick: () => { if (!sending) showButton(); } }, expCopy("Cancel", "Abbrechen"));
     const yesUndo = h("button", {
       type: "button",
-      disabled: blocked,
       onclick: async () => {
-        if (sending || blocked) return;
+        if (sending) return; // one POST per confirmation
         sending = true;
         yesUndo.disabled = true;
         cancel.disabled = true;
@@ -442,8 +429,6 @@ function experimentUndo(h, detail, deps) {
       lines,
       h("div", { class: "actions" }, yesUndo, cancel),
       status));
-    if (!adopted) return null;
-    return experimentCheckDraft(detail, deps, lines, (ok) => { blocked = !ok; yesUndo.disabled = !ok; }, expCopy("Undo", "Zurücknehmen"));
   }
   showButton();
   return box;
@@ -484,7 +469,9 @@ function experimentDecision(h, detail, labels, deps) {
     const status = h("p", { class: "muted", role: "status" });
     const lines = h("ul", {}, experimentConsequences(decision, detail, labels).map((line) => h("li", {}, line)));
     let sending = false;
-    let blocked = decision === "adopted"; // until the draft check below has answered
+    // the server would refuse: main left the base meanwhile
+    const blocked = decision === "adopted" && experimentAdoptRefused(detail);
+    if (blocked) lines.append(h("li", { class: "bad" }, expCopy("Adopting is blocked while main is not at the base.", "Übernehmen ist gesperrt, solange main nicht auf der Basis steht.")));
     const cancel = h("button", { type: "button", onclick: () => { if (!sending) showChoice(); } }, expCopy("Cancel", "Abbrechen"));
     const yes = h("button", {
       type: "button",
@@ -517,8 +504,6 @@ function experimentDecision(h, detail, labels, deps) {
       note,
       h("div", { class: "actions" }, yes, cancel),
       status));
-    if (decision === "adopted") return experimentCheckDraft(detail, deps, lines, (ok) => { blocked = !ok; yes.disabled = !ok; });
-    return null;
   }
   function withdrawPanel() {
     const note = h("textarea", { name: "experiment-withdraw-note", rows: 2, "aria-label": expCopy("Note on withdrawing (may be empty)", "Notiz zum Zurückziehen (darf leer sein)"), placeholder: expCopy("Note (may be empty)", "Notiz (darf leer sein)") });

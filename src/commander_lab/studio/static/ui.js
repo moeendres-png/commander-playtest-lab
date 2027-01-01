@@ -233,9 +233,6 @@ const StudioUI = (() => {
   };
   // ---- end English texts ----
   const pageIsEnglish = () => typeof document !== "undefined" && Boolean(document.documentElement) && document.documentElement.lang === "en";
-  // SIMULATE follows the page language like every other view, so a workspace render
-  // beside it needs no language of its own any more.
-  const withWorkspacePresentation = (render) => render();
   const texts = () => (pageIsEnglish() ? ENGLISH_TEXTS : GERMAN_TEXTS);
 
   const workspacePageEnglish = () => pageIsEnglish() && typeof location !== "undefined" &&
@@ -287,17 +284,11 @@ const StudioUI = (() => {
     }
   }
   const KNOWN = [
-    [/^unknown commander, preset, profile or universe profile/, "Commander, Voreinstellung, Einstellung oder Universum ist unbekannt."],
-    [/^unknown universe profile/, "Dieses Universum gibt es nicht."],
-    [/^unknown strength profile/, "Diese gespeicherte Einstellung gibt es nicht."],
-    [/^commander not in the collection/, "Der Commander steht nicht in der Sammlung."],
     [/^unknown card/, "Diese Karte kennt das Studio nicht."],
     [/^unknown revision/, "Diesen Stand gibt es nicht."],
     [/^unknown deck/, "Dieses Deck gibt es nicht."],
     [/^local use only/, "Das Studio läuft nur auf diesem Rechner."],
     [/^missing request marker/, "Die Anfrage kam nicht von der Studio-Seite."],
-    [/^the universe is defined for/, "Dieses Universum gehört zu einem anderen Commander."],
-    [/^unknown universe card/, "Diese Karte kennt das Studio nicht. Wähle eine Karte aus der Vorschlagsliste."],
     [/^(Not Found|Unprocessable)/i, "Die Eingabe ist nicht gültig."],
     [/^Failed to fetch|NetworkError|Load failed/i, "Das Studio ist nicht erreichbar. Läuft der Server noch?"],
   ];
@@ -341,44 +332,18 @@ const StudioUI = (() => {
     }
   }
   const KNOWN_EN = [
-    [/^unknown commander, preset, profile or universe profile/, "The commander, preset, profile or universe is unknown."],
-    [/^unknown universe profile/, "This universe does not exist."],
-    [/^unknown strength profile/, "This saved setting does not exist."],
-    [/^commander not in the collection/, "The commander is not in the collection."],
     [/^unknown card/, "The Studio does not know this card."],
     [/^unknown revision/, "This revision does not exist."],
     [/^unknown deck/, "This deck does not exist."],
     [/^local use only/, "The Studio only runs on this computer."],
     [/^missing request marker/, "The request did not come from the Studio page."],
-    [/^the universe is defined for/, "This universe belongs to another commander."],
-    [/^unknown universe card/, "The Studio does not know this card. Choose a card from the suggestion list."],
     [/^(Not Found|Unprocessable)/i, "The input is not valid."],
     [/^Failed to fetch|NetworkError|Load failed/i, "The Studio is not reachable. Is the server still running?"],
   ];
   const WORKSPACE_ERRORS_EN = [
-    [/^Diese Karte kennt das Studio nicht: (.+)\. Wähle eine Karte aus der Vorschlagsliste\.$/, "The Studio does not know these card names: $1. Choose a card from the suggestions."],
     [/^Zweig hat sich geändert; Entwurf ist veraltet\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The variant changed and the draft is out of date. Load the latest revision to avoid overwriting it."],
     [/^Zweig hat sich geändert; Entwurf ist veraltet: der Zweig existiert bereits\. Wähle einen anderen Namen oder lade den aktuellen Stand\.$/, "This variant already exists. Choose another name or load the latest revision."],
-    [/^In einem anderen Tab wurde ein neuer Stand gespeichert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "A new revision was saved in another tab. Load the latest revision to avoid overwriting it."],
-    [/^(.+) ist nicht in deiner Sammlung\.$/, "$1 is not in your collection."],
-    [/^(.+) ist im Commander-Format nicht erlaubt\.$/, "$1 is not legal in Commander."],
-    [/^Für (.+) ist keine freie Kopie in der Sammlung\.$/, "There is no available copy of $1 in your collection."],
-    [/^Diese Karte gehört nicht zum Kartenpool von (.+?): (.+)\. Wähle eine Karte aus der Vorschlagsliste\.$/, "Outside the card pool for $1: $2. Choose a card from the suggestions."],
-    [/^(.+) ist der Commander und steckt in jedem Deck\. Wähle eine andere Karte als Filter\.$/, "$1 is the commander and is in every deck. Choose a different card as a filter."],
     [/^Speicher belegt, bitte erneut versuchen\.$/, "The Studio store is busy. Try again."],
-    [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab or page. Load the latest draft to avoid overwriting it."],
-    [/^Der Entwurf wurde in einem anderen Tab oder auf einer anderen Seite geändert und wird nicht verworfen\. Lade den aktuellen Stand\.$/, "The draft changed in another tab or page and was not discarded. Load the latest draft."],
-    [/^Der Entwurf wurde in einem anderen Tab gespeichert oder verworfen\./, "The draft was saved or discarded in another tab. Load the latest revision."],
-    [/^Entwurf wurde in einem anderen Tab geändert; nichts gespeichert\. Lade den aktuellen Stand, um nichts zu überschreiben\.$/, "The draft changed in another tab; nothing was saved. Load the latest revision to avoid overwriting it."],
-    [/^Das Deck wurde gleichzeitig angelegt; bitte erneut anlegen\.$/, "The deck was created in another request. Try creating it again."],
-    [/^Das Deck wurde gleichzeitig angelegt; bitte erneut kopieren\.$/, "The deck was created in another request. Try copying it again."],
-    [/^(.+) ist der Commander dieses Decks und zählt schon mit\.$/, "$1 is the commander and already counts toward this deck."],
-    [/^(.+) passt nicht in die Farbidentität des Commanders dieses Decks\.$/, "$1 does not fit the commander’s color identity."],
-    [/^Alle freien Kopien von (.+) sind schon im Deck\.$/, "All available copies of $1 are already in the deck."],
-    [/^(.+) ist schon im Deck \(nur eine Kopie erlaubt\)\.$/, "$1 is already in the deck; only one copy is allowed."],
-    [/^(.+) ist nicht im Deck, es gibt nichts zu entfernen\.$/, "$1 is not in the deck. There is nothing to remove."],
-    [/^die neue Karte steht schon im Deck$/, "The card to add is already in the deck."],
-    [/^die zu kürzende Karte steht nicht im Deck$/, "The card to cut is not in the deck."],
   ];
   // Sentences the server writes into the JSON of the simulation views. The responses stay as they
   // are; the English views word them here. A part of a sentence (a table, a check, a prefix) goes
@@ -1178,6 +1143,6 @@ const StudioUI = (() => {
     return match ? `Starter deck from ${match[1]}` : text;
   }
 
-  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, displayDeckNote, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, withWorkspacePresentation, effectiveTheme, applyTheme };
+  return { recall, remember, el, h: el, kids, toast, fail, germanError, englishError, displayDeckNote, classifyError, renderErrorCard, mapFailureReason, sanitizeTechnicalText, request, api: request, clearSharedCache, busy, loading, skeleton, createBusyView, setControlsBusy, num, pct, numFlex, numSig, simStatusLabel, limitNumber, workspacePageEnglish, workspaceEnglish, workspaceText, effectiveTheme, applyTheme };
 })();
 

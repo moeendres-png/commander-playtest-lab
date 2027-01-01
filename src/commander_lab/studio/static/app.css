@@ -1,28 +1,6 @@
-/* Commander Studio: the BUILD page and shared page-level layout. Tokens, base components and the shell live in base.css (loaded first). */
-/* header: three areas, the commander always visible */
-a.nav{color:var(--accent);text-decoration:none;padding:var(--s1) var(--s2);border:1px solid var(--line);border-radius:var(--radius-s);background:var(--panel2)}
-a.nav:hover{border-color:var(--accent)}
+/* Commander Studio: shared layout of the Compare page and the game page. Tokens, base components and the shell live in base.css (loaded first). */
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
 @media (min-width:1500px){main{grid-template-columns:minmax(0,1fr) clamp(410px,30vw,640px)}}
-#pool{display:flex;flex-direction:column;min-height:0;min-width:0}
-#filters{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);background:var(--panel)}
-#filters label{display:inline-flex;gap:var(--s1);align-items:center;color:var(--muted)}
-
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:var(--s3)}
-.tile{position:relative;border-radius:var(--radius-3);background:var(--panel);border:1px solid var(--line);overflow:hidden;transition:border-color .15s ease,transform .12s ease}
-.tile:hover{border-color:color-mix(in srgb,var(--accent) 70%,var(--line))}
-.tile.in{border:2px solid var(--good)}
-.tile.none{opacity:.55}
-.tile img{display:block;width:100%;aspect-ratio:488/680;object-fit:cover;border-radius:var(--radius-2) var(--radius-2) 0 0;background:var(--panel2);cursor:pointer}
-.tile .fallback{aspect-ratio:488/680;padding:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2);cursor:pointer;font-size:var(--fs-s);overflow:hidden;background:var(--panel2)}
-.tile .fallback b{font-size:var(--fs-m)}
-.tile .bar{display:flex;align-items:center;gap:var(--s1);padding:var(--s1) var(--s2);font-size:var(--fs-s);flex-wrap:wrap}
-.tile .bar button.small{min-width:34px;min-height:32px;font-size:var(--fs-base)}
-.tile .bar .count{font-size:var(--fs-base);min-width:26px;text-align:center}
-.tile .bar .freq{color:var(--muted);font-variant-numeric:tabular-nums}
-.tile .own{width:100%;font-size:var(--fs-s);color:var(--muted);padding:0 var(--s2) var(--s2)}
-.tile .own b{color:var(--text)}
-.tile .star{position:absolute;top:6px;left:8px;color:var(--warn);text-shadow:0 0 4px var(--ink-void);font-size:var(--fs-xl)}
 
 tr.in td:first-child{box-shadow:inset 3px 0 0 var(--good)}
 td.name{cursor:pointer;font-weight:600}
@@ -30,21 +8,6 @@ td.text{max-width:360px;font-size:var(--fs-s);color:var(--muted);white-space:pre
 .table-wrap{overflow-x:auto;max-width:100%}
 
 .low{color:var(--warn)}
-#deck{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
-#deck-body{flex:1;overflow:auto;min-width:0;padding:var(--s3);scrollbar-width:thin}
-.commander{display:flex;gap:var(--sp-3);align-items:flex-start;margin-bottom:var(--sp-3);padding:var(--s2);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius)}
-.commander img{width:110px;border-radius:var(--radius-s)}
-.group h3{margin:var(--s3) 0 var(--s1);font-size:var(--fs-m);color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:var(--sp-1);text-transform:uppercase;letter-spacing:var(--track-micro)}
-.row{display:flex;align-items:center;gap:var(--s2);padding:var(--sp-1) var(--sp-0);border-radius:var(--radius-1)}
-.row:hover{background:var(--panel2)}
-.row .qty{width:28px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
-.row .nm{flex:1;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row.problem .nm{color:var(--bad)}
-.bars{display:flex;align-items:flex-end;gap:var(--sp-2);height:120px;margin:var(--sp-4) 0 var(--sp-1)}
-.bars div{flex:1;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--ink-void)));border-radius:var(--radius-1) var(--radius-1) 0 0;min-height:2px;position:relative}
-.bars div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
-.axis{display:flex;gap:var(--sp-2);color:var(--muted);font-size:var(--fs-xs);border-top:1px solid var(--line);padding-top:var(--sp-1)}
-.axis span{flex:1;text-align:center}
 
 .issue{padding:var(--sp-2) var(--sp-3);border-left:3px solid var(--bad);background:var(--panel2);margin-bottom:var(--sp-2);border-radius:0 var(--radius-s) var(--radius-s) 0}
 .issue.warning{border-color:var(--warn)}
@@ -68,8 +31,6 @@ td.text{max-width:360px;font-size:var(--fs-s);color:var(--muted);white-space:pre
 
 .sim-form{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:flex-end;margin:var(--s2) 0}
 .sim-form label{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-s);color:var(--muted)}
-/* loading */
-/* badges: tier letters never rely on colour alone */
 .zahl-klasse{display:inline-block;padding:0 var(--s1);border-radius:var(--radius-pill);border:1px solid var(--line);font-size:var(--fs-xs);white-space:nowrap;color:var(--muted)}
 .zahl-klasse.zahl-exakt{border-color:var(--accent)}
 .zahl-klasse.zahl-gezaehlt{border-color:var(--good)}
@@ -81,14 +42,12 @@ td.text{max-width:360px;font-size:var(--fs-s);color:var(--muted);white-space:pre
 
 code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 @media (max-width:1180px){main{grid-template-columns:minmax(0,1fr) 340px}}
-/* small windows: the header stays one line, the filter bar and the source line take little height */
+/* small windows: the header stays one line */
 @media (max-height:800px),(max-width:1400px){
  #top{padding:var(--s1) var(--s3)}
- #filters{padding:var(--s1) var(--s3);gap:var(--s1) var(--s2)}
  input[type=search]{min-width:180px;flex:1 1 180px}
-
- }
-@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}main>*{min-width:0}#deck{border-left:0;border-top:1px solid var(--line);max-height:54vh}#modal-box{grid-template-columns:minmax(0,1fr)}}
+}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}main>*{min-width:0}#modal-box{grid-template-columns:minmax(0,1fr)}}
 
 .mt-0{margin-top:0}
 .mt-2{margin-top:var(--s2)}
@@ -124,47 +83,14 @@ code.cmd{white-space:pre-wrap;word-break:break-all;font-size:var(--fs-s)}
 .pill-inline{display:inline-block;margin:var(--s1) 0}
 .sim-form label.paired-check{flex-direction:row;align-items:center;gap:var(--sp-2);padding-bottom:var(--sp-2);cursor:pointer}
 .sim-form label{min-width:0;max-width:100%}.sim-form select{max-width:100%}
-@media (max-width:600px){select,input[type="search"],input[type="text"]{max-width:100%;min-width:0}input[type=search]{min-width:0;width:100%}label:has(> select){display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);max-width:100%}.grid{grid-template-columns:repeat(auto-fill,minmax(min(164px,100%),1fr))}#top,#filters,#deck,#deck-body{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}#top label,#filters label,.sim-form label{max-width:100%;min-width:0;flex-wrap:wrap}}
-
-#modal-box.buildlist h3{margin:var(--s3) 0 var(--s1)}
-
-#deck-body td.num,#deck-body th.num{white-space:nowrap}
-
-#deck-body .table-wrap,#deck-body details{max-width:100%;overflow-x:auto}
-/* deck browser: padding, wider side column, numbers never wrap */
-
-@media (max-width:900px){main.browser>*{min-width:0}}
-
-@media (min-width:1500px){main.browser{grid-template-columns:minmax(0,1fr) clamp(480px,34vw,700px)}}
-
-@media (min-width:901px) and (max-width:1499px){main.browser{grid-template-columns:minmax(0,1fr) minmax(520px,39.5%)}}
+@media (max-width:600px){select,input[type="search"],input[type="text"]{max-width:100%;min-width:0}input[type=search]{min-width:0;width:100%}label:has(> select){display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);max-width:100%}#top{padding-left:var(--s2);padding-right:var(--s2);max-width:100%}#top label,.sim-form label{max-width:100%;min-width:0;flex-wrap:wrap}}
 
 .deck-series-scroll{max-height:46vh;overflow:auto}
 .deck-series-scroll td{vertical-align:top}
 
-/* layout stability (CLS): reserve space for asynchronously populated headers, filters and deck tabs */
+/* layout stability (CLS): reserve space for headers filled later */
 #top{min-height:47px}
-
 #top button,#top .pill{white-space:nowrap}
-
-/* an opened banner scrolls inside itself: it never squeezes the pool and the deck panel to nothing (#1404 WP-8) */
-#data-state{min-height:54px;flex:none;max-height:40vh;overflow:auto}
-
-#color-filter{min-width:205px;min-height:28px}
-
-#role-filter{min-width:135px}
-#cohort{min-width:195px}
-#universe{min-width:145px}
-#sort{min-width:195px}
-
-@media (min-width:1181px){
-
-  #pool>#filters{min-height:312px;align-content:flex-start}
-}
-
-/* WP-2/WP-3 (#1404): the deck's own row of the land count table */
-
-/* WP-6 (#1404, T2): "Kartenverständnis (Modellurteil)" in the deck builder's card window (kartenverstaendnis.js) */
 
 .zahl-kompakt{white-space:nowrap}
 

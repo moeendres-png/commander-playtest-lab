@@ -5248,7 +5248,7 @@ function buildLogTile(index, frame, info, ansText) {
   return el;
 }
 // #1904: pinnable game log. The pin is a pure view setting of this browser (localStorage,
-// same pattern as app.js/buildlist.js): it survives reloads and reconnects, is restored at
+// same pattern as the other remembered settings): it survives reloads and reconnects, is restored at
 // boot, and never touches game state. While pinned, renderView skips its follow-scroll, so
 // the reader's position in the log stays put while the game moves on.
 const LOG_PIN_KEY = "studio.partie.logPinned";

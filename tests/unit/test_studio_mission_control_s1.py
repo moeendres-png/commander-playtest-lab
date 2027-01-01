@@ -30,13 +30,9 @@ def _run_node(script: str) -> dict:
 
 
 def _sources() -> str:
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
-    batch_src = app_js[
-        app_js.index("// BEGIN batch-interim") : app_js.index("// END batch-interim")
-    ]
     paired_js = (STATIC / "paired.js").read_text(encoding="utf-8")
     mission_js = (STATIC / "missioncontrol.js").read_text(encoding="utf-8")
-    return batch_src + "\n" + paired_js + "\n" + mission_js
+    return paired_js + "\n" + mission_js
 
 
 _PREAMBLE = r"""
@@ -272,17 +268,16 @@ def test_mission_stop_button_matches_the_series_monitors() -> None:
 
 def test_mission_control_wiring_and_reuse_guards() -> None:
     mission_js = (STATIC / "missioncontrol.js").read_text(encoding="utf-8")
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    # the pace helpers are reused from paired.js / app.js, never re-implemented here
+    page_js = (STATIC / "vergleich.js").read_text(encoding="utf-8")
+    html = (STATIC / "vergleich.html").read_text(encoding="utf-8")
+    # the pace helper of the paired series is reused from paired.js, never re-implemented here
     assert "pairedPaceEta(job)" in mission_js and "batchPaceEta(batch)" in mission_js
     assert "function pairedPaceEta" not in mission_js
-    assert "function batchPaceEta" not in mission_js
-    # mounted inside the existing SIMULATE view; no new page, no shell navigation entry
-    assert 'id: "mission-control-slot"' in app_js and "renderMissionControl" in app_js
+    # mounted inside the Compare page; no shell navigation entry of its own
+    assert 'id="mission-control-slot"' in html and "renderMissionControl(" in page_js
     assert "missioncontrol" not in (STATIC / "shell.js").read_text(encoding="utf-8")
     assert html.index('src="paired.js"') < html.index('src="missioncontrol.js"')
-    assert html.index('src="missioncontrol.js"') < html.index('src="app.js"')
+    assert html.index('src="missioncontrol.js"') < html.index('src="vergleich.js"')
     # the honesty grammar is on the stage itself
     assert "SIMULATED_RESULT" in mission_js and "descriptive only" in mission_js
 
