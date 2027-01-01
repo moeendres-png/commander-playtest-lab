@@ -25,7 +25,7 @@ from ..full_game_pilot_views import (
     is_land_entry,
     players,
 )
-from .common import FullGameProtocolError
+from .common import CROWDED_BOARD, FullGameProtocolError
 
 Declaration = dict[str, tuple[str, ...]]
 """Creature id to the ids it attacks or blocks; a creature that is not named stays out."""
@@ -215,6 +215,13 @@ class CombatPlanner:
         """The declaration to make instead of the usual one, or ``None`` to keep that.
 
         It names every creature the engine offered, those that stay out with no target."""
+        state = request["pilot_state"]
+        if isinstance(state, dict) and CROWDED_BOARD <= sum(
+            is_creature_entry(item)
+            for player in players(state)
+            for item in _items(player.get("battlefield"))
+        ):
+            return None  # every tried declaration asks for each of them again
         self.stats["plans"] += 1
         decision_id = str(request["decision_id"])
         actor_id = str(request["actor_id"])

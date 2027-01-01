@@ -15,12 +15,16 @@ from commander_lab.models import (
 from ..full_game_pilot_abilities import ability_withhold_reason
 from ..full_game_pilot_lands import choose_land_to_play, returns_a_land
 from ..full_game_pilot_views import (
+    _items,
+    _own_turn,
+    is_creature_entry,
     priority_view_fields,
 )
 from ..full_game_pilot_walkers import LOYALTY_FLOOR, choose_loyalty_ability, loyalty_option_value
 from .combat import _CombatDecisions
 from .common import (
     _LOG,
+    CROWDED_BOARD,
     FullGameProtocolError,
     _RuntimePilot,
 )
@@ -66,6 +70,15 @@ class _PriorityDecisions(_CombatDecisions):
             if isinstance(stack, list)
             else ()
         )
+        # Board-size guard (liveness only). Scute Swarm copies itself for every land: with 251
+        # creatures a seat still played its lands first, 1300 triggers went on the stack and the
+        # game did not get past that turn (duel seed 740766297). With an army like that a player
+        # goes to combat; passing is always legal.
+        if not stack_names and _own_turn(state):
+            army = sum(map(is_creature_entry, _items(self._actor(state).get("battlefield"))))
+            if army >= CROWDED_BOARD:
+                _LOG.info("board-size guard: %d creatures, going on without adding more", army)
+                return pass_id
         pool = self._actor(state).get("mana_pool")
         pool_tuple = (
             tuple(sorted((str(key), str(value)) for key, value in pool.items()))
