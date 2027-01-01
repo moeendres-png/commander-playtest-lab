@@ -633,8 +633,6 @@ def test_a_filled_store_is_not_imported_again(world: World) -> None:
     with sqlite3.connect(u.data / oc.DATABASE_NAME) as db:
         db.execute("CREATE TABLE scryfall_card (oracle_id TEXT)")
         db.execute("INSERT INTO scryfall_card VALUES ('x')")
-        db.execute("CREATE TABLE scryfall_card (oracle_id TEXT)")
-        db.execute("INSERT INTO scryfall_card VALUES ('x')")
         db.execute("CREATE TABLE card_signal (card_name TEXT)")
         db.execute("INSERT INTO card_signal VALUES ('x')")
     db.close()

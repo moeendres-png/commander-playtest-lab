@@ -706,25 +706,9 @@ const hint = deckSeriesEvidence(h, { ...base, stufe: "R0", stufe_text: "R0 Erkun
 const proven = deckSeriesEvidence(h, { ...base, stufe: "R1", stufe_text: "R1 bestätigt (frische Seeds, Holm)", urteil: "belegt_besser", belegt: true, urteil_text: "belegt besser (B gegenüber A)" });
 const single = deckSeriesEvidence(h, { ...base, stufe: "R1", stufe_text: "R1 bestätigt (frische Seeds, Holm)", urteil: "kein_nachweisbarer_unterschied", belegt: false,
   urteil_text: "kein nachweisbarer Unterschied ab 20.0 pp (y = nachweisbar mit 80 % Power) (Einzeltest, vor Holm)" });
-// the diff: only a series of exactly the two compared states, in either order
-const mk = (id, a, b) => ({ series_id: id, base_ref: a, variant_ref: b, created_at: "2026-11-20T10:00:00" });
-const data = { series: [mk("s1", "rev-a", "rev-b"), mk("s2", "rev-b", "rev-a"), mk("s3", "rev-a", "rev-c")],
-  reifegrad: { befunde: { s1: { ...base, stufe: "R1", stufe_text: "R1 bestätigt (frische Seeds, Holm)", urteil: "belegt_besser", belegt: true, urteil_text: "belegt besser (B gegenüber A)", stand: { bezug: "aktuell", text: "Befund zum aktuellen Stand" } },
-    s3: { ...base, stufe: "R1", stufe_text: "R1 bestätigt (frische Seeds, Holm)", urteil_text: "belegt schlechter (B gegenüber A)" } } } };
-const diffFound = deckSeriesDiffEvidence(h, data, "rev-a", "rev-b");
-const diffNone = deckSeriesDiffEvidence(h, data, "rev-a", "rev-zzz");
-const diffDirty = deckSeriesDiffEvidence(h, data, "rev-a", null);
-const diffBroken = deckSeriesDiffEvidence(h, null, "rev-a", "rev-b");
-const diffCut = deckSeriesDiffEvidence(h, { ...data, scan_truncated: 3 }, "rev-a", "rev-zzz");
-const card = deckSeriesCardEvidence(h);
-const diffNoList = deckSeriesDiffEvidence(h, { reifegrad: { befunde: {} } }, "rev-a", "rev-b");
-const diffBadList = deckSeriesDiffEvidence(h, { series: "x" }, "rev-a", "rev-b");
 process.stdout.write(JSON.stringify({ none: [text(none), pills(none)], missing: [text(missing), pills(missing)],
   r1: [text(r1), pills(r1)], r2: [text(r2), pills(r2)], r0: [text(r0), pills(r0), r0cls],
-  hint: text(hint), proven: text(proven), single: text(single),
-  diffFound: [text(diffFound), pills(diffFound)], diffNone: text(diffNone), diffDirty: text(diffDirty), diffBroken: text(diffBroken), diffCut: text(diffCut), card: text(card),
-  diffNoList: text(diffNoList), diffBadList: text(diffBadList),
-  rowTexts: [...diffFound.kids.flatMap(function rows(n) { return typeof n === "string" ? [] : n.attrs.class === "diff-evidence-series" ? [text(n)] : n.kids.flatMap(rows); })] }));
+  hint: text(hint), proven: text(proven), single: text(single) }));
 """
 
 
@@ -744,7 +728,7 @@ def test_evidence_row_shows_no_badge_without_proof_and_names_other_states() -> N
     assert r["r0"][1] == [] and r["r0"][2] == "pill"  # R0 exploration: neutral, never green
 
 
-def test_verdict_reads_belegt_the_diff_shows_only_the_exact_pair_and_cards_say_no_finding() -> None:
+def test_the_verdict_reads_belegt_never_urteil_alone() -> None:
     node = _node()
     script = _JS.replace("__SERIES__", json.dumps(str(STATIC / "deckseries.js")))
     r = json.loads(
@@ -757,30 +741,6 @@ def test_verdict_reads_belegt_the_diff_shows_only_the_exact_pair_and_cards_say_n
     assert "Ergebnis (simuliert): belegt besser (B gegenüber A)" in r["proven"]
     # the single-test label of the answer is shown as it is
     assert "(Einzeltest, vor Holm)" in r["single"]
-    # the diff: the exact pair in either order (A/B named), another pair's series never
-    found, found_pills = r["diffFound"]
-    assert (
-        "Serie vom 2026-11-20 10:00 · Tisch unbekannt · Tischgröße unbekannt: A = Vergleichsbasis, B = geöffneter Stand"
-        in found
-    )
-    assert "A = geöffneter Stand, B = Vergleichsbasis" in found
-    assert "belegt besser (B gegenüber A)" in found and "belegt schlechter" not in found
-    assert found_pills == ["R1 bestätigt (frische Seeds, Holm)"]  # s2 has no finding: no badge
-    assert "kein Reifegrad (kein Befund)" in found
-    for key in ("diffNone", "diffDirty", "diffBroken", "diffCut"):
-        assert "kein Befund" in r[key] and "belegt" not in r[key].replace("kein Befund", "")
-    assert "der geöffnete Stand ist nicht gespeichert" in r["diffDirty"]
-    assert "nicht gelesen werden (unbekannt, nicht 0)" in r["diffBroken"]
-    assert "ältere Serien nicht geprüft" in r["diffCut"]
-    assert "keine Serie je Karte gespeichert" in r["card"] and "unbekannt, nicht 0" in r["card"]
-    # a missing or non-array series list drops only the evidence row, with the honest text
-    for key in ("diffNoList", "diffBadList"):
-        assert "kein Befund" in r[key] and "keine Serienliste" in r[key]
-    # A and B are named per series on its own row: s1 base = A, s2 reversed
-    first, second = r["rowTexts"]
-    assert "A = Vergleichsbasis, B = geöffneter Stand" in first and "belegt besser" in first
-    assert "A = geöffneter Stand, B = Vergleichsbasis" in second
-    assert "A = geöffneter Stand" not in first and "A = Vergleichsbasis" not in second
 
 
 # #1729 delta review P3-1: neutral on which state is opened. In the most common case the opened

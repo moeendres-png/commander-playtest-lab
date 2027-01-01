@@ -44,22 +44,22 @@ def test_a_failed_first_import_is_tried_again(world) -> None:  # noqa: F811
     scry = u.data / oc.SCRYFALL_FOLDER / "oracle-cards-1.jsonl.gz"
     scry.parent.mkdir(parents=True)
     scry.write_bytes(b"x")
-    run.on(has("import-all"), oc.Lauf(1))
+    run.on(has("import-scryfall"), oc.Lauf(1))
     oc.erstimport(u, oc.Bericht(), None, nur_pruefen=False)
-    _fill_store(u)  # the first step of import-all had already written cards
+    _fill_store(u)  # the first step of import-scryfall had already written cards
     run.calls.clear()
-    run.on(has("import-all"), oc.Lauf(0))
+    run.on(has("import-scryfall"), oc.Lauf(0))
     oc.erstimport(u, oc.Bericht(), None, nur_pruefen=False)
-    assert run.ran("import-all")
+    assert run.ran("import-scryfall")
     run.calls.clear()
     bericht = oc.Bericht()
     oc.erstimport(u, bericht, None, nur_pruefen=False)
-    assert not run.ran("import-all")
+    assert not run.ran("import-scryfall")
     assert bericht.befunde[-1].farbe == oc.GRUEN
 
 
 def test_a_report_without_engine_pin_is_not_given_one(tmp_path: Path) -> None:
-    args = cli._parser().parse_args(["import-simulation", "report.json"])
+    args = cli._parser().parse_args(["import-simulation", "--commander", "X", "report.json"])
     assert args.engine_pin is None
     store = _store(tmp_path)
     report = tmp_path / "report.json"

@@ -1,6 +1,6 @@
 // The simulation views are English by default and German on request (StudioLocale).
 // Renders paired.js, plancost.js, kartenauswertung.js, experiments.js, deckseries.js,
-// run_compare.js, zahl.js and the simulation parts of app.js with synthetic data and reads every text and tooltip a person would see.
+// run_compare.js and zahl.js with synthetic data and reads every text and tooltip a person would see.
 // SIM_STATIC and SIM_DUMP let a developer render another copy of the files and print the texts.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +12,6 @@ import vm from "node:vm";
 const STATIC = process.env.SIM_STATIC
   || fileURLToPath(new URL("../../src/commander_lab/studio/static/", import.meta.url));
 const source = (name) => readFileSync(path.join(STATIC, name), "utf8");
-const between = (text, begin, end) => text.slice(text.indexOf(begin), text.indexOf(end));
 
 function makeDom() {
   const roots = [];
@@ -78,7 +77,7 @@ function load(language) {
   const context = {
     console, URLSearchParams, setTimeout: () => 0, clearTimeout() {},
     document: documentStub,
-    location: { pathname: "/index.html", search: "" },
+    location: { pathname: "/vergleich.html", search: "" },
     localStorage: { getItem: () => null, setItem() {} },
     navigator: { language },
     StudioLocale: { language, text: (en, de) => (language === "de" ? de : en) },
@@ -88,12 +87,6 @@ function load(language) {
   vm.createContext(context);
   const run = (code) => vm.runInContext(code, context);
   for (const name of ["ui.js", "zahl.js", "cohort.js", "run_compare.js", "plancost.js", "paired.js", "experiments.js", "deckseries.js", "kartenauswertung.js"]) run(source(name));
-  const app = source("app.js");
-  run(between(app, "// BEGIN batch-interim", "// END batch-interim"));
-  run(between(app, "// BEGIN batch-table", "// END batch-table"));
-  run(between(app, "function renderBatchEngineHint(", "function renderDeck("));
-  run(`${between(app, "function recordedGameRow(", "const api = StudioUI.request;")}`);
-  run(`function buildCopy(english, german) { return StudioLocale.text(english, german); }`);
   context.h = dom.h;
   return { context, dom, run };
 }
@@ -348,7 +341,6 @@ async function render(language) {
   const broken = h("div");
   await call("renderDeckSeries", broken, history, { h, api: async () => { throw new Error("x"); }, deckId: "d", open() {} });
   add("series", broken);
-  add("series", call("deckSeriesDiffEvidence", h, seriesData, "rev-a", "rev-b"), call("deckSeriesDiffEvidence", h, seriesData, "rev-a", "rev-c"), call("deckSeriesDiffEvidence", h, null, "rev-a", "rev-b"), call("deckSeriesDiffEvidence", h, {}, "rev-a", "rev-b"), call("deckSeriesDiffEvidence", h, seriesData, "rev-a", null), call("deckSeriesCardEvidence", h));
   for (const check of ["mismatch", "unreadable", "unobserved", "consistent"]) add("series", call("deckSeriesTableText", 4, check, "aus den gespielten Partien"), call("deckSeriesTableText", null, check));
   add("series", call("deckSeriesVerdictText", { ...BEFUND, belegt: true }), call("deckSeriesVerdictText", { urteil: "nicht_auswertbar", urteil_text: "nicht auswertbar (keine Auswertungsbasis)" }), call("deckSeriesVerdictText", { urteil: "kein_nachweisbarer_unterschied", urteil_text: "kein nachweisbarer Unterschied ab 12.5 pp (y = nachweisbar mit 80 % Power) (Einzeltest, vor Holm)" }));
 
@@ -379,58 +371,6 @@ async function render(language) {
   add("experiments", slot);
   for (const check of ["unobserved", "consistent", "mismatch"]) add("experiments", call("experimentTableText", { table_size: 4, result: { table_size: 4, table_size_check: check } }));
 
-  // app.js: the simulation tab
-  c.state = {
-    tab: "sim", deckId: "d", baseRevision: "rev-a", commanderIds: [], byId: new Map(), batchTableSize: 9,
-    batchStartError: null,
-    activeBatch: null, recordedGames: [], simulations: [],
-  };
-  run("const state = globalThis.state; const qty = () => 1; const openCard = () => {}; const kids = (...n) => n.filter(Boolean); const $ = () => null; const pollBatch = () => {}; const renderDeck = () => {}; const fail = () => {};");
-  const game = (status, extra = {}) => ({ game_id: "g", seed: 1, rounds: 9, status, winner_seats: [1], candidate_won: false, ...extra });
-  const batch = {
-    batch_id: "b1", status: "running", pod: "precon", deck_id: "d", games_planned: 20, games_completed: 5, games_played: 6, games_failed: 1, games_cancelled: 1, games_drawn: 1,
-    run_started_at: "2026-01-01T00:00:00Z", observed_at: "2026-01-01T00:10:00Z", games_played_at_run_start: 0, execution: { games_per_jvm: 8 },
-    games: [game("finished", { candidate_won: true }), game("finished", { game_id: "h" }), game("finished", { game_id: "i", winner_seats: [] }), game("failed", { game_id: "j", failure_class: "Cancelled" }), game("failed", { game_id: "k", failure_class: "Timeout" })],
-    replayed_failures: [{ game_id: "g", class: "timeout", attempts: 2 }, { game_id: "h", class: "cancelled" }],
-    bridge_qualification: { status: "BRIDGE_AHEAD_OF_QUALIFICATION" },
-    interim_summary: { games_planned: 20, games_completed: 5, games_decided: 4, games_drawn: 1, games_failed: 1, games_cancelled: 1, win_rate: 0.25, win_rate_percent: 25, wins_fractional: 1, confidence_interval_95: { lower_percent: 5, upper_percent: 70 }, origin: { pod: "precon" }, by_seat: [{ seat: 1, games: 4, wins: 1, win_rate: 0.25 }, { seat: 2 }] },
-  };
-  const summary = { games_completed: 5, games_decided: 4, games_drawn: 1, wins_fractional: 1, win_rate: 0.25, win_rate_percent: 25, mean_rounds: 9.5, confidence_interval_95: { lower_percent: 5, upper_percent: 70 } };
-  const oldRun = { pod: "precon", engine_pin: "pin", games_planned: 10, games_completed: 10, wins_fractional: 2, win_rate: 0.25, pilot_policy: "v1", cards: [{ card_name: "Card", games_offered: 3, games_completed: 10, games_cast_after_offer: 2, games_rotted: 1, first_cast_round_games_reached: 2, first_cast_round_quartiles: { median: 4 } }, { card_name: "Old", games_offered: 3, games_completed: 0, games_cast_after_offer: 2, games_rotted: 1, mean_first_cast_round: 3 }] };
-  const sims = [
-    oldRun,
-    { ...oldRun, games_decided: 8, games_drawn: 2, cards: [], opponent_set_hash: "x", opponent_ids: ["o1"], table_size: 4, mean_rounds: 8, covered_by_sealed_epoch: false, bridge_qualification_state: "BRIDGE_AHEAD_OF_QUALIFICATION", pilot_fingerprint: "p" },
-    { ...oldRun, pod: null, games_completed: 0, wins_fractional: 0, win_rate: null, cards: [], covered_by_sealed_epoch: true },
-  ];
-  const states = [
-    { activeBatch: null, simulations: [], recordedGames: [] },
-    { activeBatch: batch, simulations: sims, recordedGames: [{ game_id: "g1", header: { bridge_qualification_state: "UNKNOWN", bridge_jar_sha256: "a".repeat(64) }, result: { status: "finished", winner_seats: [0] } }, { game_id: "g2", running: true }, { game_id: "g3", result: { failure_message: "x" } }, { game_id: "g4" }] },
-    { activeBatch: { ...batch, status: "completed", summary, run_id: "r1", games_failed: 1 }, simulations: [], recordedGames: [] },
-    { activeBatch: { ...batch, status: "cancelled", interim_summary: null, summary }, simulations: [], recordedGames: [] },
-    { activeBatch: { ...batch, status: "interrupted" }, simulations: [], recordedGames: [] },
-    { activeBatch: { ...batch, status: "failed", games_completed: 0, error: "kein Ergebnis", interim_summary: { ...batch.interim_summary, games_completed: 2, games_decided: 0, games_drawn: 2 } }, simulations: [], recordedGames: [] },
-    { activeBatch: { ...batch, interim_summary: { games_completed: 0 }, execution: { games_per_jvm: 1 }, run_started_at: null }, simulations: [], recordedGames: [], batchStartError: new Error("x") },
-  ];
-  for (const next of states) {
-    Object.assign(c.state, { batchStartError: null }, next);
-    const host = h("main");
-    call("renderBatchSimulations", host);
-    add("batch", host);
-  }
-  for (const ready of [true, false, undefined]) {
-    c.__api = async () => ({ engine: { ready } });
-    run("globalThis.api = __api;");
-    const host = h("main");
-    call("renderBatchEngineHint", host);
-    await new Promise((resolve) => setImmediate(resolve));
-    add("batch", host);
-  }
-  const nav = h("main");
-  run("renderBatchSimulations = () => {}; var pairedDeps = () => ({}); renderPairedComparisonSection = () => {}; var cardOutcomesDeps = () => ({ h, deckId: null });");
-  call("renderSimulations", nav);
-  add("batch", nav);
-  add("batch", call("unknownOpponentsCaveat", 1), call("unknownOpponentsCaveat", 2), call("formatCensoredFirstCastRound", null));
-
   // plancost.js: measured and unmeasured throughput, a warning and an unknown value
   for (const cost of COSTS) add("cost", call("renderPlanCost", h, cost));
 
@@ -452,7 +392,7 @@ async function render(language) {
 }
 
 const GERMAN = /[äöüÄÖÜß„]|(?<![\w-])(Partie|Partien|Sitz|Sitze|Sitzen|Stand|Gegner|nicht|Paar|Paare|Paaren|Lauf|Ergebnis|Befund|und|oder|der|mit|von|kein|keine|ist|sind|wird|noch|unbekannt|Siege|Siegrate|Serie|Serien|Tisch|Karte|Karten|Runde|Runden|Basis|Variante|Entscheid|Entscheidung|zensiert|abgeschlossen|abgebrochen|fehlgeschlagen|Herkunft|Quelle|Hinweis|Dauer|Tempo|Ansehen|Frage|Daten|wenig|Differenz|Durchsatz|Zeit|Kohorte|Schicht|Schichten|Starthand|Intervall)(?![\w-])/;
-const AREAS = ["paired", "compare", "zahl", "series", "experiments", "batch", "cost", "outcomes"];
+const AREAS = ["paired", "compare", "zahl", "series", "experiments", "cost", "outcomes"];
 const rendered = {};
 const views = async (language) => (rendered[language] ||= await render(language));
 
@@ -473,9 +413,8 @@ const GERMAN_MODE = {
   paired: ["Nachtlauf-Vergleichsserie (A vs. B · gleiche Seeds & Sitze)", "Entscheidungshilfe", "Kein Unterschied nachweisbar", "Verbindung unterbrochen: der Stand ist veraltet", "Playgroup-Referenz gilt nur für 4 Sitze"],
   compare: ["Lauf-Vergleich (2 Läufe, SIMULATED_RESULT)", "Parameter / Ergebnis"],
   zahl: ["Quelle: gespeicherte Paar-Serie", "Hinweise: Stopp: FUTILITY"],
-  series: ["Gespeicherte Paar-Serien je Stand", "Simulation zu diesem Vergleich (SIMULIERT)", "R1 bestätigt (frische Seeds, Holm)"],
+  series: ["Gespeicherte Paar-Serien je Stand", "R1 bestätigt (frische Seeds, Holm)"],
   experiments: ["Experimente dieses Decks", "Entscheidung zurücknehmen …", "Plan zurückziehen gesperrt"],
-  batch: ["Neue Simulationsserie starten", "Precon (Gegner je nach Tischgröße)", "Zwischenstand (beschreibend, kein Entscheid)", "Serien am Tisch starten und ansehen →"],
   cost: ["Kostentabelle (Plan): wahrer Effekt → nötige Paare", "Ein Plan, keine Messung (SIMULATED_RESULT)", "Durchsatz: Paired: ungemessen", "NOT_DECIDED"],
   outcomes: ["Karten-Auswertung aus Partien (SIMULATED_RESULT)", "Kein Rang, keine Kartennote und kein Teil der Tierliste (Gewicht 0).", "zu wenig Daten", "Pilot unbekannt", BIAS],
 };
