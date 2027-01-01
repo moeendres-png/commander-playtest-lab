@@ -261,6 +261,7 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
                     source_object=request.get("source_object"),
                 )
             ]
+            self._remember_extra_cost(seat, prompt, options, selected[0], request)
         elif decision_class == "pile":
             selected = [self._decide_pile(runtime, pilot_state, options, context, rng)]
         elif decision_class == "choice":

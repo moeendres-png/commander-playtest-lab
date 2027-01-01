@@ -83,6 +83,9 @@ def test_a_source_it_cannot_read_is_not_judged() -> None:
     [
         ("Pay Kicker {3}{B} ?", "{3}{B}"),
         ("Pay 2 times Multikicker {2} ?", "{2}"),
+        ("Pay Entwine {2}{R} ?", "{2}{R}"),
+        ("Pay Buyback {3} ?", "{3}"),
+        ("Pay 1 time Replicate {1}{U} ?", "{1}{U}"),
         ("Pay {5} and tap all creatures your opponents control?", "{5}"),
         ("Pay {1}?", "{1}"),
         ("{3}, Pay 3 life?", "{3}"),
@@ -294,3 +297,118 @@ def test_a_loyalty_ability_that_adds_mana_is_no_source_of_the_payment() -> None:
     trigger = {"ability_type": "triggered_nonmana", "source_name": "Monstrosity of the Lake"}
     prompt = "Pay {5} and tap all creatures your opponents control?"
     assert _answer(_ask(prompt, board, trigger, outcome="benefit", offset=1)) == "no"
+
+
+def test_an_entwine_the_lands_cannot_pay_on_top_of_the_spell_is_declined() -> None:
+    spell = {"ability_type": "spell", "source_name": "Grab the Reins"}
+    mountain = "{T}: Add {R}."
+    for lands, answer in ((6, "no"), (7, "yes")):
+        board = _board(*[mountain] * lands)
+        ask = _ask("Pay Entwine {2}{R} ?", board, spell, outcome="benefit", offset=1)
+        assert _answer(ask) == answer
+
+
+@pytest.mark.parametrize(
+    ("spell", "lands", "creatures", "hand", "goes_on"),
+    [
+        ("Collective Resistance", 2, 0, 0, False),
+        ("Collective Resistance", 3, 0, 0, True),
+        ("Collective Effort", 3, 0, 0, False),
+        ("Collective Effort", 3, 1, 0, True),
+        ("Collective Brutality", 2, 0, 0, False),
+        ("Collective Brutality", 2, 0, 1, True),
+    ],
+)
+def test_one_more_mode_of_an_escalate_spell_must_be_payable(
+    spell: str, lands: int, creatures: int, hand: int, goes_on: bool
+) -> None:
+    board = _board(*["{T}: Add {G}."] * lands)
+    actor = board["players"][0]
+    actor["battlefield"] += [
+        {"object_id": f"c{i}", "name": "Fixture", "power": 1, "toughness": 1, "abilities": []}
+        for i in range(creatures)
+    ]
+    actor["hand"] = [{"object_id": f"h{i}", "name": "Swamp"} for i in range(hand)]
+    request = _request(
+        "mode",
+        [_option(f"m{i}", "mode", f"Mode {i}") for i in range(2)],  # one of three is taken
+        prompt="choose one or more",
+        state=board,
+    )
+    request["minimum_selections"] = 0
+    request["source_object"] = {"ability_type": "spell", "source_name": spell}
+    assert bool(_policy().decide(request)["selected_option_ids"]) is goes_on
+
+
+def test_a_spell_that_failed_with_its_kicker_is_tried_again_without_it() -> None:
+    board = _board(*[_SWAMP] * 3, unreadable=True)  # the mana model cannot judge this board
+    board["players"][0]["hand"] = [{"object_id": "card", "name": "Nullpriest of Oblivion"}]
+    source = {**_NULLPRIEST, "source_object_id": "card"}
+    cast = _option(
+        "cast",
+        "cast",
+        "Nullpriest of Oblivion \u2014 Cast Nullpriest of Oblivion",
+        ability_type="spell",
+        source_name="Nullpriest of Oblivion",
+        source_object_id="card",
+    )
+    passing = _option("pass", "pass_priority", "Pass priority")
+    cancel = _option("cancel", "cancel_mana_payment", "Cancel mana payment")
+    policy = _policy()
+
+    def choose(request: dict[str, Any]) -> str:
+        return str(policy.decide(request)["selected_option_ids"][0])
+
+    def window(offset: int) -> str:
+        return choose(_request("priority", [passing, cast], state=board, offset=offset))
+
+    def kicker(offset: int) -> str:
+        return choose(_ask(_KICKER, board, source, outcome="aidontuseit", offset=offset))
+
+    def payment(offset: int) -> str:
+        request = _request(
+            "mana_payment",
+            [cancel],
+            context={"unpaid_mana": "{3}"},
+            state=board,
+            offset=offset,
+        )
+        request["source_object"] = source
+        return choose(request)
+
+    assert (window(1), kicker(2), payment(3)) == ("cast", "yes", "cancel")
+    assert (window(4), kicker(5), payment(6)) == ("cast", "no", "cancel")
+    assert window(7) == "pass"  # it fails without the kicker too: not again this turn
+    board["turn_number"] = int(board.get("turn_number") or 0) + 1
+    assert (window(8), kicker(9)) == ("cast", "yes")  # a new turn, a new try
+
+
+# --- optional triggers that feed each other ----------------------------------------------
+
+
+def test_a_seat_ends_an_optional_trigger_loop() -> None:
+    # Two Enduring Scalelords: each counter on one asks for a counter on the other, without end.
+    prompts = [
+        "Whenever one or more +1/+1 counters are put on another creature you control, you may "
+        f"put a +1/+1 counter on Enduring Scalelord [{short}]."
+        for short in ("8a8", "1c2")
+    ]
+    source = {
+        "ability_type": "triggered_nonmana",
+        "source_name": "Enduring Scalelord",
+        "ability_original_id": "scalelord-trigger",
+    }
+    board = _board(*[_SWAMP] * 3)
+    board["turn_number"] = 30
+    policy = _policy()
+    offsets = iter(range(1, 1000))
+
+    def answer(prompt: str, outcome: str = "benefit") -> str:
+        request = _ask(prompt, board, source, outcome=outcome, offset=next(offsets))
+        return str(policy.decide(request)["selected_option_ids"][0])
+
+    for _ in range(50):
+        assert [answer(prompt) for prompt in prompts] == ["yes", "yes"]
+    assert [answer(prompt) for prompt in prompts] == ["no", "no"]
+    board["turn_number"] = 31
+    assert answer(prompts[0]) == "yes"

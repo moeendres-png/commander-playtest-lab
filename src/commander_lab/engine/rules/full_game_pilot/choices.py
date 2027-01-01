@@ -9,6 +9,7 @@ import json
 import math
 import random
 import re
+from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
@@ -34,6 +35,7 @@ from ..full_game_pilot_targets import (
     target_side,
 )
 from ..full_game_pilot_views import (
+    _items,
     color_choice_rank,
     commander_creature_ids,
     counter_cost_kinds,
@@ -95,6 +97,11 @@ _LIFE_DIG_CAP = 3
 # turn, like a player who has a reason to; the rest keep the targets they were copied with.
 _RETARGET_PROMPT = re.compile(r"\AChange this \d+ of \d+ targets?: ")
 _RETARGET_TURN_CAP = 4
+# Two Enduring Scalelords ("whenever counters are put on another creature you control, you may put
+# a +1/+1 counter on" it) trigger each other for as long as their seat says Yes, and the damage of
+# Shalai and Hallar waits below them on the stack: the game never went on (duel seed 97962477). A
+# player who may repeat a loop names a number (CR 732.2); a seat stops after this many per turn.
+_MAY_TRIGGER_TURN_CAP = 50
 _CONTINUE_SELECTION_LABEL = "continue the selection"
 
 # A commander returned to hand costs no tax; the command zone is for the other destinations.
@@ -102,6 +109,8 @@ _COMMAND_INSTEAD_OF_HAND = re.compile(r"to (?:the )?command zone instead of your
 _LAST_IS_TOPMOST = re.compile(r"\b(?:your|of) library \(last (?:one )?chosen will be topmost\)")
 _SHUFFLE_PROMPT = re.compile(r"\AShuffle your library\?\Z")
 # A modal spell that prints a cost per mode (Tiered): "• Name — {3}{W} — effect".
+# "Escalate {1}{W} (Pay this cost for each mode chosen beyond the first.)", "Escalate\u2014Tap ...".
+_ESCALATE = re.compile(r"\bEscalate[ \u2014]+([^(\n.]+)")
 _MODE_COST_LINE = re.compile(r"[\u2014\u2013-]\s*((?:\{[^{}]*\})+)\s*[\u2014\u2013-]\s*(.+)")
 # "Choose a counter to remove from <name>": the pick among the counter types of a permanent that
 # pays a "remove N counters" cost.
@@ -978,6 +987,8 @@ class _ChoiceDecisions(_PaymentDecisions):
         # met) when none is left. Any mode that is not such a sweep keeps the
         # pilot's own choice.
         candidates = self._payable_modes(runtime, state, viable or options, prompt, source_object)
+        if min_selections == 0 and self._escalation_cannot_be_paid(state, options, source_object):
+            return None
         actor_id = str(state.get("actor_id") or "")
         nets = [
             sweep_mode_net(str(option.get("label", "")), state, actor_id) for option in candidates
@@ -1062,6 +1073,40 @@ class _ChoiceDecisions(_PaymentDecisions):
             if value >= view.floor_value + view.immediate_impact:
                 return False
         return bool(names)
+
+    def _escalation_cannot_be_paid(
+        self, state: dict[str, object], options: list[dict[str, object]], source_object: object
+    ) -> bool:
+        """Whether one more mode of an escalate spell asks for more than the seat has.
+
+        The engine offers every mode and takes the cost afterwards; when it cannot be paid the
+        whole spell fails (Collective Effort with all three modes and one untapped creature).
+        """
+        if not isinstance(source_object, dict):
+            return False
+        facts = card_facts(str(source_object.get("source_name") or ""))
+        found = _ESCALATE.search(facts.oracle_text) if facts is not None else None
+        if facts is None or found is None:
+            return False
+        # The modes that are not on offer any more: chosen already, or without a target.
+        extra = facts.oracle_text.count("\u2022") - len(options)
+        if extra < 1:
+            return False
+        actor = self._actor(state)
+        cost = found[1].casefold()
+        if cost.startswith("{"):
+            return self._cost_cannot_be_paid(state, cost.upper() * extra, source_object)
+        if "discard a card" in cost:
+            # The spell is on the stack by now, every card left in hand can go.
+            return len(_items(actor.get("hand"))) < extra
+        if "tap an untapped creature" in cost:
+            ready = [
+                item
+                for item in _items(actor.get("battlefield"))
+                if item.get("tapped") is not True and is_creature_entry(item)
+            ]
+            return len(ready) < extra
+        return False
 
     def _payable_modes[Option: Mapping[str, object]](
         self,
@@ -1205,12 +1250,30 @@ class _ChoiceDecisions(_PaymentDecisions):
         cost_yes_blocked = (
             native_resolution_cost is None
             and optional_cost is not None
-            and self._cost_cannot_be_paid(
-                state, optional_cost * (offer.ordinal if offer is not None else 1), source_object
+            and (
+                self._extra_cost_failed_before(seat, state, source_object)
+                or self._cost_cannot_be_paid(
+                    state,
+                    optional_cost * (offer.ordinal if offer is not None else 1),
+                    source_object,
+                )
             )
         )
+        trigger_key = None
+        if (
+            isinstance(source_object, dict)
+            and source_object.get("ability_type") == "triggered_nonmana"
+        ):
+            trigger_key = (self._boolean_source_key(source_object), prompt)
+        trigger_turn, trigger_yes = self._may_trigger_yes.get(seat, (None, Counter()))
+        if trigger_turn != state.get("turn_number"):
+            trigger_yes = Counter()
+        loop_yes_blocked = (
+            trigger_key is not None and trigger_yes[trigger_key] >= _MAY_TRIGGER_TURN_CAP
+        )
         yes_withheld = (
-            life_yes_blocked
+            loop_yes_blocked
+            or life_yes_blocked
             or dig_yes_blocked
             or cost_yes_blocked
             or (cap is not None and answered_yes >= cap)
@@ -1382,6 +1445,12 @@ class _ChoiceDecisions(_PaymentDecisions):
                     life_promised,
                     prompt,
                 )
+            elif loop_yes_blocked:
+                _LOG.info(
+                    "may-trigger guard: %d times this turn; declining %r",
+                    _MAY_TRIGGER_TURN_CAP,
+                    prompt,
+                )
             elif dig_yes_blocked:
                 _LOG.info(
                     "life-dig guard: %d consecutive digs for %s; declining %r",
@@ -1482,6 +1551,9 @@ class _ChoiceDecisions(_PaymentDecisions):
         self._free_cast_failed[seat] = (turn, failed)
         if _EXILED_PLAY_PROMPT.fullmatch(prompt) and values[raw_id] and play_key is not None:
             self._exiled_play_attempt[seat] = play_key
+        if trigger_key is not None and values[raw_id]:
+            trigger_yes[trigger_key] += 1
+            self._may_trigger_yes[seat] = (turn, trigger_yes)
         if retarget and values[raw_id]:
             self._retarget_yes[seat] = (turn, retargeted + 1)
         if _LIFE_DIG_PROMPT.match(prompt) and values[raw_id]:

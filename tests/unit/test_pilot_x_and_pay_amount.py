@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from tests.unit.test_full_game_pilot_mana_and_may import (
     _PASS,
     _option,
@@ -99,6 +101,65 @@ def test_other_amount_prompts_keep_the_engine_ceiling() -> None:
     # Control: the bound belongs to the one engine prompt that asks for mana.
     response = _policy().decide(_announce("Choose a number", _lands(5), "Some Spell"))
     assert response["numeric_choice"] == INT_MAX
+
+
+# --- X paid in life ---------------------------------------------------------------------
+
+
+def _life(life: int, *toughness: int) -> dict[str, Any]:
+    state = _lands(3)
+    state["players"][0]["life"] = life
+    state["players"][1]["battlefield"] = [
+        {"object_id": f"brute-{index}", "name": "Fixture Brute", "power": 1, "toughness": size}
+        for index, size in enumerate(toughness)
+    ]
+    return state
+
+
+@pytest.mark.parametrize(
+    ("spell", "life", "toughness", "paid"),
+    [
+        ("Fire Covenant", 40, (3, 4), 7),  # damage divided among them: no more than all of them
+        ("Fire Covenant", 14, (3, 4), 4),  # the life reserve stays
+        ("Toxic Deluge", 40, (3, 4), 4),  # -X/-X on each: the toughest one decides
+        ("Hatred", 40, (3, 4), 30),
+        ("Toxic Deluge", 8, (3, 4), 0),
+    ],
+)
+def test_a_spell_paid_with_life_never_kills_its_caster(
+    spell: str, life: int, toughness: tuple[int, ...], paid: int
+) -> None:
+    request = _announce("Announce the value for {X} (life to pay)", _life(life, *toughness), spell)
+    request["context"]["numeric_max"] = life
+    assert _policy().decide(request)["numeric_choice"] == paid
+
+
+def test_a_spell_paid_with_life_is_withheld_when_no_life_is_to_spare() -> None:
+    option = _spell_option("Toxic Deluge", black=1, generic=2)
+    assert _policy()._x_spell_without_x(option, _life(10, 3)) is True
+    assert _policy()._x_spell_without_x(option, _life(20, 3)) is False
+
+
+def test_an_ability_that_asks_for_x_life_does_not_hold_back_its_card() -> None:
+    low = _life(9, 3)
+    tymna = _spell_option("Tymna the Weaver", white=1, black=1, generic=1)
+    assert _policy()._x_spell_without_x(tymna, low) is False
+    # Killing Wave asks the others for life; its own X is mana.
+    wave = _spell_option("Killing Wave", black=1)
+    assert _policy()._x_spell_without_x(wave, low) is False
+    assert _policy()._x_spell_without_x(wave, {**_lands(1)}) is True
+
+
+def test_an_x_paid_in_mana_and_life_respects_both() -> None:
+    bond = _spell_option("Bond of Agony", black=1)
+    rich = _lands(14)
+    rich["players"][0]["life"] = 12
+    request = _announce("Announce the value for {X}", rich, "Bond of Agony")
+    assert _policy().decide(request)["numeric_choice"] == 2
+    rich["players"][0]["life"] = 40
+    assert _policy()._x_spell_without_x(bond, _lands(1)) is True
+    assert _policy()._x_spell_without_x(bond, rich) is False
+    assert _policy().decide(request)["numeric_choice"] == 14  # life to spare: mana decides
 
 
 # --- X spells with nothing left for X ---------------------------------------------------
