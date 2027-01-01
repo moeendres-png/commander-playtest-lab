@@ -379,13 +379,15 @@ def aktualisiere_repo(u: Umgebung, bericht: Bericht, *, nur_pruefen: bool) -> bo
             "Auf main wechseln, wenn du den neuesten Stand willst.",
         )
         return False
-    status = g("status", "--porcelain")
+    # Files that are not part of the program (notes, tool leftovers) do not stop an update: git
+    # itself refuses a pull that would overwrite one of them.
+    status = g("status", "--porcelain", "--untracked-files=no")
     if status.returncode != 0 or status.stdout.strip():
         u.sagen("  Im Ordner gibt es geänderte Dateien; ich aktualisiere nicht und ändere nichts.")
         bericht.add(
             "Aktualisieren",
             GELB,
-            "Nicht aktualisiert: im Programmordner gibt es geänderte oder neue Dateien.",
+            "Nicht aktualisiert: im Programmordner gibt es geänderte Programmdateien.",
             "Die Dateien prüfen (git status); der Starter fasst sie nicht an.",
         )
         return False
@@ -419,7 +421,8 @@ def aktualisiere_repo(u: Umgebung, bericht: Bericht, *, nur_pruefen: bool) -> bo
         bericht.add(
             "Aktualisieren",
             GELB,
-            "Das Aktualisieren hat nicht geklappt (kein Netz oder abweichender Stand).",
+            "Das Aktualisieren hat nicht geklappt (kein Netz, abweichender Stand oder eine eigene "
+            "Datei im Weg; git nennt sie oben).",
             "Später noch einmal starten; der bisherige Stand bleibt.",
         )
         return False

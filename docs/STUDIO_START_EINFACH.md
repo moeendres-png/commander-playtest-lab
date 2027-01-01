@@ -1,8 +1,8 @@
 # Commander Studio einfach starten
 
 Stand: 2026-11-22, Refs #1519, #1167. Für den Owner-PC (Windows); unter Linux/WSL gilt dasselbe
-mit `scripts/studio_oneclick.sh`. **Auf Windows ist der Starter noch nie gelaufen: der Owner-PC
-ist der erste echte Lauf** (zu prüfen am PC, `docs/STUDIO_ABNAHME_PROTOKOLL.md`).
+mit `scripts/studio_oneclick.sh`. Auf dem Owner-PC lief er am
+2027-01-01 aus einem frischen Klon bis „Alles bereit.“; ein Gast trat über die WLAN-Adresse bei (#2643).
 
 ## So startest du
 
@@ -39,14 +39,14 @@ Programm-Installationen fragt er trotzdem). Der alte Weg über `scripts/studio_s
 ## Mit Freunden im selben WLAN spielen
 
 1. Studio starten, unter „Spielen“ auf „Mit Freunden im WLAN spielen“ gehen und den Tisch öffnen.
-2. Fragt Windows nach der Firewall, für **private Netzwerke** erlauben. Dein WLAN muss dafür in Windows als
-   „Privat“ eingestellt sein.
+2. Fragt Windows nach der Firewall, für die Art erlauben, auf die dein WLAN in Windows eingestellt ist
+   („Privat“ oder „Öffentlich“). Eine Freigabe nur für die andere Art lässt deine Freunde nicht herein.
 3. Deine Freunde scannen den QR-Code oder tippen den Link ein, geben einen Namen ein und wählen ein Deck. Ein
    eigenes Deck fügen sie als Text ein; vorher wird jede Karte geprüft.
 4. Freie Plätze bekommt die KI. Sind alle bereit, startest du die Partie.
 
 Geht die Seite bei den anderen nicht auf: Alle müssen im selben WLAN sein, nicht im Gast-WLAN, und dein PC darf
-nicht einschlafen.
+nicht einschlafen. Ein VPN auf deinem PC oder auf den Handys zum Spielen ausschalten.
 
 ## Was jedes Rot oder Gelb bedeutet
 
@@ -54,7 +54,7 @@ nicht einschlafen.
 |---|---|---|
 | Python zu alt oder fehlt | Ohne Python 3.12 läuft nichts. | `winget install --id Python.Python.3.12 -e`, Fenster schließen, neu starten. |
 | Java fehlt oder ist zu alt | Das Studio startet, aber ohne Partien und Serien. | „J“ beim Angebot oder `winget install --id EclipseAdoptium.Temurin.17.JDK -e`, dann neu starten. |
-| Nicht aktualisiert (gelb) | Anderer Zweig als `main`, geänderte Dateien, eine andere Gegenstelle als `main` von `moeendres-png/commander-playtest-lab` oder kein Netz. Der Starter fasst deine Dateien nie an. | Nichts nötig; für den neuesten Stand auf `main` wechseln. |
+| Nicht aktualisiert (gelb) | Anderer Zweig als `main`, geänderte Programmdateien (eigene Dateien daneben stören nicht), eine andere Gegenstelle als `main` von `moeendres-png/commander-playtest-lab` oder kein Netz. Der Starter fasst deine Dateien nie an. | Nichts nötig; für den neuesten Stand auf `main` wechseln. |
 | „N neue Änderungen geholt“ | Er hat den neuen Programmstand geholt, zeigt bis zu zehn Betreffzeilen und startet sich neu. | Nichts nötig. Ohne Aktualisieren: `--ohne-update`. |
 | Python-Pakete ohne feste Prüfsummen (gelb) | Die Lock-Datei klappte nicht; nach deinem „J“ lief der Rückfall `pip install -e ".[api]"`. | Nichts nötig zum Starten; er versucht die Lock-Datei bei jedem Start erneut. |
 | Python-Pakete | Die Installation ist gescheitert. | Die Meldungen von pip lesen, Netz prüfen, neu starten. Bei kaputter `.venv`: den Ordner umbenennen (z. B. `.venv-alt`). |
