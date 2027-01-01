@@ -43,6 +43,8 @@ def test_the_table_alone_has_no_decks_of_the_studio_and_no_simulation(tmp_path: 
 def test_the_studio_itself_is_unchanged(tmp_path: Path) -> None:
     with TestClient(create_app(tmp_path), base_url="http://127.0.0.1") as studio:
         assert studio.get("/", follow_redirects=False).headers["location"] == "spielen.html"
+        for old in ("/index.html", "/tisch.html"):  # bookmarks from before #2674
+            assert studio.get(old, follow_redirects=False).headers["location"] == "spielen.html"
         assert "data-play-only" not in studio.get("/freunde.html").text
         # what the table on its own refuses exists here, so the 404 there is the refusal
         for path in ("/vergleich.html", "/api/decks", "/api/table"):

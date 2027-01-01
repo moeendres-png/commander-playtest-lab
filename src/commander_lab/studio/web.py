@@ -1567,6 +1567,8 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
     app.include_router(play_deck_router(open_store, games_home, may_delete=True))
 
     @app.get("/", include_in_schema=False)
+    @app.get("/index.html", include_in_schema=False)  # bookmarks from before #2674
+    @app.get("/tisch.html", include_in_schema=False)
     def start_page(request: Request) -> Response:
         """The Studio opens on the table; the address keeps its parameters."""
         query = request.url.query

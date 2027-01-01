@@ -521,6 +521,8 @@ const StudioUI = (() => {
     exactly("SIMULATED_RESULT: Tischgröße außerhalb der qualifizierten 4-Sitz-Spanne (nicht durch versiegelte Epoche gedeckt)", "SIMULATED_RESULT: table size outside the qualified 4-seat range (not covered by the sealed epoch)"),
     exactly("Engine ist nicht bereitgestellt", "The engine is not set up"),
     exactly("Java ist nicht installiert (Java 17 oder neuer).", "Java is not installed (Java 17 or newer)."),
+    template("Die Deckliste {} ist mit den Kartendaten nicht vollständig lesbar.", "The card data cannot read the deck list {} in full."),
+    exactly("Dieser Deck-Stand enthält keine Karten.", "This deck revision holds no cards."),
     template("Die Engine-Datei fehlt: {}", "The engine file is missing: {}"),
     template("Java ist zu alt: gefunden wurde Version {}, nötig ist Java {} oder neuer.", "Java is too old: found version {}, Java {} or newer is needed."),
     template("Keine freie Serien-Kennung für {} nach {} Versuchen; keine Serie gestartet und nichts überschrieben", "No free series ID for {} after {} attempts; no series started and nothing overwritten"),

@@ -164,7 +164,10 @@ def deleted_play_deck(data_folder: str | Path, deck_id: str) -> bool:
 def resolve_repo_baseline_cards(
     store: StudioStore, baseline_id: str, *, decks_dir: Path | None = None
 ) -> list[RevisionCard]:
-    """The cards of a checked-in deck list (``repo:<stem>``, a file of ``data/decks``)."""
+    """The cards of a checked-in deck list (``repo:<stem>``, a file of ``data/decks``).
+
+    A list the card data cannot read in full is a ``ValueError``, never a shorter deck.
+    """
     if not baseline_id.startswith("repo:"):
         raise KeyError(baseline_id)
     stem = baseline_id[len("repo:") :].strip()
@@ -178,5 +181,10 @@ def resolve_repo_baseline_cards(
     except OSError as error:  # e.g. over-long names: refuse like any other unknown id
         raise KeyError(baseline_id) from error
     text = candidate.read_text(encoding="utf-8")
-    _check, deck = play_decks._check(play_decks.card_index(store), text, None)
-    return _revision_cards(store, deck)
+    index = play_decks.card_index(store)
+    found = play_decks.read_list(index, text)
+    if not index.available or found.unread:
+        raise ValueError(
+            f"Die Deckliste {baseline_id} ist mit den Kartendaten nicht vollständig lesbar."
+        )
+    return _revision_cards(store, play_decks._read_commanders(found))

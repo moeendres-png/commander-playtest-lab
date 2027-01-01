@@ -108,11 +108,6 @@ while IFS= read -r test_path; do
 done < <(resolve_changed_tests | LC_ALL=C sort -u)
 
 if ((${#changed_tests[@]} > 0)); then
-  for test_path in "${changed_tests[@]}"; do
-    if [[ "$test_path" == tests/unit/test_studio_english_build_2124.py ]]; then
-      run_step 'Node required for BUILD harness' node --version
-    fi
-  done
   run_step "pytest (${#changed_tests[@]} changed test file(s))" "$PYTHON_CMD" -m pytest -q "${changed_tests[@]}"
 else
   printf '[NOT_RUN] pytest (no matching changed test files)\n'

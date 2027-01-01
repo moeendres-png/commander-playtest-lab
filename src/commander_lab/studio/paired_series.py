@@ -22,6 +22,7 @@ import math
 import os
 import re
 import shutil
+import sqlite3
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -3653,11 +3654,15 @@ def simulator_readiness_audit(
     get_status = status_lookup or deck_book.sim_readiness_status
     has_pilot = pilot_known or (lambda n: card_facts(n) is not None)
 
-    deck_rows = (
-        decks.list_rows(store, resolve_repo_baseline_cards(store, revision_id))
-        if revision_id.startswith("repo:")
-        else decks.revision_rows(store, revision_id)
-    )
+    unread = ""
+    deck_rows: Sequence[Mapping[str, object] | sqlite3.Row]
+    if revision_id.startswith("repo:"):
+        try:
+            deck_rows = decks.list_rows(store, resolve_repo_baseline_cards(store, revision_id))
+        except ValueError as error:
+            deck_rows, unread = [], str(error)
+    else:
+        deck_rows = decks.revision_rows(store, revision_id)
     commander_names = [str(row["oracle_name"]) for row in deck_rows if row["zone"] == "commander"]
 
     def _unknown_result(reason: str) -> dict[str, object]:
@@ -3669,6 +3674,9 @@ def simulator_readiness_audit(
             "reason": reason,
             "deck": {"total": 0, "ready": None, "issues": []},
         }
+
+    if unread or not deck_rows:
+        return _unknown_result(unread or "Dieser Deck-Stand enthält keine Karten.")
 
     if not check_avail():
         return _unknown_result("XMage-/Piloten-Kartendaten sind nicht lesbar.")

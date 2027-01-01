@@ -20,7 +20,8 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
 
 ## Repin
 
-- Bei neuen Karten `data/cards/xmage_card_facts.json` neu exportieren und den Hash in
+- Bei neuen Karten `data/cards/xmage_card_facts.json` neu exportieren und nach
+  `owner-build-studio` übernehmen; dort den Hash in
   `data/research/chulane_rubric_v3_20261123/facts_v2_manifest.json` nachziehen. (2026-12-22, #2479)
 - Nach jedem Pin-Wechsel alle spielbaren Karten einmal durch den echten Deck-Import schicken und danach
   `IMPORT_CHECKED_AT` in `src/commander_lab/studio/play_decks.py` setzen (rund 13 Minuten, je 98 Karten

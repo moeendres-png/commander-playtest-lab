@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, deck_book, deck_entry, play_decks
+from commander_lab.studio import StudioStore, deck_book, deck_entry, paired_series, play_decks
 from commander_lab.studio.decks import revision_rows
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_play_decks import CHULANE, GOOD, MARK, card_store
@@ -128,5 +128,19 @@ def test_a_checked_in_list_is_only_found_inside_its_folder(folder: Path, tmp_pat
         for wrong in ("mine", "repo:", "repo:../mine", "repo:other", "repo:a/b"):
             with pytest.raises(KeyError):
                 deck_entry.resolve_repo_baseline_cards(store, wrong, decks_dir=lists)
+        # one unknown line: refused, never a deck of the other cards
+        (lists / "typo.txt").write_text(GOOD + "\n1 No Such Card Anywhere\n", encoding="utf-8")
+        with pytest.raises(ValueError, match="nicht vollständig lesbar"):
+            deck_entry.resolve_repo_baseline_cards(store, "repo:typo", decks_dir=lists)
     finally:
         store.close()
+
+
+def test_the_readiness_audit_never_calls_an_unreadable_list_ready(tmp_path: Path) -> None:
+    store = StudioStore.open(tmp_path)  # no card data at all
+    try:
+        audit = paired_series.simulator_readiness_audit(store, "repo:chulane_current")
+    finally:
+        store.close()
+    assert audit["status"] == "UNKNOWN" and audit["available"] is False
+    assert audit["deck"] == {"total": 0, "ready": None, "issues": []}
