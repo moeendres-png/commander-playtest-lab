@@ -66,9 +66,6 @@ class CardCatalog:
             raise UnknownCardError(name, suggestions)
         return self._cards_by_name[canonical_key]
 
-    def normalize_name(self, name: str) -> str:
-        return self.resolve(name).oracle_name
-
     def __contains__(self, name: str) -> bool:
         try:
             self.resolve(name)

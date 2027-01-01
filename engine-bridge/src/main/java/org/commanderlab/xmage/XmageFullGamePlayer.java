@@ -941,7 +941,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
                         || leftMidAction()
                         || reversedRequiredXTarget(game)
                         || reversedUnpayableDiscardCost(ability, game)
-                        || reversedUnpayableLifeCost(ability, game)
+                        || reversedUnpayableLifeCost(ability, game, castOrigin)
                         || reversedBeforeAnyChoice(ability, game, castOrigin, stackBefore, decisionsBefore)
                         || reversedUnsatisfiableModeCount(ability, game, castOrigin, stackBefore)
                         || reversedDependentRequiredTarget(ability, game)
@@ -991,8 +991,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
                     // and reverses the cast under CR 601.2c / 601.2e.
                     //
                     // #747 adds two more engine-held reversals:
-                    // reversedUnpayableLifeCost (X life announced, then a
-                    // painland in the mana step left less life than X, CR 119.4)
+                    // reversedUnpayableLifeCost (life promised by an announced
+                    // X or a Phyrexian symbol, then a painland in the mana step
+                    // left less, CR 119.4)
                     // and reversedBeforeAnyChoice (the engine refused the spell
                     // before asking anything, e.g. no legal target for the spell
                     // on the stack, CR 601.2c).
@@ -1690,6 +1691,10 @@ final class XmageFullGamePlayer extends PlayerImpl {
      * costs") and {@code PlayerImpl.cast} restores its bookmark: the CR 601.2e
      * rewind.
      *
+     * <p>#2679: a Phyrexian mana symbol answered with "pay 2 life" (CR 107.4f)
+     * promises life the same way. Nissa, Ascended Animist with 2 life, Yes to
+     * one symbol, then a Talisman's 1 damage in the mana step.
+     *
      * <p>Engine-held facts, read after the attempt, as in
      * {@link #reversedUnpayableDiscardCost}:
      * <ol>
@@ -1698,15 +1703,18 @@ final class XmageFullGamePlayer extends PlayerImpl {
      *       fully paid, so the non-mana step was reached;</li>
      *   <li>the FIRST unpaid cost of that instance is a {@code PayLifeCost}
      *       ({@code CostsImpl.pay} stops at the first cost whose pay fails);</li>
-     *   <li>the announced X of the paid {@code PayVariableLifeCost} it was
-     *       fixed from exceeds the caster's life recorded once the spell's
-     *       mana was paid ({@link #lifeAfterSpellManaPayment}); the restore has
-     *       already given that life back, so it is recorded at payment time;
-     *       and</li>
-     *   <li>the card is back in the caster's hand, i.e. the rewind happened.</li>
+     *   <li>the life those costs promise exceeds the caster's life recorded
+     *       once the spell's mana was paid ({@link #lifeAfterSpellManaPayment});
+     *       the restore has already given that life back, so it is recorded at
+     *       payment time. The promise is every {@code PayLifeCost} already paid
+     *       plus the unpaid one: the announced X of the paid
+     *       {@code PayVariableLifeCost} it was fixed from, else the number in
+     *       its text. A dynamic amount keeps failing closed; and</li>
+     *   <li>the card is back in the zone it was cast from, i.e. the rewind
+     *       happened.</li>
      * </ol>
      */
-    boolean reversedUnpayableLifeCost(Ability casting, Game game) {
+    boolean reversedUnpayableLifeCost(Ability casting, Game game, Zone castOrigin) {
         Ability paid = paidSpellAbility;
         if (paid == null || casting == null || game == null) {
             return false;
@@ -1722,11 +1730,15 @@ final class XmageFullGamePlayer extends PlayerImpl {
         if (costs == null || costs.isEmpty()) {
             return false;
         }
+        int paidLife = 0;
         Cost unpaid = null;
         for (Cost cost : costs) {
             if (!cost.isPaid()) {
                 unpaid = cost;
                 break;
+            }
+            if (cost instanceof PayLifeCost life) {
+                paidLife += life.getLifePaid();
             }
         }
         if (!(unpaid instanceof PayLifeCost lifeCost) || lifeAfterSpellManaPayment == null) {
@@ -1735,21 +1747,27 @@ final class XmageFullGamePlayer extends PlayerImpl {
         // CR 119.4: more life than the caster had once the mana was paid. The
         // engine's own canPay cannot be asked here: the restore already gave the
         // life back.
-        // The announced X of the paid PayVariableLifeCost is the amount of the
-        // PayLifeCost handleOtherXCosts fixed from it, placed just before it.
+        // handleOtherXCosts places the PayLifeCost it fixed from an announced X
+        // just before the paid PayVariableLifeCost, which holds the amount.
         Integer announced = null;
-        for (Cost cost : costs) {
-            if (cost instanceof PayVariableLifeCost variable && cost.isPaid()) {
-                announced = variable.getAmount();
-                break;
-            }
+        int next = costs.indexOf(unpaid) + 1;
+        if (next < costs.size() && costs.get(next) instanceof PayVariableLifeCost variable
+                && variable.isPaid()) {
+            announced = variable.getAmount();
         }
-        if (announced == null || announced <= lifeAfterSpellManaPayment) {
+        if (announced == null) {
+            java.util.regex.Matcher amount = STATIC_LIFE_COST.matcher(lifeCost.getText());
+            if (!amount.matches()) {
+                return false;
+            }
+            announced = Integer.parseInt(amount.group(1));
+        }
+        if (paidLife + announced <= lifeAfterSpellManaPayment) {
             return false;
         }
         Card spellCard = game.getCard(paid.getSourceId());
-        return spellCard != null
-                && Zone.HAND.match(game.getState().getZone(spellCard.getMainCard().getId()));
+        return spellCard != null && castOrigin != null
+                && castOrigin == game.getState().getZone(spellCard.getMainCard().getId());
     }
 
     /**

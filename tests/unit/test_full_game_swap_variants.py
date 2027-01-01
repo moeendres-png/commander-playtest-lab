@@ -7,6 +7,7 @@ paired with the baseline game for game until the swapped card matters.
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 from types import ModuleType
 
@@ -148,6 +149,20 @@ def test_a_multi_swap_variant_keeps_a_valid_hash_once_it_is_seated_for_play() ->
     # Incoming cards against name order: seating them reorders the list that is played.
     (variant,) = cli.swap_variants(baseline, ["A=>Z;B=>Y"])
     played, _ = align_to_baseline_slots(baseline, variant)
+    assert played.deck_hash in XmageFullGameRunner._valid_deck_hashes(played)
+
+
+def test_a_variant_file_without_a_hash_keeps_a_valid_hash_once_it_is_seated(
+    tmp_path: Path,
+) -> None:
+    cli = _cli()
+    baseline = _deck("A", "B", "C")
+    path = tmp_path / "variant.json"
+    cards = [{"oracle_name": name, "zone": "main"} for name in ("Z", "C", "Y")]
+    cards.append({"oracle_name": "Forest", "zone": "main", "quantity": 96})
+    raw = {"deck_id": "v", "name": "v", "commander": baseline.commander_names[0], "cards": cards}
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    played, _ = align_to_baseline_slots(baseline, cli.load_variant(baseline, path))
     assert played.deck_hash in XmageFullGameRunner._valid_deck_hashes(played)
 
 

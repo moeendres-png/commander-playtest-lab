@@ -44,11 +44,6 @@ class DeckDecisionPolicy:
     feature_projection_manifest: str | None = None
     package_prefixes: tuple[str, ...] = ()
 
-    def package_id_allowed(self, package_id: str) -> bool:
-        return bool(self.package_prefixes) and any(
-            package_id.startswith(prefix) for prefix in self.package_prefixes
-        )
-
 
 class DeckPolicyRegistry:
     """Read-only routing registry for active own-deck decision inputs.
@@ -173,11 +168,6 @@ class DeckPolicyRegistry:
             )
         return resolved
 
-    def source_relative_path(self, source_name: str) -> str:
-        value = self._source_specs.get(source_name)
-        relative, _resolved = _safe_relative_path(self.root, value, field=f"sources.{source_name}")
-        return relative
-
     def source_hash(self, source_name: str, *, required: bool = True) -> str | None:
         path = self.source_path(source_name, required=required)
         if not path.is_file():
@@ -194,19 +184,6 @@ class DeckPolicyRegistry:
 
     def commander_identity(self, deck_id: str) -> frozenset[Color]:
         return self.policy(deck_id).commander_identity
-
-    def feature_manifest_path(self, deck_id: str) -> Path | None:
-        policy = self.policy(deck_id)
-        if policy.feature_projection_manifest is None:
-            return None
-        _relative, path = _safe_relative_path(
-            self.root,
-            policy.feature_projection_manifest,
-            field=f"deck_policies.{deck_id}.feature_projection_manifest",
-        )
-        if not path.is_file():
-            raise DeckRegistryError(f"feature projection is missing for {deck_id}: {path}")
-        return path
 
     def as_dict(self) -> dict[str, object]:
         return {
