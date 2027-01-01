@@ -290,9 +290,14 @@ def fast_bridge_command(base: Sequence[str]) -> tuple[str, ...] | None:
     change how the JVM runs and how often Python is asked, not the game. An option the command
     already carries is kept as it is, so the environment command can switch the pass skipping
     off with ``-Dcommanderlab.fullGame.skipForcedDecisions=false``.
+
+    The pilots also try their combats on copies of the game (#2680, Owner decision E35). That does
+    change how they play: such games carry their own policy version. A command that already sets
+    ``-Dcommanderlab.fullGame.tacticalProbe=`` is kept, so ``=false`` brings the plain pilots back.
     ``None``: not a java launcher with ``-jar <file>`` (a wrapper is used as it is).
     """
     from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options
+    from commander_lab.engine.rules.full_game import TACTICAL_PROBE_FLAG, tactical_probe_setting
 
     command = tuple(base)
     if (
@@ -312,6 +317,8 @@ def fast_bridge_command(base: Sequence[str]) -> tuple[str, ...] | None:
         options = [option for option in options if option != "-XX:+UseSerialGC"]
     if not any(part.startswith(f"-D{SKIP_FORCED_DECISIONS_PROPERTY}=") for part in command):
         options.append(f"-D{SKIP_FORCED_DECISIONS_PROPERTY}=true")
+    if tactical_probe_setting(command) is None:
+        options.append(TACTICAL_PROBE_FLAG)
     return (command[0], *options, *command[1:])
 
 

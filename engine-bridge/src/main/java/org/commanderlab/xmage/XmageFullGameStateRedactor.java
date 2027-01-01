@@ -43,6 +43,15 @@ final class XmageFullGameStateRedactor {
     private XmageFullGameStateRedactor() {
     }
 
+    /** Marks a tactical probe's copy: XMage gives a copy the live game's id, its records are its own. */
+    record ProbeScope(String key) {
+    }
+
+    /** The key of every per-game record below. */
+    static String gameKey(Game game) {
+        return game.getCustomData() instanceof ProbeScope scope ? scope.key() : game.getId().toString();
+    }
+
     /**
      * WS92-D2 Rules-entitled full-look grants (systemic reacquisition).
      * Paper search/scry/surveil is a look at the library: while a viewer
@@ -156,7 +165,7 @@ final class XmageFullGameStateRedactor {
             }
         }
         Map<UUID, Integer> placements = LOSS_PLACEMENTS.computeIfAbsent(
-                game.getId().toString(), key -> new ConcurrentHashMap<>());
+                gameKey(game), key -> new ConcurrentHashMap<>());
         for (Player player : game.getPlayers().values()) {
             if (player != null && player.hasLost()) {
                 placements.putIfAbsent(player.getId(), alive + 1);
@@ -179,7 +188,7 @@ final class XmageFullGameStateRedactor {
             return;
         }
         LIBRARY_SHUFFLE_EPOCHS
-                .computeIfAbsent(game.getId().toString(), ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(gameKey(game), ignored -> new ConcurrentHashMap<>())
                 .merge(libraryOwnerId, 1L, Long::sum);
     }
 
@@ -187,7 +196,7 @@ final class XmageFullGameStateRedactor {
         if (game == null || ownerId == null) {
             return 0L;
         }
-        Map<UUID, Long> byOwner = LIBRARY_SHUFFLE_EPOCHS.get(game.getId().toString());
+        Map<UUID, Long> byOwner = LIBRARY_SHUFFLE_EPOCHS.get(gameKey(game));
         return byOwner == null ? 0L : byOwner.getOrDefault(ownerId, 0L);
     }
 
@@ -219,7 +228,7 @@ final class XmageFullGameStateRedactor {
             owners.add(card.getOwnerId());
         }
         List<ObservedCards> log = OBSERVED_CARDS
-                .computeIfAbsent(game.getId().toString(), ignored -> new CopyOnWriteArrayList<>());
+                .computeIfAbsent(gameKey(game), ignored -> new CopyOnWriteArrayList<>());
         Map<UUID, Long> shuffleEpochs = new HashMap<>();
         for (UUID ownerId : owners) {
             if (ownerId != null) {
@@ -287,7 +296,7 @@ final class XmageFullGameStateRedactor {
 
     private static JsonArray observedView(Game game, Player viewer, boolean revealed) {
         JsonArray result = new JsonArray();
-        List<ObservedCards> log = OBSERVED_CARDS.get(game.getId().toString());
+        List<ObservedCards> log = OBSERVED_CARDS.get(gameKey(game));
         if (log == null) {
             return result;
         }
@@ -346,26 +355,26 @@ final class XmageFullGameStateRedactor {
             return;
         }
         ZONE_LOOK_CARDS
-                .computeIfAbsent(game.getId().toString(), ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(gameKey(game), ignored -> new ConcurrentHashMap<>())
                 .put(owner.getId().toString(), Set.copyOf(cardIds));
         ZONE_FULL_LOOK
-                .computeIfAbsent(game.getId().toString(), ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(gameKey(game), ignored -> new ConcurrentHashMap<>())
                 .computeIfAbsent(viewer.getId().toString(), ignored -> ConcurrentHashMap.newKeySet())
                 .add(owner.getId().toString());
     }
 
-    static void endZoneFullLook(Player viewer, Player owner) {
-        if (viewer == null || owner == null) {
+    static void endZoneFullLook(Player viewer, Player owner, Game game) {
+        if (viewer == null || owner == null || game == null) {
             return;
         }
-        for (Map<String, Set<UUID>> byOwner : ZONE_LOOK_CARDS.values()) {
+        Map<String, Set<UUID>> byOwner = ZONE_LOOK_CARDS.get(gameKey(game));
+        if (byOwner != null) {
             byOwner.remove(owner.getId().toString());
         }
-        for (Map<String, Set<String>> byViewer : ZONE_FULL_LOOK.values()) {
-            Set<String> owners = byViewer.get(viewer.getId().toString());
-            if (owners != null) {
-                owners.remove(owner.getId().toString());
-            }
+        Map<String, Set<String>> byViewer = ZONE_FULL_LOOK.get(gameKey(game));
+        Set<String> owners = byViewer == null ? null : byViewer.get(viewer.getId().toString());
+        if (owners != null) {
+            owners.remove(owner.getId().toString());
         }
     }
 
@@ -374,25 +383,31 @@ final class XmageFullGameStateRedactor {
             throw new IllegalArgumentException("face-down identity registration requires game/id/name");
         }
         RESTORED_FACE_DOWN_IDENTITIES
-                .computeIfAbsent(game.getId().toString(), ignored -> new ConcurrentHashMap<>())
+                .computeIfAbsent(gameKey(game), ignored -> new ConcurrentHashMap<>())
                 .put(permanentId, cardIdentity);
+    }
+
+    /**
+     * F-33: the controller may look at its face-down permanent (CR 708.5), as may its turn
+     * controller (CR 723.4) and anyone the engine grants LOOK_AT_FACE_DOWN. A face-down token has
+     * no hidden card.
+     */
+    static boolean canViewFaceDownPermanent(Game game, Permanent permanent, Player viewer) {
+        Card card = game.getCard(permanent.getId());
+        return canViewPrivateStateFor(game, viewer, permanent.getControllerId())
+                || (card != null && mayLookAtFaceDown(game, viewer, card));
     }
 
     private static String restoredFaceDownIdentity(Game game, Permanent permanent, Player viewer) {
         if (game == null || permanent == null || viewer == null || !permanent.isFaceDown(game)) {
             return null;
         }
-        // F-33: the controller may look at its face-down permanent (CR 708.5),
-        // as may its turn controller (CR 723.4) and anyone the engine grants
-        // LOOK_AT_FACE_DOWN. A face-down token has no hidden card.
-        Card card = game.getCard(permanent.getId());
-        boolean entitled = canViewPrivateStateFor(game, viewer, permanent.getControllerId())
-                || (card != null && mayLookAtFaceDown(game, viewer, card));
-        if (!entitled) {
+        if (!canViewFaceDownPermanent(game, permanent, viewer)) {
             return null;
         }
+        Card card = game.getCard(permanent.getId());
         Map<UUID, String> byPermanent =
-                RESTORED_FACE_DOWN_IDENTITIES.get(game.getId().toString());
+                RESTORED_FACE_DOWN_IDENTITIES.get(gameKey(game));
         String restored = byPermanent == null ? null : byPermanent.get(permanent.getId());
         if (restored != null) {
             return restored;
@@ -404,7 +419,7 @@ final class XmageFullGameStateRedactor {
         if (game == null || viewer == null || owner == null) {
             return false;
         }
-        Map<String, Set<String>> byViewer = ZONE_FULL_LOOK.get(game.getId().toString());
+        Map<String, Set<String>> byViewer = ZONE_FULL_LOOK.get(gameKey(game));
         if (byViewer == null) {
             return false;
         }
@@ -626,7 +641,7 @@ final class XmageFullGameStateRedactor {
     }
 
     private static Integer recordedPlacement(Game game, Player player) {
-        Map<UUID, Integer> placements = LOSS_PLACEMENTS.get(game.getId().toString());
+        Map<UUID, Integer> placements = LOSS_PLACEMENTS.get(gameKey(game));
         return placements == null ? null : placements.get(player.getId());
     }
 
@@ -970,7 +985,7 @@ final class XmageFullGameStateRedactor {
         if (!hasZoneFullLook(game, viewer, owner)) {
             return result;
         }
-        Map<String, Set<UUID>> byOwner = ZONE_LOOK_CARDS.get(game.getId().toString());
+        Map<String, Set<UUID>> byOwner = ZONE_LOOK_CARDS.get(gameKey(game));
         Set<UUID> shown = byOwner == null ? null : byOwner.get(owner.getId().toString());
         if (shown == null) {
             return result;

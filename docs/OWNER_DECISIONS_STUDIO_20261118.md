@@ -438,7 +438,7 @@ Owner-Entscheid; Owner-Vorbehalte (Abschnitt 5 dieser Datei, `AGENTS.md` §8) bl
   sendet nur eine `option_id` aus `legal_options`, vom Piloten vorgeschlagene Zahlungen werden
   markiert und in der Mensch-Kohorte nicht als menschliche Entscheidung gezählt); Speichern/Fortsetzen zurückgestellt; der Owner spielt vor
   dem Bedienungs-Paket eine ganze Partie.
-- **Q8 Piloten:** Vorausschau (S5) nicht als Serien-Pilot; Pilot-Änderungen nur mit gepaartem
+- **Q8 Piloten:** Vorausschau (S5) nicht als Serien-Pilot **[überholt durch E35: Kampf-Vorausschau ist Standard, auch in Serien]**; Pilot-Änderungen nur mit gepaartem
   Nachweis; Pilot-Audit nach der ersten Nachtserie.
 - **Q9 Daten:** Schema 22 als Dateischnitt (drei Dateien: `reference`, `studio`, `simulate`) mit
   Migration über die Export-Datei des Nutzerzustands (Sicherung, am echten Zustand vorab bewiesen,
@@ -1382,6 +1382,18 @@ Einordnung der Sitzung, nicht Wortlaut:
 - **Bestehende Datenbanken** öffnen weiter: Das Schema bleibt bei Version 22, alte BUILD-Tabellen werden
   weder gelesen noch gelöscht.
 
+### E35: Piloten mit Kampf-Vorausschau auch in Serien (2027-01-01)
+
+Auf die vorgelegte Frage „Sollen auch SIMULATE-Serien die vorausschauenden Piloten nutzen?“ hat der Owner
+am 2027-01-01 „Ja, als Standard für Serien“ gewählt. Nach der gemessenen Mehrzeit (dieselben 12 Partien etwa
+doppelt so lang) hat er es bestätigt: „Ne passt Hauptsache die piloten werden besser bzw so gut wie sinnvoll
+möglich“. Das hebt E15 Q8 für die Vorausschau auf; der gepaarte Nachweis für Pilot-Änderungen bleibt Pflicht.
+
+Einordnung der Sitzung, nicht Wortlaut: Gemeint ist die Kampf-Vorausschau aus #2680 (Nachweis und Grenzen:
+`docs/analysis-reports/pilot_combat_look_ahead_2680_20270101.md`). Ihre Partien tragen eine eigene
+Policy-Version und einen eigenen Piloten-Fingerabdruck; Partien mit und ohne Vorausschau werden nie
+zusammengezählt. Abschalten: `-Dcommanderlab.fullGame.tacticalProbe=false` im Engine-Befehl.
+
 ## 3. Was aufgehoben, geändert oder neu ist
 
 | Bisher | Jetzt | Quelle |
@@ -1500,7 +1512,7 @@ an diesem Abschnitt gilt dasselbe wie für die übrigen Owner-Entscheide (SR33).
 | SR8 | Der Serienplan liegt als Datei vor dem ersten Spiel vor. Die Konsistenz-Tafel trennt drei Herkunftsklassen (exakt gerechnet; in der Engine gemessen und pilotunabhängig; in der Engine gemessen und pilotabhängig). Jedes Ergebnis trägt den Gültigkeitsblock (Sitzkurve neben der Playgroup-Referenz, Zählung der Pilot-Auslassungen nach E3, fester Satz zur KI-Gültigkeit). | SC:79 |
 | SR9 | Simulationsergebnisse erscheinen (Wortlaut SC:91-94) „nur im Deckbauer (Vergleich zweier Stände) und im Deck-Verlauf, als eigene Kohorte `SIMULATED_RESULT`, nie in einer Spalte mit EDHREC-, Playgroup- oder TopDeck-Zahlen, nie über Commander oder Deck-Stände summiert. Eine Serie zu einem anderen Deck-Stand wird nie als Ergebnis des aktuellen Standes gezeigt.“ Dazu SC:251: „Ergebnisse nur als `SIMULATED_RESULT` mit Herkunft“. Das Gewicht und der Reifegrad stehen in E15 Q1. | SC:91-94, SC:251, RM:61 |
 | SR10 | SIMULATE entscheidet Pakete und Bauachsen (Landzahl, Ramp-, Schutzpaket), nicht einzelne Kartentausche; die Oberfläche sagt das. | SC:98-99 |
-| SR38 | Später, nur bei Bedarf (A3): rundenbegrenzte Serien mit vollen Piloten, Kontrollgrößen, Zufalls-Pods, Vorausschau-Piloten (S5, #1265; Vorausschau nicht als Serien-Pilot, E15 Q8). Rundenlimit (E15 Q4), neue Abhängigkeiten und 5/6 Sitze brauchen einen Owner-Entscheid. | SC:100-102 |
+| SR38 | Später, nur bei Bedarf (A3): rundenbegrenzte Serien mit vollen Piloten, Kontrollgrößen, Zufalls-Pods, Vorausschau-Piloten (S5, #1265; Vorausschau als Serien-Pilot seit E35). Rundenlimit (E15 Q4), neue Abhängigkeiten und 5/6 Sitze brauchen einen Owner-Entscheid. | SC:100-102 |
 
 ### 6.4 Engine, Bridge und Aufräumen
 
@@ -1508,7 +1520,7 @@ an diesem Abschnitt gilt dasselbe wie für die übrigen Owner-Entscheide (SR33).
 |---|---|---|
 | SR11 | Änderungen unter `engine-bridge/` für das Studio laufen über das Studio-Bridge-Gate (gleichlautend `AGENTS.md` §10). Der feste Referenzsatz, die Befehle und die Pflichtangaben eines Ergebnisses („What a result must always say“) stehen seit dieser Übernahme wörtlich in `docs/STUDIO_BRIDGE_GATE_TOOLING.md`. | SC:108-109, PL:58-92 |
 | SR12 | Eine Bridge-Änderung, die Frame-Inhalt entfernt, ist `BEHAVIOUR`, nicht `NEUTRAL`. | PL:48 |
-| SR13 | Engine-Vorausschau (S5) nur als gemessenes Experiment unter dem Studio-Bridge-Gate, deklariert `BEHAVIOUR`: Die Bridge meldet nur die akteurgebundene Sicht des fragenden Sitzes auf die Kopie; verdeckte Zonen der Kopie werden aus öffentlicher Information und dem Wissen des Sitzes neu bestimmt; die Kopie nutzt ihren eigenen aufgezeichneten Zufall, nie den der echten Partie; jede Wahl in der Kopie trifft ein Pilot oder sie beendet die Vorausschau (fail-closed, keine Engine-KI); ein Test belegt, dass keine verdeckte Kartenidentität zurückkommt. Standard aus; Standard wird sie nur, wenn eine gepaarte Serie einen Nutzen zeigt. Als Serien-Pilot nicht (E15 Q8). | PL:49 |
+| SR13 | Engine-Vorausschau (S5) nur als gemessenes Experiment unter dem Studio-Bridge-Gate, deklariert `BEHAVIOUR`: Die Bridge meldet nur die akteurgebundene Sicht des fragenden Sitzes auf die Kopie; verdeckte Zonen der Kopie werden aus öffentlicher Information und dem Wissen des Sitzes neu bestimmt; die Kopie nutzt ihren eigenen aufgezeichneten Zufall, nie den der echten Partie; jede Wahl in der Kopie trifft ein Pilot oder sie beendet die Vorausschau (fail-closed, keine Engine-KI); ein Test belegt, dass keine verdeckte Kartenidentität zurückkommt. Standard aus; Standard wird sie nur, wenn eine gepaarte Serie einen Nutzen zeigt. Der Nutzen ist für die Kampf-Vorausschau gezeigt (#2680); sie ist Standard, auch in Serien (E35). Zwei feste Annahmen gelten dort statt einer Wahl: In der Kopie geben alle Plätze die Priorität ab, und beim Prüfen eines Blocks blocken andere Verteidiger nicht; jede andere Wahl trifft ein Pilot. | PL:49 |
 | SR14 | Eine schlanke Bridge (S4, #1264 ohne gemessenen Gewinn geparkt) nur als neuer Messversuch unter dem Studio-Bridge-Gate, nicht als Meilenstein. | SC:274 |
 | SR15 | Plan-Entscheid D4, Wortlaut des Plans: „Code that the Studio never reaches and that belongs to removed things is deleted (S3). Git history keeps it. Sealed qualification records are not touched.“ | PL:21 |
 | SR16 | **[Überholt durch E23: `AGENTS.md` §10.]** Plan-Entscheid D5 (auf ihn verweist `AGENTS.md` §8), Wortlaut des Plans: „`pyproject.toml` may change for S3: its two console scripts become unused once the workflows that call them are removed (S3 a and c). The digest in `WS17_SHA256SUMS` is regenerated in the same PR with `scripts/regenerate_hash_manifests.py`; `tests/qualification/test_ws17_qualification.py` verifies it.“ Die Grenzen aus `AGENTS.md` §8 zu `WS17_SHA256SUMS` gelten unverändert. | PL:22 |

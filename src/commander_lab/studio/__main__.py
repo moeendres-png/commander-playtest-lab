@@ -521,10 +521,10 @@ def _compare_decks(args: argparse.Namespace) -> int:
     from .games import games_folder
     from .launch import bridge_jar_sha256
     from .play import (
-        POLICY_VERSION,
         header_pilot_fingerprint,
         snapshot_deck_hash,
         snapshot_revision_id,
+        studio_policy_version,
     )
     from .simulations import BatchIdsExhausted, canonical_xmage_engine_pin
     from .store import studio_data_dir
@@ -655,7 +655,7 @@ def _compare_decks(args: argparse.Namespace) -> int:
             ),
             "expected_bridge_qualification_state": bridge_qualification().get("status"),
             "expected_pilot": f"fp:{header_pilot_fingerprint()}",
-            "expected_decision_policy": POLICY_VERSION,
+            "expected_decision_policy": studio_policy_version(),
         }
         record_audit = bool(getattr(args, "record_pilot_audit", False))
         reuse_base = bool(getattr(args, "reuse_baseline", False))

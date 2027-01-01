@@ -111,7 +111,7 @@ def test_the_free_mulligan_override_of_the_table_counts(
 
 def test_a_created_game_tells_the_wrapped_pilots_its_mulligan_override() -> None:
     policy = _policy(2)
-    runner = SimpleNamespace(_open_game=lambda *_args, **_kwargs: {})
+    runner = SimpleNamespace(_open_game=lambda *_args, **_kwargs: {}, combat_look_ahead=False)
     session = SimpleNamespace(runner=runner, client=None)
     FullGameBridgeSession.create_game(
         session,  # type: ignore[arg-type]

@@ -90,7 +90,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
     private static final String BOARD_COLOR_EFFECT =
             "mage.abilities.mana.AnyColorPermanentTypesManaEffect";
 
-    private final XmageFullGameDecisionController decisionController;
+    private XmageFullGameDecisionController decisionController;
+    /** Set only for a player of a tactical probe's copy. */
+    private transient XmageTacticalProbe probe;
 
     /**
      * Set when the external pilot selects Cancel inside a mana-payment
@@ -380,7 +382,14 @@ final class XmageFullGamePlayer extends PlayerImpl {
     private XmageFullGamePlayer(XmageFullGamePlayer player) {
         super(player);
         this.decisionController = player.decisionController;
+        this.probe = player.probe;
         this.human = true;
+    }
+
+    /** Turns this player of a throw-away copy over to the probe that owns the copy. */
+    void bindToProbe(XmageFullGameDecisionController probeController, XmageTacticalProbe owner) {
+        this.decisionController = probeController;
+        this.probe = owner;
     }
 
     @Override
@@ -837,6 +846,12 @@ final class XmageFullGamePlayer extends PlayerImpl {
 
     @Override
     public boolean priority(Game game) {
+        if (probe != null) {
+            // The probe's stated assumption, never an answer in the live game.
+            probe.beforePass(game);
+            pass(game);
+            return false;
+        }
         witness("priority");
         paymentCancelled = false;
         emptyRequiredTarget = false;
@@ -3848,7 +3863,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
             }
         } finally {
             if (lookGranted) {
-                XmageFullGameStateRedactor.endZoneFullLook(this, lookOwner);
+                XmageFullGameStateRedactor.endZoneFullLook(this, lookOwner, game);
             }
         }
         // The legal picks before the refused one stand; the player chooses again from
@@ -4036,6 +4051,11 @@ final class XmageFullGamePlayer extends PlayerImpl {
         emptyNonTargetChoice = false;
         emptyNonTargetChoiceSource = null;
         recordEngineActionAbility(source);
+        List<String> declared = probe == null ? null : probe.declaredAnswer(this, decisionClass, options);
+        if (declared != null) {
+            return new XmageFullGameDecisionController.DecisionResponse(
+                    "", getId().toString(), declared, List.of(), null, null);
+        }
         return decisionController.request(
                 game,
                 this,

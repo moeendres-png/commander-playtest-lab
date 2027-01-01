@@ -12,6 +12,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+import os
 import queue
 import threading
 import time
@@ -50,6 +51,7 @@ from commander_lab.engine.rules.full_game import (
     FullGamePilotBinding,
     FullGameProtocolError,
     XmageFullGameRunner,
+    tactical_probe_setting,
 )
 from commander_lab.engine.rules.full_game_series import FullGameSeriesResult
 from commander_lab.engine.rules.project import load_rules_deck_snapshot
@@ -75,12 +77,23 @@ from .games import (
     table_view_of,
     viewer_seats,
 )
-from .launch import bridge_jar_sha256, engine_command, interactive_bridge_command
+from .launch import (
+    ENGINE_COMMAND_ENV,
+    bridge_jar_sha256,
+    engine_command,
+    fast_bridge_command,
+    interactive_bridge_command,
+    parse_command_text,
+)
 from .pilot_fingerprint import pilot_fingerprint
 
 PILOT_IDENTITY = "GenericCommanderPilot"
 PILOT_VERSION = "1.0.0"
-POLICY_VERSION = "xmage-full-game-policy-1.0.0"
+# The name the engine-facing bindings carry; it feeds the conformance check and the replay tape.
+PLAIN_POLICY_VERSION = "xmage-full-game-policy-1.0.0"
+# What the Studio's pilots play today: with the combat look-ahead (#2680). Another policy than the
+# plain one, so the games of the two are never counted together.
+POLICY_VERSION = f"{PLAIN_POLICY_VERSION}+combat-look-ahead"
 BRIDGE_VERSION = "xmage-engine-bridge-0.1.0-SNAPSHOT"
 
 # Owner decision 2026-11-17: in PLAY a human waits without limit; no timeout ends the game. Every
@@ -229,10 +242,31 @@ def _with_hash(deck: RulesDeckInput) -> RulesDeckInput:
     return deck.model_copy(update={"deck_hash": derived})
 
 
-def header_pilot_fingerprint() -> str:
-    """The pilot fingerprint every game log header of this code names (#1658)."""
+def policy_version_of(command: Sequence[str] | None) -> str:
+    """The decision policy a game on this engine command is played with."""
+    return POLICY_VERSION if tactical_probe_setting(command) else PLAIN_POLICY_VERSION
+
+
+def studio_policy_version() -> str:
+    """The decision policy of the games this Studio plays now, in PLAY and in a series.
+
+    The look-ahead belongs to the engine command the Studio builds. Only an engine command from
+    the environment can leave it out: a launcher that is not java, or the option set to false.
+    """
+    raw = os.environ.get(ENGINE_COMMAND_ENV, "").strip()
+    if not raw:
+        return POLICY_VERSION
+    command = parse_command_text(raw)
+    return policy_version_of(fast_bridge_command(command) or command)
+
+
+def header_pilot_fingerprint(policy_version: str | None = None) -> str:
+    """The pilot fingerprint every game log header of this code names (#1658).
+
+    Without ``policy_version`` that of the games this Studio plays now."""
     return pilot_fingerprint(
-        policy_version=POLICY_VERSION, strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC.value
+        policy_version=policy_version or studio_policy_version(),
+        strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC.value,
     )
 
 
@@ -396,7 +430,7 @@ def prepare_game(
         bridge_version=BRIDGE_VERSION,
         pilot_identity=PILOT_IDENTITY,
         pilot_version=PILOT_VERSION,
-        decision_policy_version=POLICY_VERSION,
+        decision_policy_version=PLAIN_POLICY_VERSION,
     )
     seat_details = []
     pilots_list = []
@@ -421,7 +455,7 @@ def prepare_game(
                 ),
                 pilot_identity=PILOT_IDENTITY,
                 pilot_version=PILOT_VERSION,
-                decision_policy_version=POLICY_VERSION,
+                decision_policy_version=PLAIN_POLICY_VERSION,
             )
         )
     qual_state = qual.get("status")
@@ -442,8 +476,8 @@ def prepare_game(
         "pilot": f"{PILOT_IDENTITY} {PILOT_VERSION}",
         # The identity the mixing checks compare (B2, #1658): code and data of the pilot,
         # policy and strength; the style of each seat is in its seat header.
-        "pilot_fingerprint": header_pilot_fingerprint(),
-        "decision_policy": POLICY_VERSION,
+        "pilot_fingerprint": header_pilot_fingerprint(policy_version_of(command)),
+        "decision_policy": policy_version_of(command),
         "strategy": strategy,
         "seats": [
             _seat_header(index, deck, s_style, s_plan.as_dict(), human_set)

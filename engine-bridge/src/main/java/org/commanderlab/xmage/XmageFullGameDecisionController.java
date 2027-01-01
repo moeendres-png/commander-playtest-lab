@@ -725,6 +725,26 @@ final class XmageFullGameDecisionController {
                 && decisionId.equals(pendingRequest.get("decision_id").getAsString());
     }
 
+    /** Waits until a decision other than {@code answeredDecisionId} is pending or the game ended. */
+    synchronized boolean awaitDecisionAfter(String answeredDecisionId, Duration timeout) {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (terminalFailure == null && !terminal
+                && (pendingRequest == null
+                        || pendingRequest.get("decision_id").getAsString().equals(answeredDecisionId))) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0L) {
+                return false;
+            }
+            try {
+                wait(Math.max(1L, remaining / 1_000_000L));
+            } catch (InterruptedException exc) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return true;
+    }
+
     synchronized boolean awaitPendingOrTerminal(Duration timeout) {
         long millis = timeout == null ? 10_000L : timeout.toMillis();
         long deadline = System.nanoTime() + millis * 1_000_000L;

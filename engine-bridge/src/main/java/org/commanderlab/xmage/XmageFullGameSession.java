@@ -67,6 +67,8 @@ final class XmageFullGameSession {
             Collections.synchronizedList(new ArrayList<>());
 
     private Thread engineThread;
+    /** The one open tactical probe, or null. It never touches {@link #game}. */
+    private XmageTacticalProbe probe;
     private boolean started;
     /** #662: set once when {@link #shutdownGame()} is requested; every later decision request is refused. */
     private volatile boolean shutdownRequested;
@@ -346,6 +348,7 @@ final class XmageFullGameSession {
                         "FULL_GAME_SHUT_DOWN: the game was already shut down");
             }
             shutdownRequested = true;
+            closeProbe();
         }
         game.end();
         controller.shutDown();
@@ -581,7 +584,72 @@ final class XmageFullGameSession {
         return payload;
     }
 
+    // ---- tactical probe (opt-in, XmageTacticalProbe) ------------------------------------------
+
+    /**
+     * Plays one declaration of the pending frame on a copy. The live engine thread stays parked on
+     * that frame for the whole call, so nothing changes under the copy while it is made.
+     */
+    synchronized JsonObject startTacticalProbe(JsonObject request) {
+        ensureNotShutDown();
+        ensureStarted();
+        closeProbe();
+        JsonObject pending = controller.pendingDecision();
+        String decisionId = request.has("decision_id") ? request.get("decision_id").getAsString() : "";
+        if (pending == null || !pending.get("decision_id").getAsString().equals(decisionId)) {
+            throw new XmageFullGameDecisionController.DecisionException(
+                    "STALE_DECISION: a probe starts from the pending decision");
+        }
+        if (!request.has("declaration")
+                || !(request.get("declaration").isJsonObject() || request.get("declaration").isJsonNull())) {
+            throw new XmageFullGameDecisionController.DecisionException(
+                    "PILOT_RESPONSE_INVALID: declaration must be an object of id lists, or null to be asked");
+        }
+        Map<String, java.util.Set<String>> declaration = null;
+        if (request.get("declaration").isJsonObject()) {
+            declaration = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : request.getAsJsonObject("declaration").entrySet()) {
+                java.util.Set<String> targets = new java.util.LinkedHashSet<>();
+                entry.getValue().getAsJsonArray().forEach(target -> targets.add(target.getAsString()));
+                declaration.put(entry.getKey(), targets);
+            }
+        }
+        probe = new XmageTacticalProbe(
+                game, pending, UUID.fromString(pending.get("actor_id").getAsString()), declaration);
+        return probed(probe.start());
+    }
+
+    synchronized JsonObject stepTacticalProbe(JsonObject request) {
+        String probeId = request.has("probe_id") ? request.get("probe_id").getAsString() : "";
+        if (probe == null || !probe.probeId().equals(probeId)) {
+            throw new XmageFullGameDecisionController.DecisionException(
+                    "STALE_DECISION: this probe is not open");
+        }
+        if (!request.has("response") || !request.get("response").isJsonObject()) {
+            throw new XmageFullGameDecisionController.DecisionException(
+                    "PILOT_RESPONSE_INVALID: response must be an object");
+        }
+        return probed(probe.step(request.getAsJsonObject("response")));
+    }
+
+    /** Closes a probe that has nothing more to ask. */
+    private JsonObject probed(JsonObject payload) {
+        if (payload.get("decision").isJsonNull()) {
+            closeProbe();
+        }
+        return payload;
+    }
+
+    private synchronized void closeProbe() {
+        if (probe != null) {
+            XmageTacticalProbe open = probe;
+            probe = null;
+            open.close();
+        }
+    }
+
     JsonObject submit(JsonObject response) {
+        closeProbe();
         ensureNotShutDown();
         ensureStarted();
         controller.submit(response);
@@ -761,6 +829,7 @@ final class XmageFullGameSession {
      * observationally distinct from no offered next actions.</p>
      */
     JsonObject submitAction(JsonObject proposal) {
+        closeProbe();
         ensureNotShutDown();
         ensureStarted();
         controller.awaitPendingOrTerminal(Duration.ofSeconds(20));
@@ -1087,6 +1156,7 @@ final class XmageFullGameSession {
                     "CONCEDE_UNAVAILABLE: Game.canConcede rejects this principal now"
             );
         }
+        closeProbe();
         XmageFullGamePlayer player = playerById(principal);
         player.armConcession(principal);
         try {
@@ -1360,6 +1430,7 @@ final class XmageFullGameSession {
      * read those records until then.
      */
     void releaseStaticGameRecords() {
+        closeProbe();
         String engineGameId = engineGameId();
         XmageFullGameStateRedactor.forgetGame(engineGameId);
         XmageRulesRngResultTape.forgetGame(engineGameId);

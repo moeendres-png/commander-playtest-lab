@@ -185,10 +185,10 @@ def _derive_pilot_fingerprint(style: float | None = None) -> str | None:
         from commander_lab.models.pilots import PilotStrength
 
         from .pilot_fingerprint import pilot_fingerprint
-        from .play import POLICY_VERSION
+        from .play import studio_policy_version
 
         return pilot_fingerprint(
-            policy_version=POLICY_VERSION,
+            policy_version=studio_policy_version(),
             strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC.value,
             style=style,
         )

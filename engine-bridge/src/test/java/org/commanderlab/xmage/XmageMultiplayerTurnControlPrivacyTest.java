@@ -187,7 +187,7 @@ class XmageMultiplayerTurnControlPrivacyTest {
                         );
                     }
                 } finally {
-                    XmageFullGameStateRedactor.endZoneFullLook(controlled, controlled);
+                    XmageFullGameStateRedactor.endZoneFullLook(controlled, controlled, game);
                 }
                 assertEquals(
                         0,

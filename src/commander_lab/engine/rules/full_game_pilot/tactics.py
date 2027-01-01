@@ -1,0 +1,380 @@
+"""Combat look-ahead: try a few whole declarations on a copy of the game, keep the best (#2680).
+
+The Rules Core plays every tried declaration to the end of combat and shows the asking seat its
+own view of the board that results (``start_tactical_probe`` of the bridge); unseen hands and
+libraries are blank there. This module only decides which declarations to try and which result it
+likes best. It knows no rule: a declaration the engine does not take is dropped, and whenever a
+probe is refused or fails, the usual attack and block rules decide as before.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from commander_lab.agents.card_knowledge import card_facts, evasion
+
+from ..full_game_pilot_views import (
+    _items,
+    creature_power,
+    creature_toughness_left,
+    entry_value,
+    is_creature_entry,
+    is_land_entry,
+    players,
+)
+from .common import FullGameProtocolError
+
+Declaration = dict[str, tuple[str, ...]]
+"""Creature id to the ids it attacks or blocks; a creature that is not named stays out."""
+
+
+class CombatProbe(Protocol):
+    """The bridge's look-ahead messages."""
+
+    def start(self, decision_id: str, declaration: Declaration | None) -> dict[str, object]: ...
+
+    def step(self, probe_id: str, response: dict[str, object]) -> dict[str, object]: ...
+
+
+# --- how good a board is ----------------------------------------------------------------------
+
+FEATURES = (
+    "life_log",
+    "life",
+    "creature_value",
+    "creatures",
+    "lands",
+    "other_permanents",
+    "hand",
+    "leak_mean",
+    "leak_max",
+)
+# Conditional-logit weights of FEATURES: who won 121 self-played four-player precon games, 5,553
+# boards at the start of a turn, L2 0.01. Log-loss in 5-fold cross-validation by game: 1.167,
+# against 1.221 for life totals alone and 1.297 for equal chances.
+WEIGHTS: tuple[float, ...] = (0.853, 0.42, 0.248, -0.137, 0.487, 0.02, 0.043, -0.529, -0.644)
+
+
+def _texts(value: object) -> tuple[str, ...]:
+    return tuple(str(text) for text in value) if isinstance(value, list) else ()
+
+
+def _keywords(item: Mapping[str, object]) -> frozenset[str]:
+    return frozenset(
+        evasion(card_facts(str(item.get("name") or "")), _texts(item.get("abilities")))
+    )
+
+
+@dataclass
+class _Side:
+    player_id: str
+    life: float
+    hand: float
+    lands: int = 0
+    others: int = 0
+    value: float = 0.0
+    creatures: list[tuple[int, int, frozenset[str], bool]] = field(default_factory=list)
+
+
+def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
+    life = player.get("life")
+    hand = player.get("hand_count")
+    side = _Side(
+        str(player.get("player_id") or ""),
+        float(life) if isinstance(life, int | float) else 40.0,
+        float(hand) if isinstance(hand, int | float) else 0.0,
+    )
+    for item in _items(player.get("battlefield")):
+        if is_creature_entry(item):
+            side.value += entry_value(item, state)
+            side.creatures.append(
+                (
+                    creature_power(item),
+                    creature_toughness_left(item),
+                    _keywords(item),
+                    item.get("tapped") is True,
+                )
+            )
+        elif is_land_entry(item):
+            side.lands += 1
+        else:
+            side.others += 1
+    return side
+
+
+def _leak(attacker: _Side, defender: _Side) -> float:
+    """Rough damage ``attacker`` gets through if it untaps and swings with everything.
+
+    An estimate for comparing boards, not a combat: each untapped creature of the defender
+    stops the biggest attacker it may block.
+    """
+    blockers = [(tough, words) for _p, tough, words, tapped in defender.creatures if not tapped]
+    blockers.sort(key=lambda item: bool(item[1] & {"flying", "reach"}))
+    through = 0.0
+    for power, _tough, words, _tapped in sorted(
+        attacker.creatures, key=lambda item: item[0], reverse=True
+    ):
+        if power <= 0:
+            break
+        damage = power * (2 if "double strike" in words else 1)
+        stop = None
+        if "unblockable" not in words:
+            for index, (_t, other) in enumerate(blockers):
+                if "flying" not in words or other & {"flying", "reach"}:
+                    stop = index
+                    break
+        if stop is None or ("menace" in words and len(blockers) < 2):
+            through += damage
+            continue
+        toughness, _words = blockers.pop(stop)
+        if "trample" in words:
+            through += max(0, damage - toughness)
+    return through
+
+
+def features(side: _Side, others: list[_Side]) -> tuple[float, ...]:
+    life = max(side.life, 0.0)
+    leaks = [min(1.0, _leak(other, side) / max(life, 1.0)) for other in others]
+    return (
+        math.log1p(life),
+        life / 40.0,
+        side.value / 10.0,
+        len(side.creatures) / 5.0,
+        side.lands / 5.0,
+        side.others / 5.0,
+        side.hand / 5.0,
+        sum(leaks) / len(leaks) if leaks else 0.0,
+        max(leaks, default=0.0),
+    )
+
+
+def living_sides(state: Mapping[str, object]) -> list[_Side]:
+    return [
+        _side(player, state)
+        for player in players(state)
+        if player.get("has_lost") is not True
+        and player.get("in_game") is not False
+        and not (isinstance(player.get("life"), int | float) and player["life"] <= 0)
+    ]
+
+
+def win_chance(state: Mapping[str, object], actor_id: str) -> float:
+    """The actor's share of a win, read from life, boards and hands."""
+    sides = living_sides(state)
+    scores: dict[str, float] = {}
+    for side in sides:
+        row = features(side, [other for other in sides if other is not side])
+        scores[side.player_id] = sum(w * x for w, x in zip(WEIGHTS, row, strict=True))
+    if actor_id not in scores:
+        return 0.0
+    top = max(scores.values())
+    return math.exp(scores[actor_id] - top) / sum(math.exp(v - top) for v in scores.values())
+
+
+# --- which declaration to make ------------------------------------------------------------------
+
+
+class ProbeRefused(Exception):
+    """The engine did not play this declaration to its end."""
+
+
+class ProbeBroken(ProbeRefused):
+    """The copy itself failed or hung: trying more on this board would only cost time."""
+
+
+@dataclass
+class _Offer:
+    """What the engine offered one creature: target id to option, in the engine's order."""
+
+    targets: list[str] = field(default_factory=list)
+
+
+class CombatPlanner:
+    """Compare the usual declaration with a few others; answer only when one is clearly better."""
+
+    # A win-chance gain below this is noise of the estimate.
+    MARGIN = 0.01
+    MAX_PROBES = 14
+    MAX_STEPS = 60
+
+    def __init__(
+        self,
+        probe: CombatProbe,
+        usual: Callable[[dict[str, object]], dict[str, object]],
+        fresh: Callable[[], None],
+    ) -> None:
+        self._probe = probe
+        self._usual = usual
+        self._fresh = fresh  # makes ``usual`` forget the combat it answered last
+        self.stats = {"plans": 0, "probes": 0, "changed": 0, "refused": 0}
+
+    def plan(self, request: Mapping[str, object]) -> Declaration | None:
+        """The declaration to make instead of the usual one, or ``None`` to keep that.
+
+        It names every creature the engine offered, those that stay out with no target."""
+        self.stats["plans"] += 1
+        decision_id = str(request["decision_id"])
+        actor_id = str(request["actor_id"])
+        attack = request["decision_class"] == "declare_attacker"
+        offers: dict[str, _Offer] = {}
+        usual: Declaration = {}
+        spent = 0
+
+        def value(declaration: Declaration | None) -> float:
+            nonlocal spent
+            spent += 1
+            self.stats["probes"] += 1
+            view = self._play(decision_id, actor_id, declaration, offers, usual)
+            return win_chance(view, actor_id)
+
+        try:
+            best_value = value(None)
+        except ProbeRefused:
+            self.stats["refused"] += 1
+            return None
+        baseline = best_value
+        best = dict(usual)
+        tried = {_key(best)}
+        improved = True
+        starts = self._starts(attack, offers, request)
+        while improved and spent < self.MAX_PROBES:
+            improved = False
+            for candidate in (*starts, *_neighbours(best, offers)):
+                if spent >= self.MAX_PROBES:
+                    break
+                if _key(candidate) in tried:
+                    continue
+                tried.add(_key(candidate))
+                try:
+                    candidate_value = value(candidate)
+                except ProbeBroken:
+                    self.stats["refused"] += 1
+                    return None
+                except ProbeRefused:
+                    self.stats["refused"] += 1
+                    continue
+                if candidate_value > best_value + 1e-6:
+                    best, best_value, improved = candidate, candidate_value, True
+                    if not starts:
+                        break
+            starts = []
+        if best_value < baseline + self.MARGIN or _key(best) == _key(usual):
+            return None
+        self.stats["changed"] += 1
+        return {creature: best.get(creature, ()) for creature in offers}
+
+    @staticmethod
+    def _starts(
+        attack: bool, offers: Mapping[str, _Offer], request: Mapping[str, object]
+    ) -> list[Declaration]:
+        """Nobody, and for attacks everybody at one player."""
+        starts: list[Declaration] = [{}]
+        state = request["pilot_state"]
+        if attack and isinstance(state, dict):
+            alive = {side.player_id for side in living_sides(state)}
+            defenders = sorted(
+                {t for offer in offers.values() for t in offer.targets if t in alive}
+            )
+            starts += [
+                {
+                    creature: (defender,)
+                    for creature, offer in offers.items()
+                    if defender in offer.targets
+                }
+                for defender in defenders
+            ]
+        return starts
+
+    def _play(
+        self,
+        decision_id: str,
+        actor_id: str,
+        declaration: Declaration | None,
+        offers: dict[str, _Offer],
+        usual: Declaration,
+    ) -> dict[str, object]:
+        self._fresh()
+        payload = self._probe.start(decision_id, declaration)
+        for _ in range(self.MAX_STEPS):
+            asked = payload.get("decision")
+            if not isinstance(asked, dict):
+                break
+            try:
+                response = self._usual(asked)
+            except FullGameProtocolError as exc:
+                raise ProbeRefused(str(exc)) from None
+            if declaration is None and str(asked["actor_id"]) == actor_id:
+                note_answer(asked, response, offers, usual)
+            payload = self._probe.step(str(payload["probe_id"]), response)
+        view = payload.get("actor_view")
+        if payload.get("probe_status") == "ENGINE_ERROR":
+            raise ProbeBroken
+        if payload.get("probe_status") != "OK" or not isinstance(view, dict):
+            raise ProbeRefused
+        return view
+
+
+def _key(declaration: Declaration) -> frozenset[tuple[str, tuple[str, ...]]]:
+    return frozenset((creature, targets) for creature, targets in declaration.items() if targets)
+
+
+def _neighbours(plan: Declaration, offers: Mapping[str, _Offer]) -> Iterator[Declaration]:
+    """Every plan that differs in what one creature does."""
+    for creature, offer in offers.items():
+        current = plan.get(creature, ())
+        for targets in ((), *((target,) for target in offer.targets)):
+            if targets != current:
+                changed = dict(plan)
+                changed[creature] = targets
+                yield changed
+
+
+def frame_targets(request: Mapping[str, object]) -> tuple[str, dict[str, str], str | None]:
+    """The creature a declaration frame asks about, target id to option id, and the hold option."""
+    attack = request["decision_class"] == "declare_attacker"
+    creature = ""
+    hold: str | None = None
+    by_target: dict[str, str] = {}
+    for option in _items(request["legal_options"]):
+        meta = option.get("metadata") or {}
+        creature = str(meta.get("object_id" if attack else "blocker_id") or creature)
+        target = meta.get("defender_id" if attack else "attacker_id")
+        if target:
+            by_target[str(target)] = str(option["option_id"])
+        else:
+            hold = str(option["option_id"])
+    return creature, by_target, hold
+
+
+def note_answer(
+    asked: Mapping[str, object],
+    response: Mapping[str, object],
+    offers: dict[str, _Offer],
+    usual: Declaration,
+) -> None:
+    if asked["decision_class"] not in {"declare_attacker", "declare_blocker"}:
+        return
+    creature, by_target, _hold = frame_targets(asked)
+    if not creature:
+        return
+    offers.setdefault(creature, _Offer()).targets = list(by_target)
+    chosen = set(_texts(response["selected_option_ids"]))
+    usual[creature] = tuple(target for target, option in by_target.items() if option in chosen)
+
+
+def planned_answer(request: Mapping[str, object], plan: Declaration) -> list[str] | None:
+    """The planned options of this frame, or ``None`` when the engine offers something else."""
+    creature, by_target, hold = frame_targets(request)
+    targets = plan.get(creature)
+    if targets is None:  # not part of the combat that was planned
+        return None
+    if any(target not in by_target for target in targets):
+        return None
+    if targets:
+        return [by_target[target] for target in targets]
+    if request["decision_class"] == "declare_attacker":
+        return [hold] if hold is not None else None
+    return []

@@ -44,6 +44,7 @@ from .common import (
     FullGameProtocolError,
     _RuntimePilot,
 )
+from .tactics import CombatPlanner, Declaration
 
 # Crew and Saddle ask for one creature at a time and show the power chosen so far.
 _CREW_POWER_PROMPT = re.compile(r"\(selected power (?P<have>-?\d+) of (?P<need>\d+)\)")
@@ -86,6 +87,10 @@ class _PolicyState:
         # The table's free-mulligan override; None means XMage's default for the seat count.
         self.free_mulligans: int | None = None
         self.scenario_seed = scenario_seed
+        # #2680: the combat look-ahead of this table, and per seat the declaration it settled on:
+        # the decision class, the plan (None: decide as usual) and the creatures already asked.
+        self._planner: CombatPlanner | None = None
+        self._combat_plan: dict[int, tuple[str, Declaration | None, set[str]]] = {}
         # Per-state object index cache (initialized lazily in _find_object). The
         # indexed state is kept by reference: an id() is unique only among live
         # objects, so keying on it could serve the index of an already freed state.
