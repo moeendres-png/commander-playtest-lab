@@ -15,6 +15,7 @@ from commander_lab.models import (
 from ..full_game_pilot_abilities import ability_withhold_reason
 from ..full_game_pilot_lands import choose_land_to_play, returns_a_land
 from ..full_game_pilot_views import (
+    _metadata,
     priority_view_fields,
 )
 from ..full_game_pilot_walkers import LOYALTY_FLOOR, choose_loyalty_ability, loyalty_option_value
@@ -24,11 +25,6 @@ from .common import (
     FullGameProtocolError,
     _RuntimePilot,
 )
-
-
-def _metadata(option: Mapping[str, object]) -> Mapping[str, object]:
-    meta = option.get("metadata")
-    return meta if isinstance(meta, dict) else {}
 
 
 def _is_land_play(option: Mapping[str, object]) -> bool:

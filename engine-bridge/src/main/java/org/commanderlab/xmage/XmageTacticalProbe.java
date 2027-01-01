@@ -29,13 +29,16 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * What one combat declaration leads to, played by XMage on a throw-away copy of the game.
+ * What one combat declaration or one priority window leads to, played by XMage on a throw-away copy
+ * of the game.
  *
- * <p>The caller (an external pilot) names the whole declaration. The copy plays the combat to its
- * end and the caller gets the asking seat's own view of the board that results. The bridge scores
- * nothing, ranks nothing and never changes the live game.</p>
+ * <p>The caller (an external pilot) names the whole declaration, or answers the asking seat's
+ * priority frames until it passes. The copy plays on until the stack is empty and a combat under way
+ * is over, and the caller gets the asking seat's own view of the board that results. The bridge
+ * scores nothing, ranks nothing and never changes the live game.</p>
  *
- * <p>Assumptions, stated in every reply: every player passes priority, and defending players other
+ * <p>Assumptions, stated in every reply: every player passes priority (a seat that probes its
+ * priority window: once it has passed itself), and defending players other
  * than the asking one declare no further blocks while a block declaration is probed. Every other
  * decision the copy raises goes back to the caller.</p>
  *
@@ -61,6 +64,7 @@ final class XmageTacticalProbe {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final int MAX_PRIORITY_PASSES = 400;
     private static final Set<String> DECLARATIONS = Set.of("declare_attacker", "declare_blocker");
+    private static final String PRIORITY = "priority";
     private static final AtomicLong SEQUENCE = new AtomicLong();
 
     private final String probeId = "probe-" + SEQUENCE.incrementAndGet();
@@ -73,6 +77,7 @@ final class XmageTacticalProbe {
     private final Thread thread;
     private final int errorsBefore;
     private int priorityPasses;
+    private boolean viewerPassed;
     private volatile boolean stopping;
     private volatile String status = STATUS_RUNNING;
     private volatile String detail = "";
@@ -95,8 +100,11 @@ final class XmageTacticalProbe {
      */
     XmageTacticalProbe(Game live, JsonObject pending, UUID viewerId, Map<String, Set<String>> declaration) {
         this.declarationClass = pending.get("decision_class").getAsString();
-        if (!DECLARATIONS.contains(declarationClass)) {
+        if (!DECLARATIONS.contains(declarationClass) && !PRIORITY.equals(declarationClass)) {
             throw refused("TACTICAL_PROBE_UNSUPPORTED_DECISION: " + declarationClass);
+        }
+        if (PRIORITY.equals(declarationClass) && declaration != null) {
+            throw refused("PILOT_RESPONSE_INVALID: a priority window is answered frame by frame");
         }
         if (!viewerId.toString().equals(pending.get("actor_id").getAsString())) {
             throw refused("WRONG_ACTOR: the pending decision belongs to another player");
@@ -104,7 +112,7 @@ final class XmageTacticalProbe {
         if (pending.has("acting_for_seat")) {
             throw refused("TACTICAL_PROBE_UNSUPPORTED_CONTROL: the seat declares for another player");
         }
-        if (declarationUnderWay(live, viewerId)) {
+        if (DECLARATIONS.contains(declarationClass) && declarationUnderWay(live, viewerId)) {
             throw refused("DECLARATION_UNDER_WAY: a probe needs the first frame of a declaration");
         }
         this.viewerId = viewerId;
@@ -175,7 +183,17 @@ final class XmageTacticalProbe {
 
     // ---- callbacks of the copy's players (engine thread of the copy) ------------------------
 
-    /** Called when a player of the copy would receive priority; it always passes. */
+    /** Whether this priority frame of the copy belongs to the caller. */
+    boolean asksPriority(Player asked) {
+        return PRIORITY.equals(declarationClass) && !viewerPassed && viewerId.equals(asked.getId());
+    }
+
+    /** The caller answered its priority window with a pass: from here on everybody passes. */
+    void viewerPassed() {
+        viewerPassed = true;
+    }
+
+    /** Called when a player of the copy would receive priority and passes. */
     void beforePass(Game game) {
         if (game.getTurnPhaseType() != TurnPhase.COMBAT || game.getTurnStepType() == PhaseStep.END_COMBAT) {
             if (game.getStack().isEmpty()) {
@@ -297,7 +315,8 @@ final class XmageTacticalProbe {
         payload.addProperty("probe_status", status);
         payload.addProperty("probe_detail", detail);
         payload.addProperty("hidden_zones_blanked", true);
-        payload.addProperty("assumed_priority", "every_player_passes");
+        payload.addProperty("assumed_priority", PRIORITY.equals(declarationClass)
+                ? "every_player_passes_after_the_asking_seat" : "every_player_passes");
         payload.addProperty("assumed_other_blocks",
                 "declare_blocker".equals(declarationClass) ? "none" : "asked");
         JsonObject pending = STATUS_RUNNING.equals(status) ? controller.pendingDecision() : null;

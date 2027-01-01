@@ -37,6 +37,11 @@ _COLOR_SYMBOL = {word.casefold(): symbol for symbol, word in COLOR_WORDS.items()
 _PIP = re.compile(r"\{([WUBRG])(?:/[WUBRGP])?\}")
 
 
+def _metadata(option: Mapping[str, object]) -> Mapping[str, object]:
+    meta = option.get("metadata")
+    return meta if isinstance(meta, dict) else {}
+
+
 def _items(value: object) -> list[dict[str, Any]]:
     return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
 

@@ -10,6 +10,7 @@ from .common import (
     public_full_game_errors,
 )
 from .priority import _PriorityDecisions
+from .spell_tactics import SpellPlan, SpellPlanner, is_interaction
 from .tactics import CombatPlanner, CombatProbe, frame_targets, planned_answer
 
 # Ponder and the like: the looked-at cards are put back one at a time.
@@ -52,13 +53,60 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
     )
 
     def look_ahead(self, probe: CombatProbe) -> None:
-        """Try combat declarations on ``probe`` before making them (off without this call)."""
+        """Try combat declarations, removal and counterspells on ``probe`` before making them
+        (off without this call)."""
         # A policy of its own answers inside the copies, so nothing it remembers there reaches
         # the decisions of the real game.
         inner = ExternalPilotDecisionPolicy(tuple(self._pilots.values()), self.scenario_seed)
-        self._planner = CombatPlanner(probe, inner.decide, inner._forget_combat)
+        self._planner = CombatPlanner(probe, inner.decide, inner.forget_combat)
+        self._spell_planner = SpellPlanner(probe, inner)
 
-    def _forget_combat(self) -> None:
+    def decide_taking(self, request: dict[str, object], option_id: str) -> dict[str, object]:
+        """Answer a priority frame with ``option_id`` and remember it like a choice of its own."""
+        self._taken_option = option_id
+        try:
+            return self.decide(request)
+        finally:
+            self._taken_option = None
+
+    def _planned_priority(
+        self, seat: int, request: dict[str, object], options: list[dict[str, Any]], usual: str
+    ) -> str:
+        """The look-ahead's say on a removal spell or counterspell; else the usual choice."""
+        if self._spell_planner is None or request.get("acting_for_seat") is not None:
+            return usual
+        state = self._required_object(request, "pilot_state")
+        pass_id = str(self._option_by_type(options, "pass_priority")["option_id"])
+        latched = seat in self._priority_latched or self._priority_repeat_count.get(seat, 0) > 1
+        if latched and usual == pass_id:
+            return usual
+        tried = self._turn_actions.get(seat)
+        counts = tried[1] if tried is not None and tried[0] == state.get("turn_number") else {}
+        mana = [o for o in options if o.get("option_type") == "mana_ability"]
+        spells = [
+            option
+            for option in options
+            if is_interaction(option)
+            and (
+                str(option["option_id"]) == usual
+                or (
+                    counts.get(str(option.get("label", "")), 0)
+                    < self._turn_action_cap(option, state)
+                    and self._priority_action_affordable(option, state)
+                    and not self._x_spell_without_x(option, state)
+                    and not self._discount_cast_without_target(option, state)
+                    and not self._extra_cost_cast_unpayable(option, state)
+                    and not self._spell_mana_unpayable(option, state, mana)
+                )
+            )
+        ]
+        planned = self._spell_planner.plan(seat, request, usual, pass_id, spells)
+        if isinstance(planned, SpellPlan):
+            self._spell_targets[seat] = list(planned.targets)
+            return planned.option_id
+        return usual if planned is None else planned
+
+    def forget_combat(self) -> None:
         self._block_frame_asks.clear()
         self._block_round.clear()
 
@@ -110,6 +158,7 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
                 self._block_frame_asks.pop(seat, None)
                 self._block_round.pop(seat, None)
                 self._combat_plan.pop(seat, None)
+                self._spell_targets.pop(seat, None)
             self._last_seat_step[seat] = step_key
         if decision_class == "declare_attacker":
             # Extra combat after a skipped intervening priority window must never inherit an
@@ -207,6 +256,12 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
             if decision_class in {"declare_attacker", "declare_blocker"}
             else None
         )
+        if planned is None and decision_class == "target" and self._spell_targets.get(seat):
+            named = self._spell_targets[seat].pop(0)
+            if set(named) <= {str(option["option_id"]) for option in options}:
+                planned = list(named)
+            else:  # the engine offers something else: the usual rules take over
+                self._spell_targets.pop(seat)
         if planned is not None:
             selected = planned
         elif decision_class == "mulligan":
@@ -287,7 +342,16 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
             # #815: same for failed X announcements — a new priority action
             # starts with a clean retry slate.
             self._clear_priority_action_state(seat)
-            selected = [self._decide_priority(runtime, pilot_state, options, rng)]
+            self._spell_targets.pop(seat, None)
+            selected = [
+                self._taken_option
+                or self._planned_priority(
+                    seat,
+                    request,
+                    options,
+                    self._decide_priority(runtime, pilot_state, options, rng),
+                )
+            ]
             self._remember_priority_cost_facts(seat, options, selected, pilot_state)
             self._remember_own_cast(seat, options, selected, turn=pilot_state.get("turn_number"))
             # Measured where the cast was chosen: a cancelled payment leaves

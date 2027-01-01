@@ -44,6 +44,7 @@ from .common import (
     FullGameProtocolError,
     _RuntimePilot,
 )
+from .spell_tactics import SpellPlanner
 from .tactics import CombatPlanner, Declaration
 
 # Crew and Saddle ask for one creature at a time and show the power chosen so far.
@@ -91,6 +92,11 @@ class _PolicyState:
         # the decision class, the plan (None: decide as usual) and the creatures already asked.
         self._planner: CombatPlanner | None = None
         self._combat_plan: dict[int, tuple[str, Declaration | None, set[str]]] = {}
+        # Its counterpart for removal and counterspells: the targets still to be named per seat,
+        # and inside a copy the option the look-ahead is trying.
+        self._spell_planner: SpellPlanner | None = None
+        self._spell_targets: dict[int, list[tuple[str, ...]]] = {}
+        self._taken_option: str | None = None
         # Per-state object index cache (initialized lazily in _find_object). The
         # indexed state is kept by reference: an id() is unique only among live
         # objects, so keying on it could serve the index of an already freed state.

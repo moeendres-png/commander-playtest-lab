@@ -245,13 +245,95 @@ class XmageTacticalProbeTest {
         assertEquals(39, seat(done, 1).get("life").getAsInt());
     }
 
+    private static JsonObject option(JsonObject asked, String text) {
+        for (JsonElement element : asked.getAsJsonArray("legal_options")) {
+            if (element.getAsJsonObject().get("label").getAsString().contains(text)) {
+                return element.getAsJsonObject();
+            }
+        }
+        throw new AssertionError("no option " + text + ": " + asked.get("legal_options"));
+    }
+
+    /** Casts {@code spell} at {@code target} in the copy, pays for it, then passes. */
+    private static JsonObject castInCopy(XmageFullGameSession session, JsonObject pending, String spell,
+            String target) {
+        JsonObject start = new JsonObject();
+        start.addProperty("decision_id", pending.get("decision_id").getAsString());
+        start.add("declaration", com.google.gson.JsonNull.INSTANCE);
+        JsonObject payload = session.startTacticalProbe(start);
+        boolean cast = false;
+        while (!payload.get("decision").isJsonNull()) {
+            JsonObject asked = payload.getAsJsonObject("decision");
+            String text = switch (asked.get("decision_class").getAsString()) {
+                case "priority" -> cast || spell == null ? "Pass priority" : spell;
+                case "target" -> target;
+                case "choose_object" -> "Unknown card";
+                case "mana_payment" -> asked.get("legal_options").toString().contains("mana_pool")
+                        ? "from pool" : "Add {";
+                default -> throw new AssertionError("unexpected frame: " + asked);
+            };
+            cast = true;
+            JsonArray selected = new JsonArray();
+            selected.add(option(asked, text).get("option_id").getAsString());
+            JsonObject response = new JsonObject();
+            response.addProperty("decision_id", asked.get("decision_id").getAsString());
+            response.addProperty("actor_id", asked.get("actor_id").getAsString());
+            response.add("selected_option_ids", selected);
+            response.add("ordering", new JsonArray());
+            JsonObject step = new JsonObject();
+            step.addProperty("probe_id", payload.get("probe_id").getAsString());
+            step.add("response", response);
+            payload = session.stepTacticalProbe(step);
+        }
+        return payload;
+    }
+
+    private static XmageMultiplayerScenario spellGame(String tag, String spell, String land, String handCard) {
+        return game(tag, GOBLIN, List.of(), handCard, List.of(
+                XmageMultiplayerScenario.obj("P1", spell, 0, Zone.HAND),
+                XmageMultiplayerScenario.obj("P1", land, 0, Zone.BATTLEFIELD)));
+    }
+
+    @Test
+    void aSpellIsPlayedOutOnTheCopyAndTheLiveGameStaysUntouched() {
+        XmageMultiplayerScenario s = spellGame("probe-spell", "Lightning Bolt", "Mountain", "Mountain");
+        JsonObject pending = s.session.pendingDecisionPayload().getAsJsonObject("decision");
+        assertEquals("priority", pending.get("decision_class").getAsString());
+        String digest = s.session.semanticStateDigest();
+
+        JsonObject cast = castInCopy(s.session, pending, "Lightning Bolt", BEARS);
+        JsonObject passed = castInCopy(s.session, pending, null, null);
+
+        assertEquals("OK", cast.get("probe_status").getAsString(), cast.toString());
+        assertEquals(1, seat(cast, 1).get("graveyard_count").getAsInt(), "the bolted 2/2 died");
+        assertEquals("OK", passed.get("probe_status").getAsString(), passed.toString());
+        assertEquals(0, seat(passed, 1).get("graveyard_count").getAsInt());
+        assertEquals(digest, s.session.semanticStateDigest());
+        assertEquals(pending, s.session.pendingDecisionPayload().getAsJsonObject("decision"));
+    }
+
+    /** Duress shows the caster the opponent's hand: in the copy that hand is blank. */
+    @Test
+    void aSpellThatRevealsAHandShowsOnlyBlanks() {
+        List<String> answers = new ArrayList<>();
+        for (String hand : List.of("Mountain", "Lightning Bolt")) {
+            XmageMultiplayerScenario s = spellGame("probe-duress", "Duress", "Swamp", hand);
+            JsonObject pending = s.session.pendingDecisionPayload().getAsJsonObject("decision");
+            JsonObject done = castInCopy(s.session, pending, "Duress", "Seat 2");
+            assertEquals("OK", done.get("probe_status").getAsString(), done.toString());
+            answers.add(withoutIds(done.toString()));
+        }
+        assertEquals(answers.get(0), answers.get(1));
+    }
+
     @Test
     void onlyThePendingDeclarationCanBeProbed() {
         XmageMultiplayerScenario s = game("probe-priority", GOBLIN, List.of());
         JsonObject priority = s.session.pendingDecisionPayload().getAsJsonObject("decision");
         assertEquals("priority", priority.get("decision_class").getAsString());
         assertThrows(XmageFullGameDecisionController.DecisionException.class,
-                () -> s.session.startTacticalProbe(request(priority, null)));
+                () -> s.session.startTacticalProbe(request(priority, null)),
+                "a priority window takes no declaration");
         until(s, "declare_attacker");
         assertThrows(XmageFullGameDecisionController.DecisionException.class,
                 () -> s.session.startTacticalProbe(request(priority, null)), "a stale decision id");
