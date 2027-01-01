@@ -849,7 +849,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
 
     @Override
     public boolean priority(Game game) {
-        if (probe != null && !probe.asksPriority(this)) {
+        if (probe != null) {
             // The probe's stated assumption, never an answer in the live game.
             probe.beforePass(game);
             pass(game);
@@ -918,9 +918,6 @@ final class XmageFullGamePlayer extends PlayerImpl {
         long answered = answeredDecisionOffset();
         if (passId.equals(selected)) {
             recordNativeReturn(answered, (ActivatedAbility) null);
-            if (probe != null) {
-                probe.viewerPassed();
-            }
             pass(game);
             return false;
         }
