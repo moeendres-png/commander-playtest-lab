@@ -6,8 +6,8 @@ was ``docs/STUDIO_OWNER_PC_SETUP.md`` von Hand beschreibt:
 
 1. Python 3.12+ und Java 17+ prüfen (fehlt Java, wird der winget-Befehl genannt und nur nach
    ausdrücklichem „J“ ausgeführt; ``--ja`` beantwortet diese Frage nie);
-2. das Repository mit ``git pull --ff-only`` aktualisieren, nur auf ``main`` mit sauberem
-   Arbeitsbaum und Upstream; nie ``reset``, nie ``stash``;
+2. das Repository mit ``git pull --ff-only`` aktualisieren, nur auf ``main`` ohne
+   geänderte Programmdateien und mit Upstream; nie ``reset``, nie ``stash``;
 3. ``.venv`` anlegen und die Pakete aus ``requirements/lock.txt`` installieren, nur wenn sich die
    Prüfsumme von Lock-Datei und ``pyproject.toml`` seit dem letzten erfolgreichen Lauf geändert hat;
 4. die Engine-JAR bereitstellen: eine geprüfte JAR im Datenordner bleibt; sonst das neueste
@@ -351,7 +351,7 @@ def pruefe_java(u: Umgebung, bericht: Bericht, *, nur_pruefen: bool) -> str | No
 
 
 def aktualisiere_repo(u: Umgebung, bericht: Bericht, *, nur_pruefen: bool) -> bool:
-    """``git pull --ff-only`` only on a clean ``main`` with an upstream. Returns True when HEAD
+    """``git pull --ff-only`` only on ``main`` with an upstream and no changed program file. Returns True when HEAD
     moved (the caller then restarts itself so the new code runs)."""
     git = u.which("git")
     if not git or not (u.repo / ".git").exists():
@@ -379,13 +379,15 @@ def aktualisiere_repo(u: Umgebung, bericht: Bericht, *, nur_pruefen: bool) -> bo
             "Auf main wechseln, wenn du den neuesten Stand willst.",
         )
         return False
-    status = g("status", "--porcelain")
+    # Files that are not part of the program (notes, tool leftovers) do not stop an update: git
+    # itself refuses a pull that would overwrite one of them (unless .gitignore names it).
+    status = g("status", "--porcelain", "--untracked-files=no")
     if status.returncode != 0 or status.stdout.strip():
         u.sagen("  Im Ordner gibt es geänderte Dateien; ich aktualisiere nicht und ändere nichts.")
         bericht.add(
             "Aktualisieren",
             GELB,
-            "Nicht aktualisiert: im Programmordner gibt es geänderte oder neue Dateien.",
+            "Nicht aktualisiert: im Programmordner gibt es geänderte Programmdateien.",
             "Die Dateien prüfen (git status); der Starter fasst sie nicht an.",
         )
         return False
@@ -419,8 +421,9 @@ def aktualisiere_repo(u: Umgebung, bericht: Bericht, *, nur_pruefen: bool) -> bo
         bericht.add(
             "Aktualisieren",
             GELB,
-            "Das Aktualisieren hat nicht geklappt (kein Netz oder abweichender Stand).",
-            "Später noch einmal starten; der bisherige Stand bleibt.",
+            "Das Aktualisieren hat nicht geklappt (kein Netz, abweichender Stand oder eine eigene "
+            "Datei im Weg; git nennt sie oben).",
+            "Die genannte Datei verschieben oder später noch einmal starten; der Stand bleibt.",
         )
         return False
     after = g("rev-parse", "HEAD").stdout.strip()

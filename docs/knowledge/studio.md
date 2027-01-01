@@ -50,5 +50,11 @@
 
 - Eingerichtet am 2026-12-21: Java 17, Engine zum damaligen Pin, ein KI-Testspiel mit vier Sitzen
   beendet. Seit dem Pin `31e52911` (2026-12-30) ist dort ein neuer Engine-Bau nötig.
-- `NOT_RUN`: Start der neuen Seiten über „Studio starten.cmd“ auf diesem PC.
+- 2027-01-01: „Studio starten.cmd“ lief dort aus einem frischen Klon von `main` mit eigenem Datenordner bis „Alles
+  bereit.“ (Engine-Paket über `gh`, 9 von 9 Prüfungen grün). Der erste Einladungslink war die echte WLAN-Adresse, ein
+  Gast trat über sie bei, die Partie startete. `NOT_RUN`: zweites Gerät (Handy), ganze Partie auf diesem PC.
+- Fremde Dateien im Programmordner hielten das Aktualisieren an, der PC blieb unbemerkt 1.041 Commits zurück. Seitdem
+  zählen nur geänderte Programmdateien.
+- Das WLAN steht dort in Windows auf „Öffentlich“, und die Python-Freigabe gilt nur für diese Art: nicht umstellen,
+  ohne die Freigabe mitzuziehen.
 - Die Schnellstart-Datei (`.jsa`) war dort einmal schreibgeschützt; behoben mit PR #2474.

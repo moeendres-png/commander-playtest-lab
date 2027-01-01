@@ -96,7 +96,7 @@ Alle Schritte sind aus den Skripten abgeleitet; keiner wurde auf dem Owner-PC au
 `Studio starten.cmd` klicken (Linux/WSL: `scripts/studio_oneclick.sh`). Der Starter
 (`scripts/studio_oneclick.ps1`, Logik in `src/commander_lab/studio/oneclick.py`) erledigt die
 Schritte 1 bis 8 aus Abschnitt 3 selbst und überspringt, was fertig ist: Python 3.12+ und Java 17+
-prüfen (winget-Installation nur nach getipptem „J“), `git pull --ff-only` nur auf sauberem `main`,
+prüfen (winget-Installation nur nach getipptem „J“), `git pull --ff-only` nur auf `main` ohne geänderte Programmdateien,
 `.venv` mit `requirements/lock.txt` (nur bei geänderter Prüfsumme), die Bridge-JAR aus dem
 Artefakt von `release-artifacts.yml` über `gh` (Prüfsummen und `ENGINE_PIN.txt` gegen den Pin;
 Rückfall Eigenbau mit Maven nur nach Bestätigung, Pin-Nachweis über `get_provider_version`),
