@@ -108,6 +108,10 @@ class TextDeckBody(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
+class ReadyDeckBody(BaseModel):
+    deck_id: str = Field(min_length=1, max_length=200)
+
+
 class GameBody(BaseModel):
     revision_id: str = Field(min_length=1, max_length=200)
     # the Partie page: at most six seats (launch.MAX_PARTIE_SEATS, #1672)
@@ -954,6 +958,30 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
         except play_decks.PlayDeckError as error:
             raise HTTPException(
                 422, {"message": error.message, "message_en": error.message_en}
+            ) from error
+        except StaleParent as error:
+            raise HTTPException(409, str(error)) from error
+        except sqlite3.OperationalError as error:
+            if _store_busy(error):
+                raise HTTPException(503, STORE_BUSY_MESSAGE) from error
+            raise
+        finally:
+            store.close()
+
+    @app.post("/api/decks/from-ready")
+    def deck_from_ready(body: ReadyDeckBody) -> dict[str, object]:
+        """Take a ready-made deck of ``/api/table`` as an own deck."""
+        try:
+            name, path = launch.ready_deck(body.deck_id)
+        except KeyError as error:
+            raise HTTPException(404, "unknown deck") from error
+        store = open_store()
+        try:
+            with cache.write(store, _DECKS_AND_CATALOG):
+                return deck_entry.store_ready_deck(store, body.deck_id, name, path)
+        except deck_entry.ListRefused as error:
+            raise HTTPException(
+                422, {"message": str(error), "problems": error.check["problems"]}
             ) from error
         except StaleParent as error:
             raise HTTPException(409, str(error)) from error

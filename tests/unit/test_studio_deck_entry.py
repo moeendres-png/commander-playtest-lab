@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from commander_lab.studio import StudioStore, deck_book, deck_entry, paired_series, play_decks
+from commander_lab.studio import (
+    StudioStore,
+    deck_book,
+    deck_entry,
+    launch,
+    paired_series,
+    play_decks,
+)
 from commander_lab.studio.decks import revision_rows
 from commander_lab.studio.web import create_app
 from tests.unit.test_studio_play_decks import CHULANE, GOOD, MARK, card_store
@@ -144,3 +152,36 @@ def test_the_readiness_audit_never_calls_an_unreadable_list_ready(tmp_path: Path
         store.close()
     assert audit["status"] == "UNKNOWN" and audit["available"] is False
     assert audit["deck"] == {"total": 0, "ready": None, "issues": []}
+
+
+def _ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, forests: int) -> str:
+    cards = [(CHULANE, 1, "commander"), ("Sol Ring", 1, "main"), ("Forest", forests, "main")]
+    file = tmp_path / "ready.json"
+    rows = [{"oracle_name": name, "quantity": count, "zone": zone} for name, count, zone in cards]
+    file.write_text(json.dumps({"deck_id": "precon/2030/Druid Days", "cards": rows}), "utf-8")
+    deck = ("precon/2030/Druid Days", "Druid Days", (CHULANE,), "2030", file)
+    monkeypatch.setattr(launch, "_precons", lambda: (deck,))
+    return deck[0]
+
+
+def test_a_ready_made_deck_becomes_one_own_deck(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = {"deck_id": _ready(tmp_path, monkeypatch, 98)}
+    first = client.post("/api/decks/from-ready", json=body).json()
+    assert (first["deck_id"], first["name"]) == ("ready-precon-2030-druid-days", "Druid Days")
+    assert (first["count"], first["commanders"]) == (100, [CHULANE])
+    assert client.post("/api/decks/from-ready", json=body).json() == first
+    (deck,) = own(client)
+    assert (deck["deck_id"], deck["branches"][0]["cards"]) == (first["deck_id"], 100)
+    assert deck["branches"][0]["revision_id"] == first["revision_id"]
+
+
+def test_a_ready_made_deck_passes_the_same_check_and_must_exist(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    body = {"deck_id": _ready(tmp_path, monkeypatch, 90)}
+    refused = client.post("/api/decks/from-ready", json=body)
+    assert refused.status_code == 422 and refused.json()["detail"]["problems"]
+    assert client.post("/api/decks/from-ready", json={"deck_id": "nope"}).status_code == 404
+    assert own(client) == []

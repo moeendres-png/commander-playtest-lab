@@ -69,7 +69,13 @@ const StudioRound = (() => {
     const pick = (last && mine.includes(last) ? last : null) || full(mine) || last || mine[0] || full(owns) || owns[0];
     return { id: pick ? pick.id : "", missing: false };
   }
-  const pure = { places, styleOf, fillUp, resized, presetSeats, fromSaved, matches, shuffled, ownDecks, startDeck, STYLES };
+  // The ready-made decks that are not among the own ones yet; the server keeps one id for each.
+  const readyId = (id) => `ready-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  function readyDecks(table) {
+    const have = new Set((table.decks || []).map((deck) => deck.deck_id));
+    return (table.opponents || []).filter((deck) => !have.has(readyId(deck.deck_id)));
+  }
+  const pure = { readyDecks, places, styleOf, fillUp, resized, presetSeats, fromSaved, matches, shuffled, ownDecks, startDeck, STYLES };
   if (typeof document === "undefined" || typeof StudioUI === "undefined") return pure;
 
   // ---------- a commander as a picture ----------
@@ -155,17 +161,33 @@ const StudioRound = (() => {
       const list = el("div", { class: "deck-grid" }), count = el("p", { class: "muted", role: "status" });
       const search = el("input", { type: "search", autocomplete: "off", placeholder: t("Commander or deck", "Commander oder Deck"), "aria-label": t("Search decks", "Decks durchsuchen"), oninput: () => show() });
       const taken = new Set([round.own, ...round.opponents.map((item) => item.id)]);
-      const pool = mine ? owns : seatable;
+      const pool = mine ? [...owns, ...readyDecks(options.table)] : seatable;
       const close = () => dialog.close();
       const choose = (id) => { if (mine) round.own = id; else entry.id = id; close(); };
+      // A ready-made deck becomes an own deck first: games and series need a saved revision.
+      async function take(ready) {
+        if (list.inert) return;
+        list.inert = true;
+        count.textContent = t("Taking the deck over …", "Deck wird übernommen …");
+        try {
+          const made = await StudioUI.api("/api/decks/from-ready", "POST", { deck_id: ready.deck_id });
+          options.table.decks = [...(options.table.decks || []), { ...made, branches: [{ branch: "main", revision_id: made.revision_id, cards: made.count }] }];
+          const deck = ownDecks(options.table).find((item) => item.id === made.revision_id);
+          owns.push(deck); byId.set(deck.id, deck);
+          if (options.variants) seatable.push(deck);
+          if (dialog.open) choose(deck.id);
+        } catch (error) {
+          count.textContent = `${t("Not taken over:", "Nicht übernommen:")} ${StudioDeckList.problems(error && error.detail, StudioUI.workspaceEnglish())[0] || (StudioUI.workspaceEnglish() ? StudioUI.englishError(error) : StudioUI.germanError(error))}`;
+        } finally { list.inert = false; }
+      }
       const show = () => {
         const found = pool.filter((deck) => matches(deck, search.value.trim()));
-        count.textContent = mine && !pool.length ? t("You have no deck yet. Build one or paste a list.", "Du hast noch kein Deck. Baue eines oder füge eine Liste ein.") : `${num(found.length)} ${t("of", "von")} ${num(pool.length)} Decks`;
+        count.textContent = mine && !owns.length && !search.value.trim() ? t("You have no deck yet. Take a ready-made one, build one or paste a list.", "Du hast noch kein Deck. Nimm ein fertiges, baue eines oder füge eine Liste ein.") : `${num(found.length)} ${t("of", "von")} ${num(pool.length)} Decks`;
         list.replaceChildren(...found.map((deck) => {
-          const id = idOf(deck), here = id === (mine ? round.own : entry.id), short = mine && deck.cards !== 100;
+          const id = idOf(deck), here = id === (mine ? round.own : entry.id), ready = mine && !deck.own, short = mine && deck.own && deck.cards !== 100;
           const note = here ? t("sits here", "sitzt hier") : taken.has(id) ? t("already at the table", "sitzt schon am Tisch") : short ? t(`${deck.cards} of 100 cards`, `${deck.cards} von 100 Karten`) : "";
-          return el("button", { type: "button", class: `deck-tile${here ? " here" : ""}`, disabled: Boolean(note) && !here, onclick: () => choose(id) },
-            art((deck.commanders || [])[0]), el("b", {}, (deck.commanders || []).map(shortName).join(" + ") || deck.name), el("span", {}, deck.name), note ? el("em", {}, note) : null);
+          return el("button", { type: "button", class: `deck-tile${here ? " here" : ""}`, disabled: Boolean(note) && !here, onclick: () => (ready ? void take(deck) : choose(id)) },
+            art((deck.commanders || [])[0]), el("b", {}, (deck.commanders || []).map(shortName).join(" + ") || deck.name), el("span", {}, ready ? `${deck.name} · ${t("ready-made", "fertiges Deck")}` : deck.name), note ? el("em", {}, note) : null);
         }));
       };
       const chosen = mine ? round.ownStyle : entry.playStyle;
