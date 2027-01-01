@@ -145,6 +145,14 @@ def load_deck(path: Path) -> RulesDeckInput:
     return with_deck_hash(load_rules_deck_snapshot(path))
 
 
+def load_variant(baseline: RulesDeckInput, path: Path) -> RulesDeckInput:
+    """A ``--variant`` deck; without its own hash it is hashed in the order that is played."""
+    variant = load_rules_deck_snapshot(path)
+    if variant.deck_hash is None:
+        variant, _ = align_to_baseline_slots(baseline, variant)
+    return with_deck_hash(variant)
+
+
 def swap_variants(baseline: RulesDeckInput, swap_texts: list[str]) -> list[RulesDeckInput]:
     """One variant per ``--swap`` text: the baseline with those cards exchanged."""
     variants: list[RulesDeckInput] = []
@@ -582,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
     except SwapSpecError as error:
         parser.error(str(error))
     contenders = distinct_contenders(
-        [baseline, *(load_deck(path) for path in args.variant), *swapped]
+        [baseline, *(load_variant(baseline, path) for path in args.variant), *swapped]
     )
     for variant, text in zip(swapped, args.swap, strict=True):
         print(f"{variant.deck_id}: {text}")

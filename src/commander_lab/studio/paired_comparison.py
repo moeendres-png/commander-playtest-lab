@@ -990,14 +990,6 @@ def read_stored_series_identity_acceptance(
     return _downgrade_result_identity(receipt, *problems) if problems else receipt
 
 
-def _credit_at(game: GameExposure, seat: int, deck_id: str) -> float | None:
-    """The win credit of ``deck_id`` seated at ``seat`` in this game, or None."""
-    for row in game["seats"]:
-        if row["seat"] == seat and row["deck_id"] == deck_id:
-            return row["win_credit"]
-    return None
-
-
 def expected_opponents(opponent_ids: Sequence[str], seat: int) -> list[str]:
     """The other seats' deck ids, in seat order, for a tested seat (``pod_decks`` rotation)."""
     count = len(opponent_ids) + 1

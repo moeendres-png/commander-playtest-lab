@@ -22,6 +22,7 @@ from commander_lab.studio import (
     StudioStore,
     builder,
     card_outcomes,
+    games,
     launch,
     paired_comparison,
     paired_series,
@@ -315,6 +316,14 @@ def test_series_plan_names_the_detectable_difference_and_its_assumptions() -> No
 def test_validate_series_id_rejects_upper_case_that_no_game_id_may_hold() -> None:
     with pytest.raises(ValueError):
         paired_series.validate_series_id("scr-A")
+
+
+def test_the_longest_series_id_still_makes_a_valid_game_id() -> None:
+    longest = "a" * 60
+    assert paired_series.validate_series_id(longest) == longest
+    assert games._checked_id(f"{longest}-variant-s1234567-t7")
+    with pytest.raises(ValueError, match="lower-case letters"):
+        paired_series.validate_series_id("a" * 61)
 
 
 def test_validate_series_id_rejects_path_traversal() -> None:

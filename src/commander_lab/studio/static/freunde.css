@@ -2,15 +2,15 @@
 .friends-page main{max-width:1180px;margin:0 auto;padding:var(--sp-4) max(var(--sp-4),env(safe-area-inset-right)) calc(var(--sp-6) + env(safe-area-inset-bottom)) max(var(--sp-4),env(safe-area-inset-left));display:grid;gap:var(--sp-4)}
 .friends-page h1{font-family:var(--font-display);font-stretch:var(--stretch-display);font-size:var(--fs-3xl);line-height:var(--lh-tight);margin:0}
 .friends-page h2{font-size:var(--fs-l);margin:0}
-.friends-page button,.friends-page .button-link,.friends-page select,.friends-page input{min-height:44px;font-size:var(--fs-l);border-radius:var(--radius-2)}
-.friends-page input,.friends-page select{width:100%;padding:0 var(--sp-3);background:var(--ink-0);color:var(--text);border:1px solid var(--line-strong)}
-[data-theme="light"].friends-page input,[data-theme="light"] .friends-page input,[data-theme="light"] .friends-page select{background:var(--panel2)}
-.friends-page button,.button-link{padding:0 var(--sp-4);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--line-strong);background:var(--panel2);color:var(--text);cursor:pointer}
+.friends-page :where(main,dialog) button,.friends-page :where(main,dialog) .button-link,.friends-page :where(main,dialog) select,.friends-page :where(main,dialog) input{min-height:44px;font-size:var(--fs-l);border-radius:var(--radius-2)}
+.friends-page :where(main,dialog) input,.friends-page :where(main,dialog) select{width:100%;padding:0 var(--sp-3);background:var(--ink-0);color:var(--text);border:1px solid var(--line-strong)}
+[data-theme="light"].friends-page :where(main,dialog) input,[data-theme="light"] .friends-page :where(main,dialog) input,[data-theme="light"] .friends-page :where(main,dialog) select{background:var(--panel2)}
+.friends-page :where(main,dialog) button,.button-link{padding:0 var(--sp-4);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--line-strong);background:var(--panel2);color:var(--text);cursor:pointer}
 .friends-page .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
 .friends-page .big{min-height:56px;font-size:var(--fs-xl);font-weight:700}
 .friends-page .quiet{background:transparent;border-color:transparent;color:var(--muted)}
 .friends-page .quiet.danger{color:var(--bad)}
-.friends-page button:disabled{opacity:.5;cursor:not-allowed}
+.friends-page :where(main,dialog) button:disabled{opacity:.5;cursor:not-allowed}
 .friends-page .fine{font-size:var(--fs-m);margin:0}
 .friends-page .warn,#friends-notice{color:var(--alert-fg);background:var(--alert-bg);border-radius:var(--radius-2);padding:var(--sp-3) var(--sp-4);margin:0}
 .friends-page .warn:empty{display:none}
@@ -99,4 +99,4 @@
 /* a guest has no Studio behind this page */
 [data-guest="1"] #brand nav,[data-guest="1"] #brand .shell-status,[data-guest="1"] #shell-status{display:none}
 [data-play-only="1"] #brand nav{display:none}
-.lobby-card[hidden]{display:none}
+.friends-page [hidden]{display:none!important}
