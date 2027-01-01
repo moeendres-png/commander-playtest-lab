@@ -393,6 +393,25 @@ def test_the_order_of_the_engine_decides_between_equal_players() -> None:
         assert starts[1:] == [{"a0": (ids[0],)}, {"a0": (ids[1],)}]
 
 
+def test_of_two_equal_players_the_first_one_offered_is_attacked() -> None:
+    for ids in (("x", "y"), ("y", "x")):
+        request = _swarm(3, 0, 1)
+        state = request["pilot_state"]
+        foe = state["players"][1]
+        state["players"][2:] = [{**copy.deepcopy(foe), "player_id": "op-9", "seat": 7}]
+        request["legal_options"] = [
+            _option(name, "declare_attacker", label, object_id="a0", defender_id=name)
+            for name, label in zip(
+                ids,
+                (f"attacks Full Game Seat {state['players'][1]['seat'] + 1}", "Full Game Seat 8"),
+                strict=True,
+            )
+        ]
+        plan = tactics.overrun(request, state)
+        assert plan is not None
+        assert {target for targets in plan.values() for target in targets} == {ids[0]}
+
+
 def test_which_of_several_equal_creatures_attacks_does_not_hang_on_ids() -> None:
     for ids in (("x", "y"), ("y", "x")):
         request = _swarm(0, 0, 1)
@@ -425,7 +444,13 @@ def test_a_seat_with_an_army_adds_no_more_lands(size: int, chosen: str) -> None:
 
 @pytest.mark.parametrize(
     ("name", "adds"),
-    [("Evolving Wilds", True), ("Avenger of Zendikar", True), ("Swords to Plowshares", False)],
+    [
+        ("Evolving Wilds", True),
+        ("Windswept Heath", True),
+        ("Chord of Calling", False),
+        ("Avenger of Zendikar", True),
+        ("Swords to Plowshares", False),
+    ],
 )
 def test_what_counts_as_more_board(name: str, adds: bool) -> None:
     option = _option("x", "activated_ability", name, source_name=name)

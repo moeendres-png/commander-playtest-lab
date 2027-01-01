@@ -43,6 +43,11 @@ def _is_land_play(option: Mapping[str, object]) -> bool:
     )
 
 
+_FETCHES_LAND = re.compile(
+    r"search your library[^.]*\b(land|plains|island|swamp|mountain|forest)\b[^.]*battlefield", re.I
+)
+
+
 def _adds_to_the_board(option: Mapping[str, object]) -> bool:
     """A land, or a card that brings lands or makes tokens (so also Chulane)."""
     facts = card_facts(str(_metadata(option).get("source_name") or ""))
@@ -54,8 +59,7 @@ def _adds_to_the_board(option: Mapping[str, object]) -> bool:
                 card_roles(facts).keys()
                 & {CardRole.RAMP, CardRole.TOKEN_SOURCE, CardRole.LAND_SYNERGY}
             )
-            or re.search(r"search your library.*onto the battlefield", facts.oracle_text, re.I)
-            is not None
+            or _FETCHES_LAND.search(facts.oracle_text) is not None
         )
     )
 
