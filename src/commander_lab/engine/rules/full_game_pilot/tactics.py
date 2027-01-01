@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
+from itertools import accumulate
 from typing import Protocol
 
 from commander_lab.agents.card_knowledge import card_facts, evasion
@@ -90,6 +91,7 @@ def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
         player_id,
         _number(player.get("life"), 40.0),
         _number(player.get("graveyard_count"), 0.0),
+        # The engine leaves the tax open for a few commanders (Liesa): then it counts for nothing.
         sum(
             _number(commander.get("commander_tax"), 0.0)
             for commander in _items(state.get("commander_status"))
@@ -217,6 +219,7 @@ class CombatPlanner:
         self._usual = usual
         self._fresh = fresh  # makes ``usual`` forget the combat it answered last
         self.stats = {"plans": 0, "probes": 0, "changed": 0, "refused": 0}
+        self.stats |= {"crowded": 0, "overrun": 0}
 
     def plan(self, request: Mapping[str, object]) -> Declaration | None:
         """The declaration to make instead of the usual one, or ``None`` to keep that.
@@ -232,7 +235,9 @@ class CombatPlanner:
             )
             if sum(creatures) >= CROWDED_BOARD:
                 # Every tried declaration would ask for each of them again.
-                return overrun(request, state) if attack else None
+                plan = overrun(request, state) if attack else None
+                self.stats["crowded" if plan is None else "overrun"] += 1
+                return plan
         self.stats["plans"] += 1
         decision_id = str(request["decision_id"])
         actor_id = str(request["actor_id"])
@@ -341,34 +346,54 @@ class CombatPlanner:
 
 
 def overrun(request: Mapping[str, object], state: Mapping[str, object]) -> Declaration | None:
-    """Everybody at one player who dies even if each untapped creature stops the biggest attacker."""
+    """An attack on one player who dies even if each untapped creature stops the biggest attacker.
+
+    It takes no more creatures than that needs, the others stay home as blockers. Costs and limits
+    of attacking (Propaganda, Crawlspace) are not in the state, so they are not counted.
+    """
     actor_id = str(request["actor_id"])
-    ready = {
+    creatures = {
         str(player.get("player_id")): [
             item
             for item in _items(player.get("battlefield"))
-            if is_creature_entry(item) and item.get("tapped") is not True
+            if is_creature_entry(item) and item.get("phased_out") is not True
         ]
         for player in players(state)
     }
-    army = {
-        str(item.get("object_id")): creature_power(item)
-        for item in ready.get(actor_id, [])
-        if item.get("summoning_sick") is not True and creature_power(item) > 0
-    }
-    powers = sorted(army.values(), reverse=True)
-    beaten: list[tuple[float, str]] = []
+    own = creatures.get(actor_id, [])
+    army = sorted(
+        (
+            (creature_power(item), str(item.get("object_id")))
+            for item in own
+            if item.get("tapped") is not True
+            and item.get("summoning_sick") is not True
+            and "defender" not in _keywords(item)
+        ),
+        reverse=True,
+    )
+    plans: list[tuple[int, str]] = []
     for option in _items(request["legal_options"]):
         meta = option.get("metadata") or {}
         target = str(meta.get("defender_id") or "")
-        defender = resolve_player(target, str(option.get("label") or ""), state) if target else None
-        life = defender.get("life") if defender is not None else None
-        if defender is None or not isinstance(life, int | float):
+        foe = resolve_player(target, str(option.get("label") or ""), state) if target else None
+        life = foe.get("life") if foe is not None else None
+        if foe is None or not isinstance(life, int | float):
             continue
-        blockers = len(ready[str(defender.get("player_id"))])
-        if sum(powers[blockers:]) >= life:
-            beaten.append((float(life), target))
-    return dict.fromkeys(army, (min(beaten)[1],)) if beaten else None
+        blockers = [
+            item for item in creatures[str(foe.get("player_id"))] if item.get("tapped") is not True
+        ]
+        through = accumulate(power for power, _creature in army[len(blockers) :])
+        enough = next((n for n, damage in enumerate(through, 1) if damage >= life), None)
+        if enough is not None:
+            plans.append((len(blockers) + enough, target))
+    if not plans:
+        return None
+    size, target = min(plans)
+    going = {creature for _power, creature in army[:size]}
+    return {
+        creature: (target,) if creature in going else ()
+        for creature in (str(item.get("object_id")) for item in own)
+    }
 
 
 def _key(declaration: Declaration) -> frozenset[tuple[str, tuple[str, ...]]]:
@@ -426,7 +451,8 @@ def planned_answer(request: Mapping[str, object], plan: Declaration) -> list[str
     if targets is None:  # not part of the combat that was planned
         return None
     if any(target not in by_target for target in targets):
-        return None
+        # An attacker that may not go where the others go stays out of it; the plan stands.
+        return [hold] if hold is not None else None
     if targets:
         return [by_target[target] for target in targets]
     if request["decision_class"] == "declare_attacker":

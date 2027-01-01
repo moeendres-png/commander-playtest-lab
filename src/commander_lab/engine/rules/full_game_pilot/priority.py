@@ -6,8 +6,9 @@ import random
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from commander_lab.agents.card_knowledge import card_facts
+from commander_lab.agents.card_knowledge import card_facts, card_roles
 from commander_lab.models import (
+    CardRole,
     PilotActionView,
     PilotStateView,
 )
@@ -16,7 +17,6 @@ from ..full_game_pilot_abilities import ability_withhold_reason
 from ..full_game_pilot_lands import choose_land_to_play, returns_a_land
 from ..full_game_pilot_views import (
     _items,
-    _own_turn,
     is_creature_entry,
     priority_view_fields,
 )
@@ -39,6 +39,18 @@ def _is_land_play(option: Mapping[str, object]) -> bool:
     return (
         option.get("option_type") == "play_land"
         or _metadata(option).get("ability_type") == "play_land"
+    )
+
+
+def _adds_to_the_board(option: Mapping[str, object]) -> bool:
+    """A land, or a card that fetches lands or makes tokens."""
+    facts = card_facts(str(_metadata(option).get("source_name") or ""))
+    return _is_land_play(option) or (
+        facts is not None
+        and option.get("option_type") not in {"pass_priority", "mana_ability"}
+        and bool(
+            card_roles(facts).keys() & {CardRole.RAMP, CardRole.TOKEN_SOURCE, CardRole.LAND_SYNERGY}
+        )
     )
 
 
@@ -73,12 +85,15 @@ class _PriorityDecisions(_CombatDecisions):
         # Board-size guard (liveness only). Scute Swarm copies itself for every land: with 251
         # creatures a seat still played its lands first, 1300 triggers went on the stack and the
         # game did not get past that turn (duel seed 740766297). With an army like that a player
-        # goes to combat; passing is always legal.
-        if not stack_names and _own_turn(state):
-            army = sum(map(is_creature_entry, _items(self._actor(state).get("battlefield"))))
-            if army >= CROWDED_BOARD:
-                _LOG.info("board-size guard: %d creatures, going on without adding more", army)
-                return pass_id
+        # needs no more lands and tokens.
+        army = sum(map(is_creature_entry, _items(self._actor(state).get("battlefield"))))
+        if army >= CROWDED_BOARD:
+            kept_options = [option for option in options if not _adds_to_the_board(option)]
+            if len(kept_options) != len(options):
+                _LOG.info("board-size guard: %d creatures, no more lands or tokens", army)
+                options = kept_options
+                if len(options) == 1:
+                    return pass_id
         pool = self._actor(state).get("mana_pool")
         pool_tuple = (
             tuple(sorted((str(key), str(value)) for key, value in pool.items()))

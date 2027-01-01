@@ -341,23 +341,58 @@ def test_an_opponent_named_by_seat_is_attacked_by_everybody_once() -> None:
     assert {f"a{n}": ("d0",) for n in range(3)} not in starts  # a planeswalker, not a player
 
 
-@pytest.mark.parametrize(
-    ("attackers", "blockers", "life", "attacks"),
-    [(100, 30, 40, True), (100, 60, 40, True), (100, 61, 40, False)],
-)
-def test_a_crowded_board_attacks_when_numbers_win(
-    attackers: int, blockers: int, life: int, attacks: bool
-) -> None:
+def _crowd(
+    army: list[dict[str, Any]], blockers: int = 30, unable: tuple[str, ...] = ()
+) -> list[str]:
+    """Who attacks, asked creature by creature as the engine does it."""
     engine = _Engine(lambda _declaration: None)
     policy = _policy()
     policy.look_ahead(engine)
-    answer = policy.decide(_swarm(attackers, blockers, life))["selected_option_ids"]
-    assert answer == (["go"] if attacks else ["hold"])
+    base = _swarm(0, blockers, 40)
+    base["pilot_state"]["players"][0]["battlefield"].extend(army)
+    going = []
+    for offset, card in enumerate(army, 1):
+        frame = copy.deepcopy(base)
+        frame |= {"decision_id": f"attack-{offset}", "decision_offset": offset}
+        frame["legal_options"] = [
+            {**option, "metadata": {**option["metadata"], "object_id": card["object_id"]}}
+            for option in base["legal_options"]
+            if option["option_type"] == "hold_attacker" or card["object_id"] not in unable
+        ]
+        if policy.decide(frame)["selected_option_ids"] == ["go"]:
+            going.append(card["object_id"])
     assert engine.tried == []  # nothing is tried on a board of this size
+    return going
+
+
+def _scutes(count: int) -> list[dict[str, Any]]:
+    return [_card(f"a{n}", "Scute Swarm", 1, 1) for n in range(count)]
+
+
+@pytest.mark.parametrize(("blockers", "attackers"), [(30, 70), (60, 100), (61, 0)])
+def test_a_crowded_board_attacks_with_what_it_takes(blockers: int, attackers: int) -> None:
+    assert len(_crowd(_scutes(100), blockers)) == attackers
+
+
+def test_creatures_that_stay_home_do_not_stop_the_others() -> None:
+    bird = _card("bird", "Birds of Paradise", 0, 1)
+    army = _scutes(100)
+    assert len(_crowd([bird, *army])) == 70
+    assert len(_crowd([*army[:40], bird, *army[40:]])) == 70
+    assert len(_crowd(army, unable=("a99",))) == 69  # the engine does not let this one go there
+
+
+def test_creatures_that_cannot_attack_are_not_counted() -> None:
+    walls = [_card(f"w{n}", "Wall of Omens", 4, 4) for n in range(99)]
+    gone = [{**card, "phased_out": True} for card in _scutes(60)]
+    for army in ([*walls, *_scutes(1)], gone):
+        request = _swarm(0, 0, 40)
+        request["pilot_state"]["players"][0]["battlefield"].extend(army)
+        assert tactics.overrun(request, request["pilot_state"]) is None
 
 
 @pytest.mark.parametrize(("size", "chosen"), [(99, "land"), (100, "pass")])
-def test_a_seat_with_an_army_goes_to_combat_before_it_adds_more(size: int, chosen: str) -> None:
+def test_a_seat_with_an_army_adds_no_more_lands(size: int, chosen: str) -> None:
     state = _state(actor_board=[_card(f"a{n}", "Scute Swarm", 1, 1) for n in range(size)])
     state["active_player_id"] = state["actor_id"]
     land = _option(
@@ -377,5 +412,7 @@ def test_the_evaluation_counts_mana_and_what_a_commander_costs_by_now() -> None:
         {"object_id": "ring", "name": "Sol Ring", "abilities": ["{T}: Add {C}{C}."]}
     )
     assert tactics.win_chance(richer, me) > before
+    mine["battlefield"][-1] = {"object_id": "ring", "name": "Propaganda", "abilities": []}
+    assert tactics.win_chance(richer, me) == before
     state["commander_status"] = [{"owner_id": me, "commander_tax": 4}]
     assert tactics.win_chance(state, me) < before
