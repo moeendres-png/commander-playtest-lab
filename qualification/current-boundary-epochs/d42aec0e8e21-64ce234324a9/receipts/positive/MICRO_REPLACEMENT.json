@@ -1,0 +1,79 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+  "construction_verdict": "EXACT",
+  "declared_substitution_source": null,
+  "execution_mode": "MIDGAME_LANE_PLACEMENT_OBLIGATION",
+  "fixture_id": "MICRO_REPLACEMENT",
+  "obligation_exercised": {
+    "forbidden_events": [],
+    "obligation_digest": "afd395236e1930860436037bfde2a2de45e1567e2cf99438dc9f06695f761528",
+    "postcondition_binding": "NOT_BOUND_INDIVIDUALLY",
+    "requested_state_digest": "dda405e286b67c7d5a5ac4c831adc6d13fa14fd5cf4814c664cb9332abd8b0bc",
+    "required_events": [
+      "damage_would_be:P2:3",
+      "replacement_effect:double",
+      "damage:P2:6"
+    ],
+    "terminal_checks": [
+      "P2 is at 34 life",
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state"
+    ],
+    "terminal_postconditions": [
+      "Single applicable replacement changes 3 damage to 6 before the damage event occurs."
+    ]
+  },
+  "observed_assertion": {
+    "forbidden_events": {},
+    "terminal_facts": {
+      "P2 is at 34 life": true,
+      "the engine's declared attacks (and blocks, when requested) are exactly the record's combat_state": true
+    },
+    "token_evidence": {
+      "damage:P2:6": {
+        "events": [
+          9
+        ]
+      },
+      "damage_would_be:P2:3": {
+        "binding": "every Hill Giant on P1's battlefield is 3/3",
+        "observation": "engine terminal observation"
+      },
+      "replacement_effect:double": {
+        "binding": [
+          "Gratuitous Violence is on P1's battlefield",
+          "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:micro-3power, target_player=P2, amount=6, combat=True",
+          "exactly 1 DAMAGED_PLAYER event(s) with target_player=P2"
+        ],
+        "parts": [
+          {
+            "binding": "Gratuitous Violence is on P1's battlefield",
+            "observation": "engine terminal observation"
+          },
+          {
+            "binding": "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:micro-3power, target_player=P2, amount=6, combat=True",
+            "events": [
+              9
+            ]
+          },
+          {
+            "binding": "exactly 1 DAMAGED_PLAYER event(s) with target_player=P2",
+            "events": [
+              9
+            ]
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "15d49230ddb7d9e945246072c6f91c595ddfac2119a09fd8dd0c7cfb7e9fd28d",
+  "runner_digest": "b54ac0cc8b14a796529debadc9de14a4218c57bc517f9c4109d96a06da305048",
+  "runtime_receipt_digest": "3019ccb50d45d9387928f8379dcaca363d6c442445885369fbefdc91b0b0f215",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:placement-obligation#MICRO_REPLACEMENT",
+  "variance_source": null
+}

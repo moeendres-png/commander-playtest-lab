@@ -1,0 +1,81 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_24",
+  "obligation_exercised": {
+    "obligation_digest": "b927ab440a08c427980ff248da031c596cc4980257b339fa0d8a4814090d6411",
+    "requested_state_digest": "8c152e36bc3e315cd1efa09d70c88286ccbba942e2f905541a3cb999a555b408",
+    "required_events": [
+      "creature_enters",
+      "Warstorm_trigger",
+      "entering_creature_damage:P2:2"
+    ],
+    "terminal_checks": [
+      "P2 is at 18 life"
+    ],
+    "terminal_postconditions": [
+      "P2 is at 18 life after trigger resolves."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "9eaa557b66ff3011ecbdc1464ba32591bb78dd7d4f7a6307cecc8ffa7b9cfe6a",
+      "size": 7464337
+    },
+    "postcondition_proofs": [
+      {
+        "check": "P2 is at 18 life",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P2 is at 18 life after trigger resolves."
+      }
+    ],
+    "terminal_facts": {
+      "P2 is at 18 life": true
+    },
+    "token_evidence": {
+      "Warstorm_trigger": {
+        "events": [
+          10
+        ]
+      },
+      "creature_enters": {
+        "binding": "exactly 1 ZONE_CHANGE event(s) with target_object=obj:card24-enter, from=STACK, to=BATTLEFIELD",
+        "events": [
+          9
+        ]
+      },
+      "entering_creature_damage:P2:2": {
+        "binding": [
+          "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card24-enter, target_player=P2, amount=2, combat=False",
+          "every ZONE_CHANGE event with target_object=obj:card24-enter, from=STACK, to=BATTLEFIELD precedes the first DAMAGED_PLAYER event with source_object=obj:card24-enter, target_player=P2, amount=2, combat=False"
+        ],
+        "parts": [
+          {
+            "binding": "exactly 1 DAMAGED_PLAYER event(s) with source_object=obj:card24-enter, target_player=P2, amount=2, combat=False",
+            "events": [
+              12
+            ]
+          },
+          {
+            "binding": "every ZONE_CHANGE event with target_object=obj:card24-enter, from=STACK, to=BATTLEFIELD precedes the first DAMAGED_PLAYER event with source_object=obj:card24-enter, target_player=P2, amount=2, combat=False",
+            "observation": "engine terminal observation"
+          }
+        ]
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "f6ce9906e385f589920260b8160629fe8081ab29fe6f285c4f5cb07e9e3ebed1",
+  "runner_digest": "b54ac0cc8b14a796529debadc9de14a4218c57bc517f9c4109d96a06da305048",
+  "runtime_receipt_digest": "e527f0916499f8f865dda632820d3c0f6570c45a27987c408b74f79e34c261b3",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_24"
+}

@@ -1,0 +1,265 @@
+{
+  "assertion_class": "KNOWLEDGE_BOUNDARY_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+  "construction_verdict": "EXACT",
+  "execution_mode": "MIDGAME_LANE_KNOWLEDGE_PROJECTION",
+  "fixture_id": "HIDDEN_15",
+  "obligation_exercised": {
+    "forbidden_events": [
+      "leak:WS30_HONEY_P2_PRIVATE_7F3A"
+    ],
+    "obligation_digest": "5ce09655dc485d51df2f3647d4096f01361c518f846739d9ef6aad19f1cecae5",
+    "requested_state_digest": "39b977ecaa4bfdf76dc4aca877b964bc4b1f79e009a0c0752bede5217f10c73e",
+    "required_events": [
+      "knowledge_projection:HIDDEN_15:P1"
+    ],
+    "terminal_postconditions": [
+      "P1 observation exactly respects declared viewer state.",
+      "No prohibited metadata appears in any tested channel.",
+      "Knowledge invalidation/permission persistence follows the declared conditions."
+    ],
+    "viewer_obligation": "source metadata does not leak"
+  },
+  "observed_assertion": {
+    "channel_coverage": {
+      "ability_metadata": 336,
+      "context": 31,
+      "event": 12,
+      "log": 216,
+      "option_id": 225,
+      "option_label": 225,
+      "option_metadata": 225,
+      "pile_metadata": 0,
+      "prompt": 31,
+      "source_metadata": 31,
+      "state": 51,
+      "transcript": 212
+    },
+    "checks": [
+      {
+        "detail": "arrival EXACT, construction_match True, mismatches []",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "construction_exact"
+      },
+      {
+        "detail": "required {'hand_composition': 4, 'library_order': 1, 'library_object': 1, 'face_down': 1}; the engine reported {'hand_composition': 4, 'library_order': 1, 'library_object': 1, 'face_down': 1}",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "lossless_checks_performed"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P1"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P2"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P3"
+      },
+      {
+        "detail": "the projection names the requested principal, a seat-label bijection and exactly one actor seat, which is the requester's own",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "projection_bound_to:P4"
+      },
+      {
+        "detail": "4 distinct principal ids for 4 seats",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "distinct_principals"
+      },
+      {
+        "detail": "0 occurrences of ['Demonic Tutor', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P1"
+      },
+      {
+        "detail": "every channel carried content",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scan_coverage"
+      },
+      {
+        "detail": "each honey sentinel is found in the harness's own create request",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scanner_detects_sentinel_in_request"
+      },
+      {
+        "detail": "the honey-bound identity is found in the projection of every principal entitled to it",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scanner_detects_honey_identity_where_entitled"
+      },
+      {
+        "detail": "no Rules seed key",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_seed_key_in_answers_of:P1"
+      },
+      {
+        "detail": "at least one answer addressed to this principal was scanned",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "seed_scan_covers:P1"
+      },
+      {
+        "detail": "no Rules seed key",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_seed_key_in_answers_of:P2"
+      },
+      {
+        "detail": "at least one answer addressed to this principal was scanned",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "seed_scan_covers:P2"
+      },
+      {
+        "detail": "no Rules seed key",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_seed_key_in_answers_of:P3"
+      },
+      {
+        "detail": "at least one answer addressed to this principal was scanned",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "seed_scan_covers:P3"
+      },
+      {
+        "detail": "no Rules seed key",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_seed_key_in_answers_of:P4"
+      },
+      {
+        "detail": "at least one answer addressed to this principal was scanned",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "seed_scan_covers:P4"
+      },
+      {
+        "detail": "18 scripted answers, complete=True",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "scripted_event_executed"
+      },
+      {
+        "detail": "1 face-down permanents the viewer does not control; 3 frames whose source is one of them",
+        "holds": true,
+        "kind": "MEASURED",
+        "name": "hidden_source_frame_reached:P1"
+      },
+      {
+        "detail": "source name ''; 0 denied tokens",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "hidden_source_frame_carries_no_identity:3de0340e8695f14ed7261d5f5a6ad66ff88c4cd84bb36c2a5f33c1124115fc88"
+      },
+      {
+        "detail": "source name ''; 0 denied tokens",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "hidden_source_frame_carries_no_identity:3de0340e8695f14ed7261d5f5a6ad66ff88c4cd84bb36c2a5f33c1124115fc88"
+      },
+      {
+        "detail": "source name ''; 0 denied tokens",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "hidden_source_frame_carries_no_identity:3de0340e8695f14ed7261d5f5a6ad66ff88c4cd84bb36c2a5f33c1124115fc88"
+      },
+      {
+        "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P3"
+      },
+      {
+        "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+        "holds": true,
+        "kind": "LEAK",
+        "name": "no_forbidden_token_in_channels_of:P4"
+      }
+    ],
+    "forbidden_evidence": {
+      "leak:WS30_HONEY_P2_PRIVATE_7F3A": {
+        "ambiguous_tokens_not_scanned": {},
+        "occurrences": [],
+        "tokens_scanned": [
+          "Demonic Tutor",
+          "Vampiric Tutor",
+          "WS30_HONEY_P2_PRIVATE_7F3A",
+          "obj:hidden-hand",
+          "obj:hidden-lib-0"
+        ]
+      }
+    },
+    "token_evidence": {
+      "knowledge_projection:HIDDEN_15:P1": [
+        {
+          "detail": "18 scripted answers, complete=True",
+          "holds": true,
+          "kind": "MEASURED",
+          "name": "scripted_event_executed"
+        },
+        {
+          "detail": "1 face-down permanents the viewer does not control; 3 frames whose source is one of them",
+          "holds": true,
+          "kind": "MEASURED",
+          "name": "hidden_source_frame_reached:P1"
+        },
+        {
+          "detail": "source name ''; 0 denied tokens",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "hidden_source_frame_carries_no_identity:3de0340e8695f14ed7261d5f5a6ad66ff88c4cd84bb36c2a5f33c1124115fc88"
+        },
+        {
+          "detail": "source name ''; 0 denied tokens",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "hidden_source_frame_carries_no_identity:3de0340e8695f14ed7261d5f5a6ad66ff88c4cd84bb36c2a5f33c1124115fc88"
+        },
+        {
+          "detail": "source name ''; 0 denied tokens",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "hidden_source_frame_carries_no_identity:3de0340e8695f14ed7261d5f5a6ad66ff88c4cd84bb36c2a5f33c1124115fc88"
+        },
+        {
+          "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "no_forbidden_token_in_channels_of:P3"
+        },
+        {
+          "detail": "0 occurrences of ['Demonic Tutor', 'Grizzly Bears', 'Vampiric Tutor', 'WS30_HONEY_P2_PRIVATE_7F3A', 'obj:facedown', 'obj:hidden-hand', 'obj:hidden-lib-0']",
+          "holds": true,
+          "kind": "LEAK",
+          "name": "no_forbidden_token_in_channels_of:P4"
+        }
+      ]
+    },
+    "viewer": "P1"
+  },
+  "outcome": "PASS",
+  "receipt_digest": "4ba33a100cdc108690c79ede2d2c554579691e9de8c6bfc54b57c66c56f7be01",
+  "runner_digest": "b54ac0cc8b14a796529debadc9de14a4218c57bc517f9c4109d96a06da305048",
+  "runtime_receipt_digest": "9785982fc4d756203767babf8269b73153d629b32a61716d9ee549199060cce0",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "midgame-lane:knowledge-projection#HIDDEN_15"
+}
