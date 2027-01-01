@@ -527,10 +527,10 @@ def seat_pilot_fingerprint(style: float) -> str:
     from commander_lab.models import PilotStrength
 
     from .pilot_fingerprint import pilot_fingerprint
-    from .play import POLICY_VERSION
+    from .play import studio_policy_version
 
     return pilot_fingerprint(
-        policy_version=POLICY_VERSION,
+        policy_version=studio_policy_version(),
         strength=PilotStrength.NEAR_OPTIMAL_HEURISTIC.value,
         style=style,
     )

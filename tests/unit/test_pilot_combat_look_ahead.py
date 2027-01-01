@@ -19,6 +19,7 @@ import pytest
 from commander_lab.engine.rules import full_game
 from commander_lab.engine.rules.full_game_pilot import tactics
 from commander_lab.engine.rules.full_game_pilot.common import FullGameProtocolError
+from commander_lab.studio import launch, play
 from tests.unit.test_full_game_pilot_judgment import _PASS, _card, _policy, _request, _state
 from tests.unit.test_pilot_block_rounds import _declare, _frame
 
@@ -225,3 +226,37 @@ def test_the_duel_passes_probes_through_the_pipes_of_a_pilot_process() -> None:
     assert process.ask({"kind": "decide"}, Probe()) == {"answer": {"x": 1}}
     sent = [json.loads(line) for line in Pipes.stdin.getvalue().splitlines()]
     assert sent == [{"kind": "decide"}, {"probe_id": "p"}, {"refused": "stale"}]
+
+
+def test_play_and_series_look_ahead_and_name_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jar = tmp_path / "bridge.jar"
+    jar.write_bytes(b"x")
+    flag, off_flag = (
+        full_game.TACTICAL_PROBE_FLAG,
+        f"-D{full_game.TACTICAL_PROBE_PROPERTY}=false",
+    )
+
+    def commands(*options: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        base = ("java", *options, "-jar", str(jar), "full-game")
+        monkeypatch.setenv(launch.ENGINE_COMMAND_ENV, " ".join(base))
+        series = launch.series_engine(tmp_path, 3)
+        interactive = launch.interactive_bridge_command(base)
+        assert interactive is not None and series is not None
+        assert launch.interactive_bridge_command(interactive) == interactive
+        return interactive, series.command
+
+    monkeypatch.delenv(launch.ENGINE_COMMAND_ENV, raising=False)
+    assert play.studio_policy_version() == play.POLICY_VERSION
+    for command in commands():
+        assert command.count(flag) == 1
+        assert play.policy_version_of(command) == play.studio_policy_version()
+    ahead = play.header_pilot_fingerprint()
+    # switched off in the environment: the plain pilots, under their own name everywhere
+    for command in commands(off_flag):
+        assert flag not in command
+        assert play.policy_version_of(command) == play.studio_policy_version()
+    assert play.studio_policy_version() == play.PLAIN_POLICY_VERSION != play.POLICY_VERSION
+    # two policies, two pilots: nothing counts the two kinds of games together
+    assert play.header_pilot_fingerprint() != ahead

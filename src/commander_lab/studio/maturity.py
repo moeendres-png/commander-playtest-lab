@@ -75,7 +75,7 @@ from .deck_series import plan_intact, plan_record, read_series_file
 from .games import games_folder
 from .look_design import EXACT, FUTILITY_STOP, sequential_p_value
 from .pilot_fingerprint import pilot_fingerprint
-from .play import POLICY_VERSION
+from .play import studio_policy_version
 from .store import StudioStore
 from .table_spec import STRENGTH
 from .tam_import import TAM_COMMANDER_NAME
@@ -994,7 +994,7 @@ def _plan_fingerprint(record: Mapping[str, object] | None) -> str | None:
         and math.isfinite(float(raw_style))
         else None
     )
-    return pilot_fingerprint(policy_version=POLICY_VERSION, strength=strength, style=style)
+    return pilot_fingerprint(policy_version=studio_policy_version(), strength=strength, style=style)
 
 
 def deck_maturity(

@@ -1666,7 +1666,8 @@ def _note_free_mulligans(policy: object, free_mulligans: int | None) -> None:
         policy.free_mulligans = free_mulligans
 
 
-TACTICAL_PROBE_FLAG = "-Dcommanderlab.fullGame.tacticalProbe=true"
+TACTICAL_PROBE_PROPERTY = "commanderlab.fullGame.tacticalProbe"
+TACTICAL_PROBE_FLAG = f"-D{TACTICAL_PROBE_PROPERTY}=true"
 
 
 class BridgeCombatProbe:
@@ -2949,6 +2950,7 @@ __all__ = [
     "FULL_GAME_STARTUP_BACKOFF_SECONDS",
     "MAX_FREE_MULLIGANS",
     "TACTICAL_PROBE_FLAG",
+    "TACTICAL_PROBE_PROPERTY",
     "VALID_RANGE_OF_INFLUENCE",
     "XMAGE_FULL_GAME_COMMAND_ENV",
     "ExternalPilotDecisionPolicy",

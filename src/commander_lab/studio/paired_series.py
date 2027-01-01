@@ -81,7 +81,12 @@ from .launch import (
     bridge_jar_sha256 as command_bridge_jar_sha256,
 )
 from .look_design import LEGACY_DESIGN, LookDesign, design_from, exact_design
-from .play import POLICY_VERSION, header_pilot_fingerprint, snapshot_deck_hash, snapshot_revision_id
+from .play import (
+    header_pilot_fingerprint,
+    snapshot_deck_hash,
+    snapshot_revision_id,
+    studio_policy_version,
+)
 from .series_record import (
     DETERMINISM_VIOLATION,
     ManifestMismatch,
@@ -1616,7 +1621,7 @@ class PairedSeriesJob:
         self._expected_pilot = (
             f"fp:{header_pilot_fingerprint()}" if self._real_engine_path else None
         )
-        self._expected_decision_policy = POLICY_VERSION if self._real_engine_path else None
+        self._expected_decision_policy = studio_policy_version() if self._real_engine_path else None
         #: Plan-bound game keys of the running player (#2226): set in ``run``
         #: from the window player's planned tasks; None (no binding) before
         #: that, so a reused game can never verify unbound.
@@ -3492,7 +3497,7 @@ class PairedSeriesManager:
                         _qualification_status if isinstance(_qualification_status, str) else None
                     ),
                     expected_pilot=f"fp:{header_pilot_fingerprint()}",
-                    expected_decision_policy=POLICY_VERSION,
+                    expected_decision_policy=studio_policy_version(),
                     series_id=safe_id,
                 )
 

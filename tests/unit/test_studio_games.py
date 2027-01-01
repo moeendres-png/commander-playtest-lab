@@ -316,8 +316,7 @@ def test_engine_command_comes_from_the_environment_or_the_data_folder(
     assert launch.engine_state(tmp_path)["ready"] is True
     monkeypatch.setattr(launch, "_java_major", lambda java: 21)
     assert launch.engine_command(tmp_path) == (
-        "/usr/bin/java", "-Xmx3g", "-Dcommanderlab.fullGame.tacticalProbe=true",
-        "-jar", str(jar), "full-game",
+        "/usr/bin/java", "-Xmx3g", "-jar", str(jar), "full-game",
     )  # fmt: skip
     monkeypatch.setenv(launch.ENGINE_COMMAND_ENV, "java -jar 'my bridge.jar' full-game")
     assert launch.engine_command(tmp_path) == ("java", "-jar", "my bridge.jar", "full-game")

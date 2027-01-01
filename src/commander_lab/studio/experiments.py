@@ -55,7 +55,7 @@ from .deck_series import (
 from .games import games_folder
 from .launch import _precons, bridge_jar_sha256, engine_state
 from .pilot_fingerprint import pilot_fingerprint
-from .play import POLICY_VERSION, snapshot_deck_hash
+from .play import snapshot_deck_hash, studio_policy_version
 from .run_modes import (
     RUN_MODE_PRESETS as RUN_MODE_PRESETS,
 )
@@ -239,7 +239,7 @@ def resolve_plan(
         **plan.table.canonical(),
         "opponent_hashes": [_opponent_hash(store, ref) for ref in plan.table.opponents],
         "pilot_fingerprint": pilot_fingerprint(
-            policy_version=POLICY_VERSION,
+            policy_version=studio_policy_version(),
             strength=plan.table.pilot.strength,
             style=plan.table.pilot.style,
         ),
