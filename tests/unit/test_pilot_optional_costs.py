@@ -381,3 +381,34 @@ def test_a_spell_that_failed_with_its_kicker_is_tried_again_without_it() -> None
     assert window(7) == "pass"  # it fails without the kicker too: not again this turn
     board["turn_number"] = int(board.get("turn_number") or 0) + 1
     assert (window(8), kicker(9)) == ("cast", "yes")  # a new turn, a new try
+
+
+# --- optional triggers that feed each other ----------------------------------------------
+
+
+def test_a_seat_ends_an_optional_trigger_loop() -> None:
+    # Two Enduring Scalelords: each counter on one asks for a counter on the other, without end.
+    prompts = [
+        "Whenever one or more +1/+1 counters are put on another creature you control, you may "
+        f"put a +1/+1 counter on Enduring Scalelord [{short}]."
+        for short in ("8a8", "1c2")
+    ]
+    source = {
+        "ability_type": "triggered_nonmana",
+        "source_name": "Enduring Scalelord",
+        "ability_original_id": "scalelord-trigger",
+    }
+    board = _board(*[_SWAMP] * 3)
+    board["turn_number"] = 30
+    policy = _policy()
+    offsets = iter(range(1, 1000))
+
+    def answer(prompt: str, outcome: str = "benefit") -> str:
+        request = _ask(prompt, board, source, outcome=outcome, offset=next(offsets))
+        return str(policy.decide(request)["selected_option_ids"][0])
+
+    for _ in range(50):
+        assert [answer(prompt) for prompt in prompts] == ["yes", "yes"]
+    assert [answer(prompt) for prompt in prompts] == ["no", "no"]
+    board["turn_number"] = 31
+    assert answer(prompts[0]) == "yes"

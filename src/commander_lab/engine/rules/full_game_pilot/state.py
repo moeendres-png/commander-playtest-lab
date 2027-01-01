@@ -179,6 +179,8 @@ class _PolicyState:
         self._equipped_to: dict[tuple[int, str], tuple[object, str]] = {}
         # Wild Ricochet: per seat, the turn and how many copies the seat re-aimed that turn.
         self._retarget_yes: dict[int, tuple[object, int]] = {}
+        # Per seat, the turn and how often it said Yes to each optional trigger in it.
+        self._may_trigger_yes: dict[int, tuple[object, Counter[tuple[str, str]]]] = {}
         self._counter_growth_declines: dict[int, tuple[str, int, int, int]] = {}
         self._counter_draw_refusals: dict[int, tuple[str, int, int, int]] = {}
         self._selection_ended: set[int] = set()
@@ -280,7 +282,7 @@ class _PolicyState:
         Never clears cross-step/cross-turn state (``_turn_actions``, ``_failed_payments``,
         ``_own_cast_names``, ``_equipped_to``, ``_mulligan_count``, ``_free_cast_failed``,
         ``_free_cast_refused``, ``_counter_growth_declines``, ``_counter_draw_refusals``,
-        ``_priority_latched``, ``_retarget_yes``, ``_mana_hold``,
+        ``_priority_latched``, ``_retarget_yes``, ``_may_trigger_yes``, ``_mana_hold``,
         ``_mana_last_fingerprint``, ``_mana_repeat_count``).
         """
         self._priority_cost_facts.pop(seat, None)

@@ -9,6 +9,7 @@ import json
 import math
 import random
 import re
+from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
@@ -96,6 +97,11 @@ _LIFE_DIG_CAP = 3
 # turn, like a player who has a reason to; the rest keep the targets they were copied with.
 _RETARGET_PROMPT = re.compile(r"\AChange this \d+ of \d+ targets?: ")
 _RETARGET_TURN_CAP = 4
+# Two Enduring Scalelords ("whenever counters are put on another creature you control, you may put
+# a +1/+1 counter on" it) trigger each other for as long as their seat says Yes, and the damage of
+# Shalai and Hallar waits below them on the stack: the game never went on (duel seed 97962477). A
+# player who may repeat a loop names a number (CR 732.2); a seat stops after this many per turn.
+_MAY_TRIGGER_TURN_CAP = 50
 _CONTINUE_SELECTION_LABEL = "continue the selection"
 
 # A commander returned to hand costs no tax; the command zone is for the other destinations.
@@ -1253,8 +1259,21 @@ class _ChoiceDecisions(_PaymentDecisions):
                 )
             )
         )
+        trigger_key = None
+        if (
+            isinstance(source_object, dict)
+            and source_object.get("ability_type") == "triggered_nonmana"
+        ):
+            trigger_key = (self._boolean_source_key(source_object), prompt)
+        trigger_turn, trigger_yes = self._may_trigger_yes.get(seat, (None, Counter()))
+        if trigger_turn != state.get("turn_number"):
+            trigger_yes = Counter()
+        loop_yes_blocked = (
+            trigger_key is not None and trigger_yes[trigger_key] >= _MAY_TRIGGER_TURN_CAP
+        )
         yes_withheld = (
-            life_yes_blocked
+            loop_yes_blocked
+            or life_yes_blocked
             or dig_yes_blocked
             or cost_yes_blocked
             or (cap is not None and answered_yes >= cap)
@@ -1426,6 +1445,12 @@ class _ChoiceDecisions(_PaymentDecisions):
                     life_promised,
                     prompt,
                 )
+            elif loop_yes_blocked:
+                _LOG.info(
+                    "may-trigger guard: %d times this turn; declining %r",
+                    _MAY_TRIGGER_TURN_CAP,
+                    prompt,
+                )
             elif dig_yes_blocked:
                 _LOG.info(
                     "life-dig guard: %d consecutive digs for %s; declining %r",
@@ -1526,6 +1551,9 @@ class _ChoiceDecisions(_PaymentDecisions):
         self._free_cast_failed[seat] = (turn, failed)
         if _EXILED_PLAY_PROMPT.fullmatch(prompt) and values[raw_id] and play_key is not None:
             self._exiled_play_attempt[seat] = play_key
+        if trigger_key is not None and values[raw_id]:
+            trigger_yes[trigger_key] += 1
+            self._may_trigger_yes[seat] = (turn, trigger_yes)
         if retarget and values[raw_id]:
             self._retarget_yes[seat] = (turn, retargeted + 1)
         if _LIFE_DIG_PROMPT.match(prompt) and values[raw_id]:
