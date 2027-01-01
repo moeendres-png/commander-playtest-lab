@@ -44,6 +44,8 @@ Partien: `pilot_combat_look_ahead_2680_20270101.games.json`.
 Nach der Bestätigung änderten sich am Piloten nur Typangaben, die Wahl des Passens über den Optionstyp statt
 über die Position und die Art, wie der Schalter gesetzt wird. In der Bridge kamen `transient` an einem Feld
 und die Korrekturen von `main` dazu.
+Gegenprobe mit dem endgültigen Code: Die ersten zwei Paare der Bestätigung (4 Partien) sind Entscheidung für
+Entscheidung gleich.
 
 ## Gleichheit und Wiederholbarkeit
 

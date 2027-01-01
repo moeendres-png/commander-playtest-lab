@@ -55,10 +55,7 @@ import run_real_4p_full_game_smoke as smoke  # noqa: E402
 from commander_lab.agents import derive_deck_plan  # noqa: E402
 from commander_lab.candidates.models import FutureXmageScenario  # noqa: E402
 from commander_lab.engine.rules.fast_jvm_options import fast_jvm_options  # noqa: E402
-from commander_lab.engine.rules.full_game import (  # noqa: E402
-    TACTICAL_PROBE_FLAG,
-    XmageFullGameRunner,
-)
+from commander_lab.engine.rules.full_game import XmageFullGameRunner  # noqa: E402
 from commander_lab.engine.rules.project import load_rules_deck_snapshot  # noqa: E402
 from commander_lab.models import RulesDeckInput  # noqa: E402
 
@@ -388,6 +385,9 @@ def _commit(tree: Path) -> dict[str, object]:
 
 
 def run(args: argparse.Namespace) -> int:
+    # imported late: a pilot process runs this file with the tree of an older pilot
+    from commander_lab.engine.rules.full_game import TACTICAL_PROBE_FLAG
+
     decks = sorted(
         path.relative_to(ROOT).as_posix()
         for folder in args.decks
