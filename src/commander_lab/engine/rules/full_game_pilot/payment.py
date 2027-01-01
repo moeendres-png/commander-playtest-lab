@@ -127,6 +127,17 @@ def _spends_life(prompt: str, source_object: object) -> bool:
 # Spells that do something at X = 0, so a cast with nothing left for X is a real play: Chalice of
 # the Void (counters {0} spells), Engineered Explosives (destroys tokens and {0} permanents).
 _ZERO_X_SPELLS = frozenset({"chalice of the void", "engineered explosives"})
+
+
+def _costs_x_life(name: str) -> bool:
+    """Whether casting this card costs X life; an ability that asks for X life is not that."""
+    facts = card_facts(name)
+    return (
+        facts is not None
+        and "additional cost to cast this spell, pay x life" in facts.oracle_text.casefold()
+    )
+
+
 # An activated ability that adds mana ("{T}: Add {R}."): the cost, a colon, "Add".
 _ADDS_MANA_RULE = re.compile(r":\s*add\s", re.IGNORECASE)
 # A loyalty ability ("+1: Add {R}{R}.", Chandra, Torch of Defiance) is never a mana ability (CR
@@ -834,12 +845,14 @@ class _PaymentDecisions(_PolicyState):
     def _extra_cost_failed_before(
         self, seat: int, state: dict[str, Any], source_object: object
     ) -> bool:
-        """Whether this spell already failed with an optional cost and no more mana since."""
+        """Whether this spell failed with an optional cost this turn and no more mana since."""
         if not isinstance(source_object, dict) or source_object.get("ability_type") != "spell":
             return False
         failed = self._extra_cost_failed.get(seat, {}).get(self._last_priority_label.get(seat, ""))
         return (
-            failed is not None and self._available_mana(self._actor(state), state=state) <= failed
+            failed is not None
+            and failed[0] == state.get("turn_number")
+            and self._available_mana(self._actor(state), state=state) <= failed[1]
         )
 
     def _discount_cast_without_target(
@@ -1633,7 +1646,10 @@ class _PaymentDecisions(_PolicyState):
         )
         if self._extra_cost_taken.pop(seat, None) == label:
             # Maybe only the kicker was too much: the spell stays on offer, without it.
-            self._extra_cost_failed.setdefault(seat, {})[label] = visible
+            self._extra_cost_failed.setdefault(seat, {})[label] = (
+                state.get("turn_number"),
+                visible,
+            )
             return
         turn = state.get("turn_number")
         failed = self._failed_payments.get(seat)
@@ -1860,6 +1876,16 @@ class _PaymentDecisions(_PolicyState):
                 # "As an additional cost to cast this spell, pay X life": without a limit the seat
                 # paid all its life and lost (Fire Covenant, Toxic Deluge).
                 affordable_max = self._life_x_cap(state, source_object)
+            elif (
+                affordable_max is not None
+                and isinstance(source_object, dict)
+                and _costs_x_life(str(source_object.get("source_name") or ""))
+            ):
+                # Bond of Agony: the X paid in mana is the X paid in life.
+                life_max = self._life_x_cap(state, source_object)
+                affordable_max = min(
+                    affordable_max, affordable_max if life_max is None else life_max
+                )
             if affordable_max is not None:
                 domain["affordable_max"] = affordable_max
         elif (
@@ -2144,8 +2170,8 @@ class _PaymentDecisions(_PolicyState):
         facts = card_facts(name)
         if facts is None or name.casefold() in _ZERO_X_SPELLS:
             return False
-        if "pay x life" in facts.oracle_text.casefold():
-            return self._life_x_cap(state, metadata) == 0
+        if _costs_x_life(name) and self._life_x_cap(state, metadata) == 0:
+            return True
         symbols = facts.mana_cost.upper().count("{X}")
         non_x = _option_non_x_mana_value(metadata)
         if symbols < 1 or non_x is None:

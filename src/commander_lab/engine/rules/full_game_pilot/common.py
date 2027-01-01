@@ -344,8 +344,9 @@ def _multikicker_offer(prompt: str) -> _MultikickerOffer | None:
 
 
 # The mana a Yes commits the seat to: "Pay Kicker {3}{B} ?", "Pay 2 times Multikicker {2} ?",
-# "Pay Entwine {2}{R} ?" (also Buyback, Replicate, Squad), the may-trigger "Pay {5} and tap all creatures ...?" and "{3}, Pay 3 life?". "Pay 2 life instead of
-# {B}?" and "Pay 1 life and look ...?" name no mana first and do not match.
+# "Pay Entwine {2}{R} ?" (also Buyback, Replicate, Squad), the may-trigger "Pay {5} and tap all
+# creatures ...?" and "{3}, Pay 3 life?". "Pay 2 life instead of {B}?" and "Pay 1 life and look
+# ...?" name no mana first and do not match.
 _OPTIONAL_COST_RE = re.compile(
     r"\A\s*(?:Pay\s+(?:\d+\s+times?\s+)?(?:[A-Z][a-z]+\s+)?)?(?P<cost>(?:\{[^{}]+\})+)"
 )

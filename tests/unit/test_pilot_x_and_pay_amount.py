@@ -140,6 +140,28 @@ def test_a_spell_paid_with_life_is_withheld_when_no_life_is_to_spare() -> None:
     assert _policy()._x_spell_without_x(option, _life(20, 3)) is False
 
 
+def test_an_ability_that_asks_for_x_life_does_not_hold_back_its_card() -> None:
+    low = _life(9, 3)
+    tymna = _spell_option("Tymna the Weaver", white=1, black=1, generic=1)
+    assert _policy()._x_spell_without_x(tymna, low) is False
+    # Killing Wave asks the others for life; its own X is mana.
+    wave = _spell_option("Killing Wave", black=1)
+    assert _policy()._x_spell_without_x(wave, low) is False
+    assert _policy()._x_spell_without_x(wave, {**_lands(1)}) is True
+
+
+def test_an_x_paid_in_mana_and_life_respects_both() -> None:
+    bond = _spell_option("Bond of Agony", black=1)
+    rich = _lands(14)
+    rich["players"][0]["life"] = 12
+    request = _announce("Announce the value for {X}", rich, "Bond of Agony")
+    assert _policy().decide(request)["numeric_choice"] == 2
+    rich["players"][0]["life"] = 40
+    assert _policy()._x_spell_without_x(bond, _lands(1)) is True
+    assert _policy()._x_spell_without_x(bond, rich) is False
+    assert _policy().decide(request)["numeric_choice"] == 14  # life to spare: mana decides
+
+
 # --- X spells with nothing left for X ---------------------------------------------------
 
 

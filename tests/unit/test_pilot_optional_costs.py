@@ -379,3 +379,5 @@ def test_a_spell_that_failed_with_its_kicker_is_tried_again_without_it() -> None
     assert (window(1), kicker(2), payment(3)) == ("cast", "yes", "cancel")
     assert (window(4), kicker(5), payment(6)) == ("cast", "no", "cancel")
     assert window(7) == "pass"  # it fails without the kicker too: not again this turn
+    board["turn_number"] = int(board.get("turn_number") or 0) + 1
+    assert (window(8), kicker(9)) == ("cast", "yes")  # a new turn, a new try
