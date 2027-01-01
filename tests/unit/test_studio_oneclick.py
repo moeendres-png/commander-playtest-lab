@@ -11,7 +11,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import shutil
 import sqlite3
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -68,7 +71,7 @@ World = tuple[oc.Umgebung, FakeRun, list[str]]
 
 
 def STATUS(cmd: list[str]) -> bool:
-    return cmd[3:] == ["status", "--porcelain"]
+    return cmd[3:] == ["status", "--porcelain", "--untracked-files=no"]
 
 
 def has(*words: str) -> Callable[[list[str]], bool]:
@@ -228,7 +231,7 @@ def test_pull_only_on_clean_main_with_upstream(world: World) -> None:
     ("rule", "result"),
     [
         (STATUS, oc.Lauf(0, " M src/x.py\n")),
-        (STATUS, oc.Lauf(0, "?? meine_notiz.txt\n")),
+        (STATUS, oc.Lauf(0, "A  neu.py\n")),
         (has("rev-parse", "--abbrev-ref", "HEAD"), oc.Lauf(0, "feature\n")),
         (has("@{u}"), oc.Lauf(128, "")),
     ],
@@ -242,6 +245,53 @@ def test_no_pull_on_a_dirty_tree_another_branch_or_without_upstream(
     assert oc.aktualisiere_repo(u, bericht, nur_pruefen=False) is False
     assert not run.ran("pull")
     assert bericht.befunde[-1].farbe == oc.GELB
+
+
+def test_own_files_beside_the_program_do_not_stop_an_update(
+    world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With real git: a foreign file stays and the update runs; a changed program file stops it."""
+    u, _run, _out = world
+    git = shutil.which("git")
+    assert git is not None
+    source, clone = tmp_path / "source", tmp_path / "clone"
+
+    def run_git(folder: Path, *args: str) -> None:
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        no_hooks = ["-c", "core.hooksPath=", "-c", "commit.gpgsign=false"]
+        subprocess.run(
+            [git, "-C", str(folder), *identity, *no_hooks, *args], check=True, capture_output=True
+        )
+
+    def publish(text: str) -> None:
+        (source / "program.txt").write_text(text, encoding="utf-8")
+        run_git(source, "add", "program.txt")
+        run_git(source, "commit", "-m", text)
+
+    source.mkdir()
+    run_git(source, "init", "-b", "main")
+    publish("one")
+    run_git(tmp_path, "clone", str(source), str(clone))
+    monkeypatch.setattr(oc, "_REMOTE_URL", re.compile(""))
+    u.repo, u.run, u.which = clone, oc._run_real, lambda name: git if name == "git" else None
+    (clone / "notes.bak").write_text("mine", encoding="utf-8")
+    publish("two")
+    assert oc.aktualisiere_repo(u, oc.Bericht(), nur_pruefen=False) is True
+    assert (clone / "program.txt").read_text(encoding="utf-8") == "two"
+    assert (clone / "notes.bak").read_text(encoding="utf-8") == "mine"
+
+    (source / "notes.bak").write_text("theirs", encoding="utf-8")
+    run_git(source, "add", "notes.bak")
+    run_git(source, "commit", "-m", "same name")
+    bericht = oc.Bericht()
+    assert oc.aktualisiere_repo(u, bericht, nur_pruefen=False) is False
+    assert bericht.befunde[-1].farbe == oc.GELB
+    assert (clone / "notes.bak").read_text(encoding="utf-8") == "mine"
+
+    (clone / "program.txt").write_text("changed here", encoding="utf-8")
+    publish("three")
+    assert oc.aktualisiere_repo(u, oc.Bericht(), nur_pruefen=False) is False
+    assert (clone / "program.txt").read_text(encoding="utf-8") == "changed here"
 
 
 def test_a_moved_head_restarts_the_starter(world: World) -> None:

@@ -276,7 +276,7 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
       h("p", { class: "code", "aria-label": t("Table code", "Tisch-Code") }, table.code),
       link ? h("div", { class: "link-row" }, h("code", {}, link), h("button", { type: "button", onclick: () => copy(link) }, t("Copy", "Kopieren"))) : h("p", { class: "warn" }, t("This computer has no home-network address. Connect it to Wi-Fi or your router.", "Dieser Computer hat keine Adresse im Heimnetz. Verbinde ihn mit dem WLAN oder dem Router.")),
       page.links.length > 1 ? h("details", {}, h("summary", {}, t("Link not opening?", "Link geht nicht auf?")), ...page.links.slice(1).map((other) => h("div", { class: "link-row" }, h("code", {}, other), h("button", { type: "button", onclick: () => copy(other) }, t("Copy", "Kopieren"))))) : null,
-      h("p", { class: "fine muted" }, t("Same Wi-Fi required (no guest network). If Windows asks, allow access for private networks.", "Alle brauchen dasselbe WLAN (kein Gastnetz). Fragt Windows nach, erlaube den Zugriff für private Netzwerke."))));
+      h("p", { class: "fine muted" }, t("Same Wi-Fi required (no guest network). If Windows asks, allow access for the kind of network your Wi-Fi is set to (private or public).", "Alle brauchen dasselbe WLAN (kein Gastnetz). Fragt Windows nach, erlaube den Zugriff für die Art, auf die dein WLAN eingestellt ist (privat oder öffentlich)."))));
   }
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); toast(t("Link copied", "Link kopiert")); }
