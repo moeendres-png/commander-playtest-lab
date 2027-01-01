@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -43,13 +44,18 @@ def _is_land_play(option: Mapping[str, object]) -> bool:
 
 
 def _adds_to_the_board(option: Mapping[str, object]) -> bool:
-    """A land, or a card that fetches lands or makes tokens."""
+    """A land, or a card that brings lands or makes tokens (so also Chulane)."""
     facts = card_facts(str(_metadata(option).get("source_name") or ""))
     return _is_land_play(option) or (
         facts is not None
         and option.get("option_type") not in {"pass_priority", "mana_ability"}
-        and bool(
-            card_roles(facts).keys() & {CardRole.RAMP, CardRole.TOKEN_SOURCE, CardRole.LAND_SYNERGY}
+        and (
+            bool(
+                card_roles(facts).keys()
+                & {CardRole.RAMP, CardRole.TOKEN_SOURCE, CardRole.LAND_SYNERGY}
+            )
+            or re.search(r"search your library.*onto the battlefield", facts.oracle_text, re.I)
+            is not None
         )
     )
 

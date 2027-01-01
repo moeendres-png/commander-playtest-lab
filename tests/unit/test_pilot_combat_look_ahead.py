@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from commander_lab.engine.rules import full_game
-from commander_lab.engine.rules.full_game_pilot import tactics
+from commander_lab.engine.rules.full_game_pilot import priority, tactics
 from commander_lab.engine.rules.full_game_pilot.common import FullGameProtocolError
 from commander_lab.studio import launch, play
 from tests.unit.test_full_game_pilot_judgment import (
@@ -379,7 +379,28 @@ def test_creatures_that_stay_home_do_not_stop_the_others() -> None:
     army = _scutes(100)
     assert len(_crowd([bird, *army])) == 70
     assert len(_crowd([*army[:40], bird, *army[40:]])) == 70
-    assert len(_crowd(army, unable=("a99",))) == 69  # the engine does not let this one go there
+    copter = {**_card("copter", "Smuggler's Copter", 3, 3), "card_types": ["Artifact"]}
+    village = {"object_id": "village", "name": "Treetop Village", "card_types": ["Land"]}
+    assert len(_crowd([village, copter, *army])) == 70  # offered, but not counted as creatures
+    assert len(_crowd(army, unable=("a1",))) == 69  # the engine does not let this one go there
+
+
+def test_the_order_of_the_engine_decides_between_equal_players() -> None:
+    """The engine draws new ids for every game, so sorting by them would not repeat a game."""
+    for ids in (("x", "y"), ("y", "x")):
+        offers = {"a0": tactics._Offer([*ids])}
+        starts = tactics.CombatPlanner._starts(True, offers, _swarm(1, 0, 40))
+        assert starts[1:] == [{"a0": (ids[0],)}, {"a0": (ids[1],)}]
+
+
+def test_which_of_several_equal_creatures_attacks_does_not_hang_on_ids() -> None:
+    for ids in (("x", "y"), ("y", "x")):
+        request = _swarm(0, 0, 1)
+        army = [_card(name, "Scute Swarm", 1, 1) for name in ids]
+        request["pilot_state"]["players"][0]["battlefield"].extend(army)
+        plan = tactics.overrun(request, request["pilot_state"])
+        assert plan is not None
+        assert plan[ids[0]] and not plan[ids[1]]
 
 
 def test_creatures_that_cannot_attack_are_not_counted() -> None:
@@ -400,6 +421,15 @@ def test_a_seat_with_an_army_adds_no_more_lands(size: int, chosen: str) -> None:
     )
     request = _request("priority", [_PASS, land], state)
     assert _policy().decide(request)["selected_option_ids"] == [chosen]
+
+
+@pytest.mark.parametrize(
+    ("name", "adds"),
+    [("Evolving Wilds", True), ("Avenger of Zendikar", True), ("Swords to Plowshares", False)],
+)
+def test_what_counts_as_more_board(name: str, adds: bool) -> None:
+    option = _option("x", "activated_ability", name, source_name=name)
+    assert priority._adds_to_the_board(option) is adds
 
 
 def test_the_evaluation_counts_mana_and_what_a_commander_costs_by_now() -> None:

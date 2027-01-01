@@ -13,6 +13,7 @@ import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from itertools import accumulate
+from operator import itemgetter
 from typing import Protocol
 
 from commander_lab.agents.card_knowledge import card_facts, evasion
@@ -303,8 +304,9 @@ class CombatPlanner:
                 for player in players(state)
                 for item in _items(player.get("battlefield"))
             }
-            defenders = sorted(
-                {t for offer in offers.values() for t in offer.targets if t not in permanents}
+            # In the engine's order: its ids are random, sorting by them would not repeat.
+            defenders = dict.fromkeys(
+                t for offer in offers.values() for t in offer.targets if t not in permanents
             )
             starts += [
                 {
@@ -369,6 +371,7 @@ def overrun(request: Mapping[str, object], state: Mapping[str, object]) -> Decla
             and item.get("summoning_sick") is not True
             and "defender" not in _keywords(item)
         ),
+        key=itemgetter(0),
         reverse=True,
     )
     plans: list[tuple[int, str]] = []
@@ -388,11 +391,14 @@ def overrun(request: Mapping[str, object], state: Mapping[str, object]) -> Decla
             plans.append((len(blockers) + enough, target))
     if not plans:
         return None
-    size, target = min(plans)
+    size, target = min(plans, key=itemgetter(0))  # the first one offered if several are equal
     going = {creature for _power, creature in army[:size]}
+    # Every permanent gets an answer, because lands and Vehicles can be offered as attackers too.
     return {
         creature: (target,) if creature in going else ()
-        for creature in (str(item.get("object_id")) for item in own)
+        for player in players(state)
+        if str(player.get("player_id")) == actor_id
+        for creature in (str(item.get("object_id")) for item in _items(player.get("battlefield")))
     }
 
 
