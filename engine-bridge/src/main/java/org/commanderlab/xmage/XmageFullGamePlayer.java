@@ -330,6 +330,9 @@ final class XmageFullGamePlayer extends PlayerImpl {
      */
     private Integer lifeAfterSpellManaPayment;
 
+    /** The same for the activated ability being decided, read by {@link #reversedChainedLifeCost}. */
+    private Integer lifeAfterActivationManaPayment;
+
     /**
      * #715: the ability the engine passed to the bridge's NON-target choice
      * callback when {@link #emptyNonTargetChoice} was recorded, i.e. the
@@ -863,6 +866,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
         xAnnouncedAbility = null;
         paidSpellAbility = null;
         lifeAfterSpellManaPayment = null;
+        lifeAfterActivationManaPayment = null;
         targetChoiceRequested = false;
         modeChoiceRequested = false;
         acceptedOptionalCostSource = null;
@@ -1233,11 +1237,15 @@ final class XmageFullGamePlayer extends PlayerImpl {
      * {@code AbilityImpl.activate} returns false and {@code playAbility}
      * restores its bookmark (CR 601.2e / 727).
      *
+     * <p>A single promise falls short the same way when a painland tapped in
+     * the mana step took the life (Tekuthal, Inquiry Dominus, #2686).
+     *
      * <p>Engine-held facts, read after the attempt: it is the pilot's
      * ability ({@link #sameActionAbility}); its mana is paid; the FIRST unpaid
-     * cost is a static "pay N life" {@code PayLifeCost} after at least one
-     * paid {@code PayLifeCost}; the life already paid by those plus N exceeds
-     * the life total now; and {@link XmageStateFingerprint} equals the one taken
+     * cost is a static "pay N life" {@code PayLifeCost}; the life already paid
+     * by such costs plus N exceeds the life total, either now or as it was
+     * recorded once the mana was paid ({@link #lifeAfterActivationManaPayment},
+     * the restore gives that life back); and {@link XmageStateFingerprint} equals the one taken
      * before the engine started, so the life total is the one the payments were
      * checked against. A dynamic amount (the text carries no number), a first
      * unpaid cost of another kind or enough life keeps failing closed.
@@ -1267,7 +1275,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
                 break;
             }
         }
-        if (!(unpaid instanceof PayLifeCost) || paidLife <= 0) {
+        if (!(unpaid instanceof PayLifeCost)) {
             return false;
         }
         java.util.regex.Matcher amount = STATIC_LIFE_COST.matcher(unpaid.getText());
@@ -1275,7 +1283,10 @@ final class XmageFullGamePlayer extends PlayerImpl {
             return false;
         }
         int promised = paidLife + Integer.parseInt(amount.group(1));
-        if (getLife() >= promised) {
+        int available = lifeAfterActivationManaPayment == null
+                ? getLife()
+                : Math.min(getLife(), lifeAfterActivationManaPayment);
+        if (available >= promised) {
             return false;
         }
         return stateBefore.equals(XmageStateFingerprint.ofOrNull(game));
@@ -2436,6 +2447,8 @@ final class XmageFullGamePlayer extends PlayerImpl {
             // back, so reversedUnpayableLifeCost cannot read it afterwards.
             if (ability != null && ability == paidSpellAbility) {
                 lifeAfterSpellManaPayment = getLife();
+            } else if (ability != null && sameActionAbility(ability, actingAbility)) {
+                lifeAfterActivationManaPayment = getLife();
             }
         }
     }
