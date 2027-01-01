@@ -274,11 +274,11 @@ def test_own_files_beside_the_program_do_not_stop_an_update(
     run_git(tmp_path, "clone", str(source), str(clone))
     monkeypatch.setattr(oc, "_REMOTE_URL", re.compile(""))
     u.repo, u.run, u.which = clone, oc._run_real, lambda name: git if name == "git" else None
-    (clone / "notes.md").write_text("mine", encoding="utf-8")
+    (clone / "notes.bak").write_text("mine", encoding="utf-8")
     publish("two")
     assert oc.aktualisiere_repo(u, oc.Bericht(), nur_pruefen=False) is True
     assert (clone / "program.txt").read_text(encoding="utf-8") == "two"
-    assert (clone / "notes.md").read_text(encoding="utf-8") == "mine"
+    assert (clone / "notes.bak").read_text(encoding="utf-8") == "mine"
 
     (clone / "program.txt").write_text("changed here", encoding="utf-8")
     publish("three")
