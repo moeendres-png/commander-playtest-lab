@@ -343,6 +343,11 @@ def _multikicker_offer(prompt: str) -> _MultikickerOffer | None:
     return _MultikickerOffer(ordinal=ordinal, per_payment=_prompt_mana_value(prompt))
 
 
+# Creatures from which a game gets too slow to go on as usual: every decision carries the whole
+# board, and each new copy is one more trigger for the next one.
+CROWDED_BOARD = 100
+
+
 # The mana a Yes commits the seat to: "Pay Kicker {3}{B} ?", "Pay 2 times Multikicker {2} ?",
 # "Pay Entwine {2}{R} ?" (also Buyback, Replicate, Squad), the may-trigger "Pay {5} and tap all
 # creatures ...?" and "{3}, Pay 3 life?". "Pay 2 life instead of {B}?" and "Pay 1 life and look

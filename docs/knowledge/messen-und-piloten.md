@@ -68,6 +68,11 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
   Stillstand aus, und am Ende stehen Kerne leer. Das Skript hat kein Zeitlimit je Teil. Lange Läufe
   deshalb in kleine, unabhängige Läufe mit eigener Ausgabedatei und `timeout` teilen;
   `report` fasst die Dateien zusammen.
+- **Ids:** Der Zustand nennt Gegner `op-N`, die Optionen nennen die zufällige Id der Engine. Ein direkter Vergleich
+  passt nie und fällt nicht auf; `resolve_player` übersetzt. Nie nach Ids sortieren, sonst wiederholt sich eine
+  Partie nicht (#2689).
+- **Scheinbare Endlospartie:** Hunderte Kopien (Scute Swarm) machen jede Entscheidung langsam. Erst nachsehen, ob
+  der Platz nur nicht angreift (#2689).
 
 ## Hat geholfen
 
@@ -92,6 +97,10 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
   knapp am Kriterium vorbei, nicht übernommen. Nur etwa eine Entscheidung je Partie ändert sich. Die Proben sind aber ein
   gutes Mittel, um Pilotenfehler zu finden: Ein Zauber, nach dem die Kopie unverändert ist, kam nicht zustande.
   Fünf Fehler sind behoben, ohne messbaren Stärkegewinn (49 Paare, 49,0 % [45,9; 52,0]). Bericht: `docs/analysis-reports/pilot_spell_look_ahead_2686_20270101.md`.
+- **Neue Stellungsbewertung** (#2689, 2027-01-01): 198 von 200 Paaren, 51,9 % [47,9; 55,9], nicht übernommen, obwohl sie den
+  Sieger besser vorhersagt (Log-Loss 1,126 statt 1,146). Besser vorhersagen heißt nicht besser kämpfen: Mana, Steuer und
+  Friedhof ändert ein Kampf kaum. Artefakte und Verzauberungen nach Kartenwert zu zählen half auch der Vorhersage nicht.
+  Zwei Fehler sind behoben. Bericht: `docs/analysis-reports/pilot_board_evaluation_2689_20270101.md`.
 - **Deckplan aus der Precon-Anleitung:** 78 Paare, 50,0 % [43,6; 56,4]. Er ändert Partien, ohne den
   Piloten stärker zu machen, und macht Deckvergleiche damit nur unruhiger (#2487).
 - **Abwerfen nach Kartenwert** (Paket E): 200 Paare, 49,4 % [46,5; 52,1], nicht übernommen (#2487).
