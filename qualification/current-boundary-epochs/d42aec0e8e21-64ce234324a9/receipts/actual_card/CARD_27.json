@@ -1,0 +1,85 @@
+{
+  "assertion_class": "BEHAVIOUR_OBSERVED",
+  "assertion_kind": "POSITIVE_BEHAVIOUR",
+  "candidate": "xmage",
+  "candidate_commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+  "construction_verdict": "EXACT",
+  "execution_mode": "AF07_ACTUAL_CARD_CURRENT_BOUNDARY",
+  "fixture_id": "CARD_27",
+  "obligation_exercised": {
+    "obligation_digest": "1dfbe0a6ff7205d57c91862814ea4016a116162e3aacd05f0333d5f3bbe838b2",
+    "requested_state_digest": "9b8819389687dcffd70042368b089696719fcfe43a8fc3aef95b0fa317587732",
+    "required_events": [
+      "mana_ability:red",
+      "mana_spent_on_shared_type_creature",
+      "scry:1"
+    ],
+    "terminal_checks": [
+      "exactly 1 TRIGGERED_ABILITY event(s) with source_object=obj:card_27-subject",
+      "the engine asked exactly 1 target decision(s) of P1 about '(Scry)'"
+    ],
+    "terminal_postconditions": [
+      "P1 performs exactly one scry 1 from this mana expenditure."
+    ]
+  },
+  "observed_assertion": {
+    "engine_artifact": {
+      "kind": "file",
+      "path": "file:/home/runner/.m2/repository/org/mage/mage/1.4.63/mage-1.4.63.jar",
+      "sha256": "9eaa557b66ff3011ecbdc1464ba32591bb78dd7d4f7a6307cecc8ffa7b9cfe6a",
+      "size": 7464337
+    },
+    "postcondition_proofs": [
+      {
+        "also": [
+          "exactly 1 TRIGGERED_ABILITY event(s) with source_object=obj:card_27-subject"
+        ],
+        "check": "the engine asked exactly 1 target decision(s) of P1 about '(Scry)'",
+        "held": true,
+        "kind": "terminal_check",
+        "postcondition": "P1 performs exactly one scry 1 from this mana expenditure."
+      }
+    ],
+    "terminal_facts": {
+      "exactly 1 TRIGGERED_ABILITY event(s) with source_object=obj:card_27-subject": true,
+      "the engine asked exactly 1 target decision(s) of P1 about '(Scry)'": true
+    },
+    "token_evidence": {
+      "mana_ability:red": {
+        "binding": [
+          "a scripted priority frame selected an engine offer naming 'Path of Ancestry \u2014 {T}: Add one mana'",
+          "a mana payment spent red mana from the pool"
+        ],
+        "parts": [
+          {
+            "binding": "a scripted priority frame selected an engine offer naming 'Path of Ancestry \u2014 {T}: Add one mana'",
+            "decision_frames": [
+              0
+            ]
+          },
+          {
+            "binding": "a mana payment spent red mana from the pool",
+            "observation": "engine terminal observation"
+          }
+        ]
+      },
+      "mana_spent_on_shared_type_creature": {
+        "binding": "at least one TRIGGERED_ABILITY event(s) with source_object=obj:card_27-subject, target_name~=stack ability (When that mana is spent to cast a creature",
+        "events": [
+          9
+        ]
+      },
+      "scry:1": {
+        "binding": "the engine asked exactly 1 target decision(s) of P1 about '(Scry)'",
+        "observation": "engine terminal observation"
+      }
+    },
+    "typed_refusals": []
+  },
+  "outcome": "PASS",
+  "receipt_digest": "29336318f131ce5bba6001af4c1344ca60f82a92c52f210799e928ae60a69656",
+  "runner_digest": "b54ac0cc8b14a796529debadc9de14a4218c57bc517f9c4109d96a06da305048",
+  "runtime_receipt_digest": "93de5e01fb51232cb96e314f4e9981c63d8c701e040b3d111e8ff306cc3bca68",
+  "schema_version": "commander-lab.positive-fixture-receipt/1.0.0",
+  "test_identity": "af07-actual-card-campaign#CARD_27"
+}
