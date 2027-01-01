@@ -78,12 +78,6 @@ collect_changed_files() {
 resolve_changed_tests() {
   local changed_file base_name stem parent_dir parent_name match
   while IFS= read -r changed_file; do
-    # BUILD's Python harness extracts JS helpers in Node. A JS-only change can
-    # break this contract even when the ordinary browser path still works.
-    if [[ "$changed_file" == src/commander_lab/studio/static/app.js ]]; then
-      printf '%s\n' tests/unit/test_studio_english_build_2124.py
-      continue
-    fi
     [[ "$changed_file" == *.py ]] || continue
     base_name="${changed_file##*/}"
     if [[ "$changed_file" == tests/* ]]; then

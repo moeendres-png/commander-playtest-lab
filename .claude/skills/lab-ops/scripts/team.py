@@ -4,7 +4,7 @@
     team.py state                       claims, open board entries and the engine pin (start here)
     team.py claims                      the live claim table, computed from the claim issue
     team.py claim LANE --issues 1,2 --branch B --surface a.py,dir/ [--next TEXT]
-                                        [--shared app.js]  a file several lanes hook into
+                                        [--shared ui.js]   a file several lanes hook into
                                         [--takeover LANE --reason TEXT]   take or update a claim
     team.py pause LANE [--next TEXT]    keep the claim, stop working for now
     team.py release LANE [--next TEXT]  give the claim back (merge, handover, abandonment)

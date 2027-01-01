@@ -1,7 +1,7 @@
-"""Commander Studio: the shared data contract for BUILD, PLAY and SIMULATE.
+"""Commander Studio: the data contract of PLAY and SIMULATE.
 
 See ``docs/OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md``. This package holds the
-local store (collection, deck revisions, source observations) and its importers. It contains
+local store (decks, games, series, card facts) and its importers. It contains
 no Magic rules: deck checks here are data checks, and the pinned Rules Core stays the only
 authority on legality in a game.
 """

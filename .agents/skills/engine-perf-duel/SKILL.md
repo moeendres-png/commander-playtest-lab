@@ -40,7 +40,7 @@ description: >-
 ## Measurement, 600 s Cap & Comparison Rules
 
 1. **Idle CPU & 600 s remote-VM cap:**
-   - Never run `compare-decks`, `scripts/pilot_duel.py`, or `build_studio_web.py` alongside `Mage.Tests` or `pytest --shards=4`.
+   - Never run `compare-decks`, `scripts/pilot_duel.py` alongside `Mage.Tests` or `pytest --shards=4`.
    - Run `Mage.Tests` with `-DforkCount=2 -DreuseForks=true` (`LC_ALL=C.UTF-8`) and `pytest -q --shards=4` standalone so neither hits the 600 s command timeout.
    - **Chunk sizing (no peeking between chunks):**
      - `compare-decks` (`--rotate-seats`): use **16 pairs** (4 seeds × 4 seats = 32 games) with `--workers 4 --games-per-jvm 16` (~410 s, zero mid-chunk JVM restarts).

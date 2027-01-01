@@ -20,8 +20,8 @@ optimization.
   E16 and E18). Counts above the qualified range give `SIMULATED_RESULT`, no qualification.
 - Perfect play or perfect prediction is not assumed or claimed.
 - By explicit Owner decision on 2026-11-10 the simulator is one part of a connected local
-  application, **Commander Studio**: BUILD (deck building on the Owner's collection, highest
-  product priority), PLAY (one human against AI seats) and SIMULATE (AI games, their logs and
+  application, **Commander Studio**: BUILD (deck building, since 2026-12-31 in the separate
+  repositories `owner-build-studio` and `deckbuild-studio`, register E32 and E35), PLAY (one human against AI seats) and SIMULATE (AI games, their logs and
   win rates). Pilots aim at generally strong play with a deck game plan; new series of small
   per-decision measurements are frozen. See
   `docs/OWNER_DECISION_STUDIO_BUILD_PLAY_SIMULATE_20261110.md`; the decisions taken since

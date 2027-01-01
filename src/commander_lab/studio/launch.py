@@ -853,37 +853,6 @@ def preflight_snapshot_cards(label: str, snapshot: dict[str, object]) -> None:
         )
 
 
-def collection_cards_unknown_to_pilots(store: StudioStore) -> list[str]:
-    """Find all cards in the studio collection that are missing from the pilots' card knowledge catalog."""
-    from commander_lab.agents.card_knowledge import card_facts
-
-    rows = store.connection.execute(
-        "SELECT DISTINCT oracle_name FROM card ORDER BY oracle_name"
-    ).fetchall()
-    missing: list[str] = []
-    for r in rows:
-        name = str(r["oracle_name"])
-        if card_facts(name) is None:
-            missing.append(name)
-    return missing
-
-
-def collection_cards_unsupported_by_engine(store: StudioStore) -> list[str]:
-    """Find all cards in the studio collection that the pinned XMage engine does not know."""
-    from commander_lab.studio.deck_book import sim_readiness_status
-
-    rows = store.connection.execute(
-        "SELECT DISTINCT oracle_name FROM card ORDER BY oracle_name"
-    ).fetchall()
-    unsupported: list[str] = []
-    for r in rows:
-        name = str(r["oracle_name"])
-        status = sim_readiness_status(name)
-        if status in {"KNOWN_MISSING_IN_XMAGE", "NO_CARD_FACTS"}:
-            unsupported.append(name)
-    return unsupported
-
-
 def validate_released_seat_count(
     opponent_count: int,
     *,

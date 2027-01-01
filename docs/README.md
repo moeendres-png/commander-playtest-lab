@@ -27,9 +27,7 @@ and bridge are fit for this; it is never edited.
 | `STUDIO_PAGES.md`, `STUDIO_GAME_VIEWER.md` | The pages of the Studio, how decks come in, the commands; the spectator page |
 | `STUDIO_OWNER_PC_SETUP.md`, `STUDIO_ABNAHME_PROTOKOLL.md` | Owner-PC setup prerequisites, preflight and fillable acceptance protocol (AK-1 to AK-8) |
 | `STUDIO_START_EINFACH.md` | One-click start for the Owner (`Studio starten.cmd`): the eight steps and what each red or yellow line means |
-| `STUDIO_STATE_EXPORT_FORMAT.md` | Export format `studio-user-state-1` of the Studio user state: backup, migration path, round-trip check (#1668) |
-| [Handover register 2026-12-14](analysis-reports/handover-register-20261214.md) | Dated inventory of canonical inputs in this repository vs. deliberately local/private material, with hashes and gates (Refs #1656, #2108) |
-| [TAM/Chulane research judgments 2026-12-13](analysis-reports/tam-chulane-judgments-2026-12-13.md) | Canonical provisional judgments ZIP, manifest, counts; no live tier list (Refs #2108) |
+| `STUDIO_STATE_EXPORT_FORMAT.md` | Export format `studio-user-state-3` of the Studio user state: backup, migration path, round-trip check (#1668) |
 | [Studio comparison regression evidence](analysis-reports/studio_large_table_compare_2149_20261209.md) | Dated large-table comparison audit and handoff (Refs #2149) |
 | [PLAY controls at medium widths](analysis-reports/studio_play_mid_width_2157_20261209.md) | Synthetic five- and six-seat viewport measurements (Refs #2157) |
 | [PLAY recorded damage evidence](analysis-reports/studio_recorded_damage_2167_20261209.md) | Archived damage-tape coverage and postgame projection (Refs #2167) |
@@ -37,13 +35,13 @@ and bridge are fit for this; it is never edited.
 | `CURRENT_EXECUTION_AUTHORITY.md` | Who runs what, at which effort (with `AGENTS.md` §6–§8) |
 | `CI_WHICH_CHECK_RUNS_WHEN.md`, `CI_GATES_IMPROVEMENT_PLAN_20261112.md` | Which check starts when; open CI points |
 | `claude/REPIN_RUNBOOK.md` | How the engine pin is moved |
-| [`knowledge/`](knowledge/README.md) | What the agents learned, by topic: engine and bridge, measuring and pilots, ratings, Studio. Read the page of your topic before you start, extend it in the pull request that found something out |
+| [`knowledge/`](knowledge/README.md) | What the agents learned, by topic: engine and bridge, measuring and pilots, Studio. Read the page of your topic before you start, extend it in the pull request that found something out |
 | `claude/SESSION_PLAYBOOK.md` | Session know-how |
 | `engine_setup.md`, `engine_troubleshooting.md` | Install and run the engine (Python setup: `../README.md`) |
 | `engine_adapter_protocol.md` | Bridge protocol (schema: `../schemas/engine_adapter_protocol.schema.json`) |
 | `DECK_VARIANT_WORKFLOW.md`, `CUSTOM_DECKS.md`, `PRECON_VALIDATION.md`, `CARD_COVERAGE.md`, `coverage/` | Deck variants, own decks, precon and card coverage measurements |
 | `performance/` | Dated measurement reports of speed and determinism; each header names pin and commit. Raw data named there is in the Git history up to `a2b9b345819c461f099e9870997cd1cb42857b5d`, except files a sealed record names |
-| `research/`, `studio/`, `analysis-reports/` | Data-derived reports, source catalogs, and code/analysis reports (including the [large-pod usability review](analysis-reports/large_pod_usability_20261208.md)) behind the Studio's data pipeline |
+| `research/`, `analysis-reports/` | Data-derived reports, source catalogs, and code/analysis reports (including the [large-pod usability review](analysis-reports/large_pod_usability_20261208.md)) |
 | `EVIDENCE_INDEX_REQUIREMENTS.md`, `RETENTION_AND_LIFECYCLE_POLICY.md` | Evidence index schema and retention policy |
 | `architecture/`, `architecture_freeze_20261010/`, `owner_decision_*/`, `engine_strategy_*/` | Architecture direction and the decisions that fixed it (XMage only) |
 
