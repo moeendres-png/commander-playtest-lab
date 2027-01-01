@@ -84,8 +84,8 @@ Alle Schritte sind aus den Skripten abgeleitet; keiner wurde auf dem Owner-PC au
    (`src/commander_lab/studio/__main__.py`, `launch.build_appcds_archive`). Das Archiv passt nur
    zur genau dieser Bridge-JAR und muss nach jedem JAR-Wechsel neu gebaut werden;
    `studio doctor` meldet ein fehlendes oder unpassendes Archiv als Warnung.
-7. Daten ins Studio importieren (Sammlung, Decks): `docs/STUDIO_DECKBUILDER.md`
-   (Abschnitte zu `import-all`); nicht Teil dieser Seite.
+7. Kartendaten importieren: `import-scryfall` mit der Scryfall-Datei „Oracle Cards“
+   (`docs/STUDIO_PAGES.md`). Decks kommen danach als Textliste auf den Seiten hinein.
 8. Studio starten (Abschnitt 4), Seite „Partien“ öffnen.
 9. Preflight lesen (Abschnitt 5), danach die Abnahme nach `docs/STUDIO_ABNAHME_PROTOKOLL.md`
    durchführen und protokollieren.
@@ -100,7 +100,7 @@ prüfen (winget-Installation nur nach getipptem „J“), `git pull --ff-only` n
 `.venv` mit `requirements/lock.txt` (nur bei geänderter Prüfsumme), die Bridge-JAR aus dem
 Artefakt von `release-artifacts.yml` über `gh` (Prüfsummen und `ENGINE_PIN.txt` gegen den Pin;
 Rückfall Eigenbau mit Maven nur nach Bestätigung, Pin-Nachweis über `get_provider_version`),
-`build-appcds` bei neuer JAR, `doctor` mit Zusammenfassung, `import-all --from-repo` für Chulane
+`build-appcds` bei neuer JAR, `doctor` mit Zusammenfassung, `import-scryfall`
 bei leerem Datenordner (die Scryfall-Datei muss unter `<Datenordner>\kartendaten\` liegen),
 `serve --open` nach Port-Prüfung. Bedienung und Bedeutung jeder Meldung:
 `docs/STUDIO_START_EINFACH.md`. Auf Windows nicht ausgeführt: der Owner-PC ist der erste echte
@@ -113,7 +113,7 @@ Lauf (ZPAP). Der bisherige Weg bleibt:
 Der Starter prüft Java und JAR, gibt Warnungen aus, bricht aber bei fehlendem Java oder fehlender
 JAR **nicht** ab, und startet `python -m commander_lab.studio serve --open`
 (`scripts/studio_start.ps1`). Der Server hört nur auf `127.0.0.1`, Port 8765 ist der Standard
-(`studio/__main__.py` `--port`; `docs/STUDIO_DECKBUILDER.md`, Abschnitt „Start“). Unter
+(`studio/__main__.py` `--port`; `docs/STUDIO_PAGES.md`). Unter
 Linux/WSL: `scripts/studio_start.sh`.
 
 Warnungen des Starters (Wortlaut aus dem Skript, ohne Umlaute geschrieben):
@@ -148,7 +148,7 @@ Serien 2 bis 8 Sitze nach E18; die Partie-Seite zeigt höchstens 6 Sitze, `MAX_P
 20 Sekunden kein Spiellog entsteht. Daher ist `games\<id>.out` die erste Log-Datei, die ein
 Befund beilegen soll.
 
-**b) „Mit der Engine prüfen“** im Deck-Tab (`POST /api/engine-check`, `studio/engine_check.py`).
+**b) Engine-Prüfung eines Deck-Stands** (`POST /api/engine-check`, `studio/engine_check.py`).
 Drei Ausgänge, nie mehr: `FAIL`, `PASS`, `UNKNOWN`.
 
 | Überschrift | Bedeutung |
@@ -166,11 +166,11 @@ heißt: `engine-bridge/` weicht von der versiegelten Quelle ab (auch durch uncom
 oder der Pin ist weitergezogen; Ergebnisse gelten dann nicht als von der versiegelten Epoche
 gedeckt (`AGENTS.md` §10, Studio bridge gate). `UNKNOWN`: Git-Herkunft nicht prüfbar. Die
 Oberfläche zeigt `BRIDGE_AHEAD_OF_QUALIFICATION` sichtbar in der Partie-, Serien- und
-Verlaufsansicht an (`static/partie.js`, `static/app.js`, `static/paired.js`, `static/ui.js`;
+Verlaufsansicht an (`static/partie.js`, `static/paired.js`, `static/ui.js`;
 #1401 erledigt mit PR #1411). Ob die Darstellung am Owner-PC lesbar und vollständig ist: ZPAP.
 
 `GET /api/engine/missing-cards` (optional `?revision_id=`) listet Karten, die der KI unbekannt oder
-von XMage nicht unterstützt sind, für eine Deck-Revision oder die ganze Sammlung (`web.py`).
+von XMage nicht unterstützt sind, für eine Deck-Revision (`web.py`).
 
 ## 6. Abnahme PLAY (AK-1 bis AK-8): Chulane gegen drei KI-Sitze
 
@@ -186,7 +186,7 @@ Dass dies am Owner-PC vollständig und ohne Hänger durchläuft, ist nicht vom P
 Die konkreten Prüfpunkte und Felder stehen in `docs/STUDIO_ABNAHME_PROTOKOLL.md` (Blöcke B und C):
 
 - **Preflight grün:** Studio starten, „Spielen“ öffnen (kein Hinweis „Die Regel-Engine ... noch
-  nicht eingerichtet“); im Deck-Tab „Mit der Engine prüfen“ für die Chulane-Revision zeigt `PASS`.
+  nicht eingerichtet“); `POST /api/engine-check` zeigt für die Chulane-Revision `PASS`.
 - **Drei vollständige Vierer-Partien (AK-1 bis AK-8):** Chulane gegen drei KI-Sitze (Voreinstellungen
   `precon`, `mixed`, `optimized` aus `launch.POD_PRESETS`), ohne Zeitlimit-Abbruch, bis zum von der
   Engine gemeldeten Spielende. Alle Werte, Herkunftspfade (`games\<game_id>.jsonl.gz`,

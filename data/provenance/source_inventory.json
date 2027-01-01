@@ -221,8 +221,7 @@
       "direct_url": "local:data/research/chulane_corpus",
       "reference_urls": [
         "local:data/research/chulane_corpus/README.md",
-        "https://archidekt.com/terms",
-        "docs/STUDIO_DECKBUILDER.md"
+        "https://archidekt.com/terms"
       ],
       "publisher": "Commander Studio repository archive (harvested from EDHREC and Archidekt)",
       "retrieved_at_utc": null,

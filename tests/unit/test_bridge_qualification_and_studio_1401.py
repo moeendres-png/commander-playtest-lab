@@ -26,9 +26,8 @@ from commander_lab.studio import (
     __main__ as studio_cli,
 )
 from commander_lab.studio import (
-    builder,
     card_outcomes,
-    data_report,
+    deck_book,
     engine_check,
     importers,
     launch,
@@ -464,7 +463,7 @@ def test_schema_17_to_18_migration_and_fail_closed_simulation_readback(tmp_path:
         store.connection.commit()
 
         listed = {
-            r["run_id"]: r for r in builder.list_simulations(store, ["Chulane, Teller of Tales"])
+            r["run_id"]: r for r in deck_book.list_simulations(store, ["Chulane, Teller of Tales"])
         }
         assert listed["old-run"]["bridge_qualification_state"] == BRIDGE_UNKNOWN
         assert listed["old-run"]["covered_by_sealed_epoch"] is False
@@ -475,12 +474,6 @@ def test_schema_17_to_18_migration_and_fail_closed_simulation_readback(tmp_path:
         assert ahead_run["bridge_jar_sha256"] == "c" * 64
         assert ahead_run["bridge_qualification_state"] == BRIDGE_AHEAD
         assert ahead_run["covered_by_sealed_epoch"] is False
-
-        per_card = builder.card_simulations(store, "c-sol", ["Chulane, Teller of Tales"])
-        assert len(per_card) == 1
-        assert per_card[0]["bridge_jar_sha256"] == "c" * 64
-        assert per_card[0]["bridge_qualification_state"] == BRIDGE_AHEAD
-        assert per_card[0]["covered_by_sealed_epoch"] is False
     finally:
         store.close()
 
@@ -636,16 +629,9 @@ def test_reporters_surface_bridge_ahead_of_qualification(
     lines = team.pin_lines(repo)
     assert any(BRIDGE_AHEAD in line for line in lines)
 
-    # Studio API & CLI status + data_report + engine_check
+    # Studio API & CLI status + engine_check
     studio_dir = tmp_path / "studio"
     StudioStore.open(studio_dir).close()
-
-    store = StudioStore.open(studio_dir)
-    try:
-        rep = data_report.data_report(store)
-        assert rep["bridge_qualification"]["status"] == BRIDGE_AHEAD  # type: ignore[index]
-    finally:
-        store.close()
 
     client = TestClient(create_app(studio_dir))
     api_status = client.get("/api/status")
@@ -720,18 +706,16 @@ def test_reporters_surface_bridge_ahead_of_qualification(
 def test_studio_static_ui_bridge_provenance_and_csp_clean() -> None:
     static_dir = Path(__file__).resolve().parents[2] / "src" / "commander_lab" / "studio" / "static"
     ui_js = (static_dir / "ui.js").read_text(encoding="utf-8")
-    app_js = (static_dir / "app.js").read_text(encoding="utf-8")
+    simulieren_js = (static_dir / "simulieren.js").read_text(encoding="utf-8")
     partie_js = (static_dir / "partie.js").read_text(encoding="utf-8")
-    decks_js = (static_dir / "decks.js").read_text(encoding="utf-8")
 
-    # decks.js uses StudioUI.h and StudioUI.api
-    assert "StudioUI.h" in decks_js and "StudioUI.api" in decks_js
     assert "h: el" in ui_js and "api: request" in ui_js
     assert "bridge-qualification-pill" in ui_js
     assert BRIDGE_AHEAD in ui_js
 
-    assert "bridge_jar_sha256" in app_js
-    assert BRIDGE_AHEAD in app_js
+    # the batch view names the bridge state and whether the sealed epoch covers it
+    assert BRIDGE_AHEAD in simulieren_js
+    assert "covered_by_sealed_epoch" in simulieren_js
     assert "bridge_jar_sha256" in partie_js
     assert "covered_by_sealed_epoch" in partie_js
     # No style: "display:..." inline style properties remain in partie.js

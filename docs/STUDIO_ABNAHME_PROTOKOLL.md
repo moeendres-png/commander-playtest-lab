@@ -167,7 +167,7 @@ Gemessen mit `benchmark_xmage_full_games.py run --jar <JAR> --out <OUT>.json --f
 
 | Schritt | Prüfung | Wert (`deck_id` / `revision_id` / `game_id` / `batch_id`) | Herkunft (Datei / Screenshot) | Urteil (`PASS` / `FAIL` / `UNKNOWN`) |
 |---|---|---|---|---|
-| F1 | Deck-Stand im Deckbauer prüfen („Mit der Engine prüfen“) | | Screenshot | `UNKNOWN` |
+| F1 | Deckliste einfügen: wird geprüft und gespeichert | | Screenshot | `UNKNOWN` |
 | F2 | Aus Deck-Stand Partie starten („Mit diesem Stand eine Partie spielen“) | | `games\<game_id>.jsonl.gz` | `UNKNOWN` |
 | F3 | Aus Deck-Stand gepaarte/Batch-Serie starten | | `games\<batch_id>.series.json` | `UNKNOWN` |
 | F4 | Partie und Serie im Deck-Verlauf als `SIMULATED_RESULT` sichtbar (Tierliste unberührt) | | Screenshot | `UNKNOWN` |
