@@ -42,5 +42,7 @@ def test_data_after_the_subcommand_is_not_accepted() -> None:
 
 def test_the_page_table_names_every_page() -> None:
     text = DOC.read_text(encoding="utf-8")
-    for page in (ROOT / "src/commander_lab/studio/static").glob("*.html"):
+    pages = list((ROOT / "src/commander_lab/studio/static").glob("*.html"))
+    assert len(pages) >= 6
+    for page in pages:
         assert f"`{page.name}`" in text, page.name

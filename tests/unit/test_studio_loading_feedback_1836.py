@@ -212,10 +212,12 @@ console.log(JSON.stringify({{
 
 
 def test_the_surfaces_that_wait_wire_the_busy_view() -> None:
-    for filename, markers in {
+    wired = {
         "ui.js": ("createBusyView", "setControlsBusy"),
         "partie.js": ("syncEngineStartBusy", "XMage engine starting", "pass-continue"),
-    }.items():
+    }
+    assert len(wired) == 2
+    for filename, markers in wired.items():
         text = (STATIC / filename).read_text(encoding="utf-8")
         for marker in markers:
             assert marker in text, f"{filename} missing {marker}"

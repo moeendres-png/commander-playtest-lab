@@ -116,6 +116,7 @@ def test_decimals_go_through_the_german_number_helpers() -> None:
 
 def test_bridge_chip_shows_plain_german_with_raw_code_in_tooltip() -> None:
     sources = {n: (STATIC / n).read_text(encoding="utf-8") for n in ("ui.js", "paired.js")}
+    assert len(sources) == 2
     for name, text in sources.items():
         assert "Engine-Stand noch nicht qualifiziert" in text, name
         assert 'label = "BRIDGE_AHEAD_OF_QUALIFICATION"' not in text

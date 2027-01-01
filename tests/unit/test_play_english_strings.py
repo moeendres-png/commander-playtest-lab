@@ -422,7 +422,7 @@ console.log(JSON.stringify({
   known: formatPlayError(known),
   plain: formatPlayError(plain),
   network: formatPlayError(new Error('Failed to fetch')),
-  direct: StudioUI.englishError({ detail: 'commander not in the collection' }),
+  direct: StudioUI.englishError({ detail: 'unknown revision rev@x' }),
 }));
 """
     )
@@ -435,7 +435,7 @@ console.log(JSON.stringify({
     assert out["known"] == "This deck does not exist."
     assert out["plain"] == "Decision is out of date"
     assert out["network"] == "Server not reachable."
-    assert out["direct"] == "The commander is not in the collection."
+    assert out["direct"] == "This revision does not exist."
     for text in out.values():
         assert not _german_markers(str(text)), text
 

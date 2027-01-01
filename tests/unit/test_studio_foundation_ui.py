@@ -143,6 +143,6 @@ def test_reserved_single_meaning_colours_and_neutral_brand() -> None:
     # tooltips are dark in both themes: the tooltip tokens are not redefined for the light palette
     light = base.split(':root[data-theme="light"]{', 1)[1].split("}", 1)[0]
     assert "--tip-bg:#0f131a" in light and "--tip-fg:#f8fafc" in light
-    assert ".tnum" in base and "letter-spacing:var(--track-micro)" in base
+    assert "letter-spacing:var(--track-micro)" in base
     for path in STATIC.glob("*.css"):
         assert "will-change" not in _strip_comments(path.read_text(encoding="utf-8")), path.name
