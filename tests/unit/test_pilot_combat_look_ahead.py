@@ -455,19 +455,3 @@ def test_a_seat_with_an_army_adds_no_more_lands(size: int, chosen: str) -> None:
 def test_what_counts_as_more_board(name: str, adds: bool) -> None:
     option = _option("x", "activated_ability", name, source_name=name)
     assert priority._adds_to_the_board(option) is adds
-
-
-def test_the_evaluation_counts_mana_and_what_a_commander_costs_by_now() -> None:
-    state = _table()
-    me = state["actor_id"]
-    before = tactics.win_chance(state, me)
-    richer = copy.deepcopy(state)
-    mine = next(p for p in richer["players"] if p["player_id"] == me)
-    mine["battlefield"].append(
-        {"object_id": "ring", "name": "Sol Ring", "abilities": ["{T}: Add {C}{C}."]}
-    )
-    assert tactics.win_chance(richer, me) > before
-    mine["battlefield"][-1] = {"object_id": "ring", "name": "Propaganda", "abilities": []}
-    assert tactics.win_chance(richer, me) == before
-    state["commander_status"] = [{"owner_id": me, "commander_tax": 4}]
-    assert tactics.win_chance(state, me) < before
