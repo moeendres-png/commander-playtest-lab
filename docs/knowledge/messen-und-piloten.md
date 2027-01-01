@@ -88,6 +88,10 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - **Vorausschau in der Engine** (#2483): 40 Paare, 48,8 % [37,5; 60,0], rund siebenmal so lange je
   Partie. Der Vorlauf mit 24 Paaren hatte 58,3 % gezeigt. Der neue Anlauf mit besserer
   Stellungsbewertung (#2680) steht oben. Code: Commit `2dd21d5f5`.
+- **Vorausschau für Entfernen und Kontern** (#2686, 2027-01-01): 299 von 300 Paaren, 52,2 % [49,8; 54,5], p = 0,085,
+  knapp am Kriterium vorbei, nicht übernommen. Nur etwa eine Entscheidung je Partie ändert sich. Die Proben sind aber ein
+  gutes Mittel, um Pilotenfehler zu finden: Ein Zauber, nach dem die Kopie unverändert ist, kam nicht zustande.
+  Vier Fehler sind behoben, ohne messbaren Stärkegewinn (99 Paare, 49,2 % [45,5; 53,0]). Bericht: `docs/analysis-reports/pilot_spell_look_ahead_2686_20270101.md`.
 - **Deckplan aus der Precon-Anleitung:** 78 Paare, 50,0 % [43,6; 56,4]. Er ändert Partien, ohne den
   Piloten stärker zu machen, und macht Deckvergleiche damit nur unruhiger (#2487).
 - **Abwerfen nach Kartenwert** (Paket E): 200 Paare, 49,4 % [46,5; 52,1], nicht übernommen (#2487).
