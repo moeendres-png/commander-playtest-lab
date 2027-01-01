@@ -231,7 +231,7 @@ def test_pull_only_on_clean_main_with_upstream(world: World) -> None:
     ("rule", "result"),
     [
         (STATUS, oc.Lauf(0, " M src/x.py\n")),
-        (STATUS, oc.Lauf(0, "?? meine_notiz.txt\n")),
+        (STATUS, oc.Lauf(0, "A  neu.py\n")),
         (has("rev-parse", "--abbrev-ref", "HEAD"), oc.Lauf(0, "feature\n")),
         (has("@{u}"), oc.Lauf(128, "")),
     ],
@@ -278,6 +278,14 @@ def test_own_files_beside_the_program_do_not_stop_an_update(
     publish("two")
     assert oc.aktualisiere_repo(u, oc.Bericht(), nur_pruefen=False) is True
     assert (clone / "program.txt").read_text(encoding="utf-8") == "two"
+    assert (clone / "notes.bak").read_text(encoding="utf-8") == "mine"
+
+    (source / "notes.bak").write_text("theirs", encoding="utf-8")
+    run_git(source, "add", "notes.bak")
+    run_git(source, "commit", "-m", "same name")
+    bericht = oc.Bericht()
+    assert oc.aktualisiere_repo(u, bericht, nur_pruefen=False) is False
+    assert bericht.befunde[-1].farbe == oc.GELB
     assert (clone / "notes.bak").read_text(encoding="utf-8") == "mine"
 
     (clone / "program.txt").write_text("changed here", encoding="utf-8")

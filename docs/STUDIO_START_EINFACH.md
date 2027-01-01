@@ -1,6 +1,6 @@
 # Commander Studio einfach starten
 
-Stand: 2026-11-22, Refs #1519, #1167. Für den Owner-PC (Windows); unter Linux/WSL gilt dasselbe
+Stand: 2027-01-01, Refs #1519, #1167. Für den Owner-PC (Windows); unter Linux/WSL gilt dasselbe
 mit `scripts/studio_oneclick.sh`. Auf dem Owner-PC lief er am
 2027-01-01 aus einem frischen Klon bis „Alles bereit.“; ein Gast trat über die WLAN-Adresse bei (#2643).
 
@@ -41,6 +41,7 @@ Programm-Installationen fragt er trotzdem). Der alte Weg über `scripts/studio_s
 1. Studio starten, unter „Spielen“ auf „Mit Freunden im WLAN spielen“ gehen und den Tisch öffnen.
 2. Fragt Windows nach der Firewall, für die Art erlauben, auf die dein WLAN in Windows eingestellt ist
    („Privat“ oder „Öffentlich“). Eine Freigabe nur für die andere Art lässt deine Freunde nicht herein.
+   „Öffentlich“ gilt auch in fremden WLANs: Dort keinen Tisch öffnen.
 3. Deine Freunde scannen den QR-Code oder tippen den Link ein, geben einen Namen ein und wählen ein Deck. Ein
    eigenes Deck fügen sie als Text ein; vorher wird jede Karte geprüft.
 4. Freie Plätze bekommt die KI. Sind alle bereit, startest du die Partie.
