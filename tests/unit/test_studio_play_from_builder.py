@@ -113,7 +113,8 @@ def test_the_header_names_the_pilot_fingerprint_and_keeps_the_pilot_version(
     prepared = _prepared(own)
     assert prepared.header["pilot"] == "GenericCommanderPilot 1.0.0"
     assert prepared.header["pilot_fingerprint"] == pilot_fingerprint(
-        policy_version=play.POLICY_VERSION, strength="near_optimal_heuristic"
+        policy_version=play.PLAIN_POLICY_VERSION,
+        strength="near_optimal_heuristic",  # no engine command here
     )
     assert HEX64.fullmatch(str(prepared.header["pilot_fingerprint"]))
     assert prepared.scenario.pilot_version == play.PILOT_VERSION == "1.0.0"

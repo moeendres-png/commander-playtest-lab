@@ -24,6 +24,7 @@ from commander_lab.engine.rules.full_game import (
     FULL_GAME_DECISION_PROTOCOL_VERSION,
     FULL_GAME_EVIDENCE_CLASS,
     FULL_GAME_LANE,
+    TACTICAL_PROBE_PROPERTY,
     FullGameConformanceError,
     FullGameProtocolError,
 )
@@ -1721,6 +1722,12 @@ def test_real_engine_seed_2123004_survives_nested_mana_cancellation(
     from commander_lab.studio import launch
 
     _engine_or_skip(tmp_path)
+    # Turn 33 / response 468 belongs to the game the pilots without the combat look-ahead play
+    # (#2680): with it the opponents attack otherwise and the nested payment never comes up.
+    command = launch.engine_command(tmp_path)
+    assert command is not None
+    plain = (command[0], f"-D{TACTICAL_PROBE_PROPERTY}=false", *command[1:])
+    monkeypatch.setenv(ENGINE_ENV, launch.command_text(plain))
     monkeypatch.setenv("ENGINE_RUNTIME_DIRECTORY", str(tmp_path / "engine-runtime"))
     root = Path(__file__).resolve().parents[2]
     # Keep the pre-E31 2026-10-31 list so turn 33 / response 468 reproduces identically,

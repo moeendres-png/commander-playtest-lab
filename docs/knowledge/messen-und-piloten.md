@@ -71,6 +71,9 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 
 ## Hat geholfen
 
+- **Kampf-Vorausschau auf einer Spielkopie** (#2680): 120 Paare, 66,0 % [61,5; 70,8], etwa doppelte Zeit je
+  Partie. Standard seit E35. Entscheidend waren ganze Kämpfe statt einzelner Züge und eine an 121 Partien
+  angepasste Stellungsbewertung. Bericht: `docs/analysis-reports/pilot_combat_look_ahead_2680_20270101.md`.
 - **Fähigkeiten nur, wo Kosten und Zeitpunkt passen** (Paket D): 199 von 200 Paaren, 54,5 % [51,5; 57,3].
 - **Kartennamen ohne Akzente** (Paket F): 12 Paare, 58,3 % [50,0; 70,8], eine Richtung, kein Nachweis.
 
@@ -83,8 +86,8 @@ Alle Zahlen sind `SIMULATED_RESULT`. Die Messregeln stehen in `AGENTS.md` §4.
 - **Angreifer, die zusammen töten, greifen zusammen an** (Paket A): 15 Paare, 14 gleich, 1 verloren,
   46,7 % [40; 50], `UNDECIDED`, zurückgenommen (#2487, 2026-12-22).
 - **Vorausschau in der Engine** (#2483): 40 Paare, 48,8 % [37,5; 60,0], rund siebenmal so lange je
-  Partie. Der Vorlauf mit 24 Paaren hatte 58,3 % gezeigt. Ein neuer Anlauf braucht zuerst eine bessere
-  Stellungsbewertung. Code: Commit `2dd21d5f5`.
+  Partie. Der Vorlauf mit 24 Paaren hatte 58,3 % gezeigt. Der neue Anlauf mit besserer
+  Stellungsbewertung (#2680) steht oben. Code: Commit `2dd21d5f5`.
 - **Deckplan aus der Precon-Anleitung:** 78 Paare, 50,0 % [43,6; 56,4]. Er ändert Partien, ohne den
   Piloten stärker zu machen, und macht Deckvergleiche damit nur unruhiger (#2487).
 - **Abwerfen nach Kartenwert** (Paket E): 200 Paare, 49,4 % [46,5; 52,1], nicht übernommen (#2487).
