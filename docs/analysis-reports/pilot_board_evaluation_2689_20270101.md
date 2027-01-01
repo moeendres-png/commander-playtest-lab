@@ -20,7 +20,8 @@ Kampf-Vorausschau auf beiden Seiten. Alt `f701bcc02`, Pin `dd51327e3c`. Die Brid
    hält den stärksten Angreifer auf). Ab 100 eigenen Kreaturen spielt der Platz keine weiteren Länder, Landsucher
    und Token-Erzeuger.
 
-Nachgespielt mit dem alten Verhalten in Punkt 1, damit die Partie wieder in die Lage kommt: Sie endet nach 5.310
+Nachgespielt auf `565cd6d55` mit der alten Bewertung und dem alten Verhalten in Punkt 1 (lokale Änderung, nicht in den
+Partiedaten), damit die Partie wieder in die Lage kommt: Sie endet nach 5.310
 Entscheidungen und 128 s für beide Beine mit einem Sieger, bei höchstens 318 Permanents auf dem Tisch. Vorher kam sie nicht
 über Zug und Stapel hinaus.
 
@@ -32,14 +33,16 @@ Entscheidungen und 128 s für beide Beine mit einem Sieger, bei höchstens 318 P
 | nur die Korrekturen, früherer Stand | `hash:eval-dev-a:32` | `5b7050c83` | 32/32 | 53,9 % [46,1; 62,5], p = 0,73 |
 | nur die Korrekturen, Stand des Merges | `hash:eval-fixes-1:40` | `da646d487` | 39 von 40 | 54,5 % [48,7; 60,9], p = 0,45 |
 
-Kriterium, Commit und jede Änderung stehen vor der jeweils ersten Partie in
-[#2689](https://github.com/moeendres-png/commander-playtest-lab/issues/2689). Die Korrekturen bleiben nach der Regel
+Für den ersten und den dritten Lauf standen Kriterium und Commit vor der ersten Partie in
+[#2689](https://github.com/moeendres-png/commander-playtest-lab/issues/2689). Der Lauf mit 32 Paaren lief dort schon, als
+seine Regel geschrieben wurde; er ist ein Vorlauf. Die Korrekturen bleiben nach der Regel
 „es sei denn, das Intervall liegt ganz unter 50 % oder eine Partie bricht ihretwegen ab“. **Ein Stärkegewinn
 ist für sie nicht belegt.**
 
 Abbrüche: In der Bestätigung drei Partien aus zwei Paaren, im Lauf zum Merge-Stand beide Partien von Seed 1662048375.
 Diese bricht ebenso ab, wenn auf allen vier Plätzen der alte Pilot von `main` spielt, die Korrekturen sind also nicht
-die Ursache. Die drei Seeds haben drei Ursachen, zweimal eine Blockansage, die nicht angenommen wird, einmal eine
+die Ursache. Seed 1108933218 endet dagegen normal, wenn der Pilot von `main` auf allen Plätzen spielt, weil die Partie
+anders verläuft; ob der neue Pilot dort beiträgt, ist `UNKNOWN`. Die drei Seeds haben drei Ursachen, zweimal eine Blockansage, die nicht angenommen wird, einmal eine
 `ConcurrentModificationException` in der Engine: #2691. Partien: `pilot_board_evaluation_2689_20270101.games.json`.
 
 ## Was über die Bewertung gelernt wurde
