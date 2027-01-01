@@ -2,9 +2,9 @@
 
 A request opens its own connection, so a result cannot be kept on the connection. A cached
 value is kept per store file and the caller's own key; the first element of the key names its
-*kind* (``answer`` keys: ``answer:<route>``). Each kind is declared in ``KINDS``: the table groups
+*kind*. Each kind is declared in ``KINDS``: the table groups
 its computation reads (``Group``, every table of the schema is in exactly one group, see
-``TABLE_GROUP``), its value form, its size limit. A kind that is not declared reads every group,
+``TABLE_GROUP``). A kind that is not declared reads every group,
 as before: a missing declaration costs time, never correctness.
 
 Validity (D-1, #1612; replaces the stamp key of #1609 and the re-keying of #1611):
@@ -44,10 +44,8 @@ the same figure pays for it once; a write to a group the figure does not read ke
 waiters keep sharing it. A failed computation caches nothing; the next waiter computes itself.
 Different keys are computed one after the other, not side by side (``_compute_turn``).
 
-The declared reads are proven in the tests, not trusted: ``tests/unit/test_studio_perf_equivalence.py``
-traces every narrowed kind's computation with the SQLite authorizer and fails when it reads a
-table outside its groups, and runs every write route against the declared write groups (both
-directions).
+The declared reads are proven in the tests, not trusted: a test traces the computation with the
+SQLite authorizer and fails when it reads a table outside its groups.
 
 Check mode (``COMMANDER_LAB_CACHE_CHECK=1`` or ``CHECK = True``): every remembered value gets a
 checksum, compared on every hit; a value changed by a caller raises ``CacheCheckError``, and so
@@ -71,7 +69,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
-from typing import Final, Literal, cast
+from typing import Final, cast
 
 from .store import StudioStore
 
@@ -124,97 +122,23 @@ TABLE_GROUP: Final[Mapping[str, Group]] = MappingProxyType(
     }
 )
 
-type Seal = Literal["bytes", "frozen", "copy", "shared"]
-
 
 @dataclass(frozen=True, slots=True)
 class Kind:
-    """What one kind of entry reads and how it is held.
+    """What one kind of entry reads.
 
-    ``reads``: the groups its computation reads (default: all). ``seal``: the value form —
-    ``bytes`` (immutable by construction), ``copy`` (the caller hands out a copy), ``shared``
-    (the caller must treat it as read-only; today's form). ``limit``: the name of a
-    ``KIND_LIMITS`` entry the kind counts against, besides ``MAX_ENTRIES``."""
+    ``reads``: the groups its computation reads (default: all). The caller must treat the value
+    as read-only."""
 
     reads: frozenset[Group] = ALL
-    seal: Seal = "shared"
-    limit: str | None = None
 
 
 MAX_ENTRIES = 64
-# Limits of a group of kinds: at most so many entries and, for ``bytes`` values, so many bytes in
-# total. ``answer``: the remembered JSON answers of the read routes (``answer_cache``, one kind
-# per route), whose parameters can vary freely (a search query); they push out older answers,
-# not the warm figures. ``slot_catalog``, ``cohort_sizes``: one entry per commander pair asked
-# for, so a sweep over many commanders pushes out its own older entries, not the warm figures
-# (#1615).
-KIND_LIMITS: dict[str, tuple[int, int | None]] = {
-    "answer": (16, 48 * 1024 * 1024),
-    "slot_catalog": (8, None),
-    "cohort_sizes": (8, None),
-    # the decks behind every card name of one universe: 7.5 MB serialized for the 2,823 Chulane
-    # decks (measured 2026-11-14, the former memo's cap of 8 universes)
-    "universe_decks": (8, None),
-}
 
-_ANSWER = Kind(seal="bytes", limit="answer")
-
-# The register. Narrowed so far, each proven by its tracer in the tests (#1561):
-# ``land_source_groups`` (imports only) and, since ``pool_cards(with_marks=False)``, the strength figures (imports, the
-# universe and strength profiles) and the evidence answer (imports, the universe
-# profiles the pool's counted universe reads, the simulation tables): none of them reads the marks, so a favorite or mark click keeps them.
-# ``corpus_oracle_ids``, ``universe_decks`` and ``universe_options`` (#1703, the three figures of the
-# former data-epoch memo) read import tables only; they are declared with the groups the memo's epoch covered
-# (imports and universe profiles), so marks, decks and simulations keep them as before.
-# Every other kind reads all groups until its own declaration and tracer exist (P2).
-_IMPORT_READS = frozenset({Group.IMPORT})
-_STRENGTH_READS = frozenset({Group.IMPORT, Group.PROFILES})
-_IMPORT_PROFILE_READS = frozenset({Group.IMPORT, Group.PROFILES})
-_LAYER_READS = frozenset({Group.IMPORT, Group.MARKS})
+# The register. ``play_card_index`` is the card pool of the deck builder: imports only, so storing a
+# deck or a simulation keeps it.
 KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
-    {
-        "card_name_index": Kind(reads=_IMPORT_READS),
-        "card_trend": Kind(reads=_IMPORT_READS),
-        "cohort_deck_sets": Kind(reads=_IMPORT_READS),
-        "cohort_shapes": Kind(reads=_IMPORT_READS),
-        "cohort_sizes": Kind(reads=_IMPORT_READS, seal="copy", limit="cohort_sizes"),
-        "corpus_deck_ids": Kind(reads=_IMPORT_READS),
-        "corpus_oracle_ids": Kind(reads=_IMPORT_READS),
-        "corpus_deck_sets": Kind(reads=_IMPORT_READS),
-        "corpus_groups": Kind(reads=_IMPORT_READS),
-        "corpus_hits": Kind(reads=_IMPORT_READS),
-        "data_report": Kind(seal="copy"),
-        "deck_evidence_bundle": Kind(),
-        "land_source_groups": Kind(reads=_IMPORT_READS),
-        "layer_overview": Kind(reads=_LAYER_READS),
-        "package_candidates": Kind(reads=_IMPORT_READS),
-        "package_deck_sets": Kind(reads=_IMPORT_READS),
-        "play_card_index": Kind(reads=_IMPORT_READS),
-        "resolve": Kind(reads=_IMPORT_READS),
-        "similar_decks_index": Kind(reads=_IMPORT_READS),
-        "slot_catalog": Kind(reads=_IMPORT_READS, limit="slot_catalog"),
-        "spelling_owners": Kind(reads=_IMPORT_READS),
-        "status_store_part": Kind(seal="copy"),
-        "strength": Kind(reads=_STRENGTH_READS),
-        # the strength answer plus the card-understanding field (only ``card``, an import table)
-        "strength_understanding": Kind(reads=_STRENGTH_READS),
-        "universe_context": Kind(reads=_IMPORT_PROFILE_READS),
-        "universe_decks": Kind(reads=_IMPORT_PROFILE_READS, limit="universe_decks"),
-        "universe_options": Kind(reads=_IMPORT_PROFILE_READS),
-        # One kind per remembered route answer (``answer_cache.json_answer``): a shared kind
-        # could never carry one declaration (``pool`` reads the marks, ``deck_browser`` the deck
-        # labels). They share one size limit.
-        "answer:corpus_audit": Kind(reads=_IMPORT_READS, seal="bytes", limit="answer"),
-        "answer:deck_browser": _ANSWER,
-        "answer:evidence": Kind(
-            reads=frozenset({Group.IMPORT, Group.PROFILES, Group.SIMULATION}),
-            seal="bytes",
-            limit="answer",
-        ),
-        "answer:pool": _ANSWER,
-        "answer:role_audit": Kind(reads=_IMPORT_READS, seal="bytes", limit="answer"),
-        "answer:universe_counted": Kind(reads=_IMPORT_READS, seal="bytes", limit="answer"),
-    }
+    {"play_card_index": Kind(reads=frozenset({Group.IMPORT}))}
 )
 _UNDECLARED = Kind()
 
@@ -229,19 +153,13 @@ class CacheCheckError(RuntimeError):
 
 
 def kind_name(key: tuple[Hashable, ...]) -> str:
-    """The kind of ``key``: its first element; for a route answer ``answer:<route>``."""
-    first = key[0] if key else ""
-    if first == "answer" and len(key) > 1:
-        return f"answer:{key[1]}"
-    return str(first)
+    """The kind of ``key``: its first element."""
+    return str(key[0] if key else "")
 
 
 def kind_of(name: str) -> Kind:
     """The declared kind ``name``; undeclared kinds read every group."""
-    found = KINDS.get(name)
-    if found is not None:
-        return found
-    return _ANSWER if name.startswith("answer:") else _UNDECLARED
+    return KINDS.get(name, _UNDECLARED)
 
 
 _ORDER: dict[frozenset[Group], tuple[Group, ...]] = {}
@@ -259,7 +177,6 @@ class _Entry:
     value: object
     kind: str
     gens: tuple[int, ...]
-    size: int
     checksum: bytes | None = None
 
 
@@ -292,20 +209,6 @@ _counters: Counter[tuple[str, str]] = Counter()
 _generation = itertools.count(1)
 _local = threading.local()
 _WINDOW_WAIT_S = 5.0
-
-
-@contextmanager
-def read_only() -> Iterator[None]:
-    """Within this block of the calling thread ``cached`` still serves what is remembered, but
-    remembers nothing new. For one-off sweeps (the data report counts every commander of the
-    store) whose many entries would push the warm figures of the working commander out of the
-    size limit."""
-    before = getattr(_local, "read_only", False)
-    _local.read_only = True
-    try:
-        yield
-    finally:
-        _local.read_only = before
 
 
 def store_stamp(store: StudioStore) -> Stamp | None:
@@ -423,45 +326,21 @@ def _hit_locked(full: tuple[Hashable, ...], entry: _Entry) -> object:
 
 
 # One thread computes at a time (#2601). The figures are pure Python over SQLite rows, so threads
-# that compute side by side only trade the interpreter lock at every row: a cold BUILD page took
-# 37 s instead of 18 s. Re-entrant, because a computation asks for lower keys; taken before any
-# key lock. Hits never wait here. A small figure that is not remembered yet waits for the running
-# one (the longest seen take 4 to 7 s), and the turn is not handed on in order of arrival.
+# that compute side by side only trade the interpreter lock at every row. Re-entrant, because a
+# computation may ask for lower keys; taken before any key lock. Hits never wait here.
 _compute_turn = threading.RLock()
-# Kinds that compute without the turn: the data report takes about 26 s, and every small figure
-# would wait for it. It holds its own key lock while its lower keys take the turn, so a figure
-# that has the turn must never ask for it (``_turn`` refuses that instead of risking a deadlock).
-_WITHOUT_TURN: Final = frozenset({"data_report"})
-
-
-@contextmanager
-def _turn(name: str) -> Iterator[None]:
-    depth = getattr(_local, "turn_depth", 0)
-    if name in _WITHOUT_TURN:
-        if depth:
-            raise RuntimeError(f"cache: {name!r} must not be asked for inside another figure")
-        yield
-        return
-    with _compute_turn:
-        _local.turn_depth = depth + 1
-        try:
-            yield
-        finally:
-            _local.turn_depth = depth
 
 
 def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[], T]) -> T:
     """``compute()``, remembered per store file, ``key`` and the generations of the groups the
-    key's kind reads. The caller must treat the returned value as read-only (or copy it, see
-    ``Kind.seal``). Concurrent calls for the same key and state wait for the first computation
+    key's kind reads. The caller must treat the returned value as read-only.
+    Concurrent calls for the same key and state wait for the first computation
     instead of repeating it.
 
     Lock order: a computation may ask for other keys (lower levels) but must never be asked for
     back by those (no callback to a higher level), so the key locks form a strict hierarchy and
-    two calls cannot wait for each other. Today: ``strength``/``layer_overview``/package sets
-    call ``corpus_hits``/``corpus_deck_sets``/``cohort_shapes``, never the other way round. A
-    write window never asks for a key (I5), so the window lock never waits for a key lock.
-    ``_compute_turn`` comes before every key lock, except for the kinds in ``_WITHOUT_TURN``."""
+    two calls cannot wait for each other. A write window never asks for a key (I5), so the
+    window lock never waits for a key lock. ``_compute_turn`` comes before every key lock."""
     name = kind_name(key)
     writing = getattr(_local, "writing", None)
     if writing and store.path is not None and str(store.path) in writing:
@@ -493,7 +372,7 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
             flight = _flights[flight_key] = _KeyLock()
         flight.users += 1
     try:
-        with _turn(name), flight.lock:
+        with _compute_turn, flight.lock:
             # The wait can be long: after a write in the meantime this caller belongs to the
             # callers of the new state, or each of them would compute and throw it away.
             fresh = store_stamp(store)
@@ -505,8 +384,6 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
                     return cast("T", _hit_locked(full, entry))
             _count(name, "computed")
             value = compute()
-            if getattr(_local, "read_only", False):
-                return value
             after = store_stamp(store)
             if after is None or after[0] != path:
                 return value
@@ -516,10 +393,8 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
                 if now != gens or state is None or _gens_locked(state, kind) != gens:
                     _counters[(name, "not_kept_changed")] += 1
                     return value
-                size = len(value) if isinstance(value, bytes) else 0
                 checksum = _checksum(value) if CHECK else None
-                _entries[full] = _Entry(value, name, gens, size, checksum)
-                _apply_kind_limit(full, kind)
+                _entries[full] = _Entry(value, name, gens, checksum)
                 while len(_entries) > MAX_ENTRIES:
                     _counters[(_entries.popitem(last=False)[1].kind, "dropped_limit")] += 1
             return value
@@ -530,40 +405,12 @@ def cached[T](store: StudioStore, key: tuple[Hashable, ...], compute: Callable[[
                 del _flights[flight_key]
 
 
-def _apply_kind_limit(full: tuple[Hashable, ...], kind: Kind) -> None:
-    """Drop the oldest entries of ``kind``'s limit group beyond its ``KIND_LIMITS`` (never
-    ``full`` itself). Called with ``_lock`` held."""
-    if kind.limit is None or kind.limit not in KIND_LIMITS:
-        return
-    max_count, max_bytes = KIND_LIMITS[kind.limit]
-    same = [k for k, entry in _entries.items() if kind_of(entry.kind).limit == kind.limit]
-    total = sum(_entries[k].size for k in same)
-    for old in same[:-1]:
-        if len(same) <= max_count and (max_bytes is None or total <= max_bytes):
-            break
-        entry = _entries.pop(old)
-        _counters[(entry.kind, "dropped_limit")] += 1
-        same.remove(old)
-        total -= entry.size
-
-
 def invalidate() -> None:
     """Forget every cached figure (entries, anchors, generations, counters)."""
     with _lock:
         _entries.clear()
         _states.clear()
         _counters.clear()
-
-
-def keys(store: StudioStore, kind: str) -> list[tuple[Hashable, ...]]:
-    """The caller's keys of ``kind`` remembered for ``store``'s file, oldest first (none for an
-    in-memory store). What a write route looks at before and after its window to learn which
-    figures the window dropped, so it can fill them again in the background."""
-    if store.path is None:
-        return []
-    path = str(store.path)
-    with _lock:
-        return [key[1:] for key, entry in _entries.items() if key[0] == path and entry.kind == kind]
 
 
 def snapshot(store: StudioStore | None = None) -> list[tuple[tuple[Hashable, ...], object]]:
@@ -804,7 +651,6 @@ def _count(kind: str, event: str) -> None:
 __all__ = [
     "ALL",
     "KINDS",
-    "KIND_LIMITS",
     "MAX_ENTRIES",
     "TABLE_GROUP",
     "CacheCheckError",
@@ -813,10 +659,8 @@ __all__ = [
     "cached",
     "counters",
     "invalidate",
-    "keys",
     "kind_name",
     "kind_of",
-    "read_only",
     "snapshot",
     "store_stamp",
     "write",

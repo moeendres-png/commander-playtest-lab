@@ -2351,8 +2351,9 @@ def test_role_origin_audit_key_order_is_independent_of_hash_seed(tmp_path: Path)
 
 def _plain_strength(folder: Path) -> dict[str, object]:
     """The plain strength answer of the default request, as JSON values."""
-    from commander_lab.studio import strength_view
     from commander_lab.studio.strength import StrengthSettings
+
+    from commander_lab.studio import strength_view
 
     store = StudioStore.open(folder)
     try:
@@ -2497,8 +2498,9 @@ def test_a_first_mark_of_an_unowned_card_rewarms_the_strength_answer_in_the_back
 def test_a_rewarm_request_resolves_to_the_key_it_fills(tmp_path: Path) -> None:
     """Every preset's key (and the default's) rebuilds a request with the same key; a key in
     another shape is left alone."""
-    from commander_lab.studio import strength
     from commander_lab.studio.strength import StrengthSettings
+
+    from commander_lab.studio import strength
     from commander_lab.studio.web import StrengthBody, _rewarm_body, _strength_key
 
     store = _big_store(tmp_path)

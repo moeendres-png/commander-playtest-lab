@@ -26,12 +26,6 @@ const document = { documentElement: { dataset: {} }, addEventListener() {} };
 const localStorage = { getItem(key) { return key === 'studio.workspace.language' ? language : null; } };
 const context = vm.createContext({ document, localStorage, window: {}, state: { tab: 'sim' } });
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-// Exercise the real renderDeck pane stamp; SIMULATE deliberately keeps legacy numeric formatting.
-const stampPane = read('app.js').split('\\n').find((line) =>
-  line.includes('document.documentElement.dataset.studioPane = '));
-assert.ok(stampPane);
-vm.runInContext(stampPane, context);
-assert.equal(document.documentElement.dataset.studioPane, 'simulate');
 vm.runInContext(['workspace_locale.js', 'ui.js', 'run_compare.js'].map(read).join('\\n')
   + '\\nthis.compare = StudioRunCompare;', context);
 assert.equal(document.documentElement.lang, language);

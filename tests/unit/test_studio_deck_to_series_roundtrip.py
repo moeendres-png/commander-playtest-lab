@@ -21,6 +21,7 @@ from commander_lab.studio import launch, paired_comparison, paired_series
 from commander_lab.studio.decks import lab_snapshot
 from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.web import create_app
+from tests.unit.studio_decks import save_revision
 
 pytestmark = pytest.mark.usefixtures("fixed_bridge_jar_for_the_experiment_start_gate")
 
@@ -78,48 +79,32 @@ def test_deck_revision_to_game_and_paired_series_roundtrip(
     client = TestClient(app)
     headers = {"X-Studio": "1"}
 
-    # 1. Save base, variant and two revisions on an unrelated deck via the deckbuilder route
-    res_base = client.post(
-        "/api/decks/chulane-rt/revisions",
-        headers=headers,
-        json={"cards": _deck_payload(40, 38), "note": "Basis 40 Forest", "branch": "main"},
+    # 1. Save base, variant and two revisions on an unrelated deck
+    base_rev = save_revision(
+        tmp_path, "chulane-rt", _deck_payload(40, 38), note="Basis 40 Forest", branch="main"
     )
-    assert res_base.status_code == 200
-    base_rev = res_base.json()["revision_id"]
 
-    res_var = client.post(
-        "/api/decks/chulane-rt/revisions",
-        headers=headers,
-        json={
-            "cards": _deck_payload(38, 40),
-            "parent_revision_id": base_rev,
-            "note": "Variante 38 Forest",
-            "branch": "var-islands",
-        },
+    var_rev = save_revision(
+        tmp_path,
+        "chulane-rt",
+        _deck_payload(38, 40),
+        note="Variante 38 Forest",
+        branch="var-islands",
+        parent=base_rev,
     )
-    assert res_var.status_code == 200
-    var_rev = res_var.json()["revision_id"]
 
-    res_other = client.post(
-        "/api/decks/other-rt/revisions",
-        headers=headers,
-        json={"cards": _deck_payload(45, 33), "note": "Anderes Deck", "branch": "main"},
+    other_rev = save_revision(
+        tmp_path, "other-rt", _deck_payload(45, 33), note="Anderes Deck", branch="main"
     )
-    assert res_other.status_code == 200
-    other_rev = res_other.json()["revision_id"]
 
-    res_other_var = client.post(
-        "/api/decks/other-rt/revisions",
-        headers=headers,
-        json={
-            "cards": _deck_payload(44, 34),
-            "parent_revision_id": other_rev,
-            "note": "Anderes Deck Var",
-            "branch": "var",
-        },
+    other_var_rev = save_revision(
+        tmp_path,
+        "other-rt",
+        _deck_payload(44, 34),
+        note="Anderes Deck Var",
+        branch="var",
+        parent=other_rev,
     )
-    assert res_other_var.status_code == 200
-    other_var_rev = res_other_var.json()["revision_id"]
 
     # Read canonical deck_hash from store for exact comparison
     store = StudioStore.open(tmp_path)

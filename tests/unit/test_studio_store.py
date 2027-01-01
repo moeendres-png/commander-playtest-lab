@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from commander_lab.studio.queries import corpus_inclusion, legal_pool
 from openpyxl import Workbook
 
 from commander_lab.engine.rules.project import load_rules_deck_snapshot
@@ -27,7 +28,6 @@ from commander_lab.studio import (
 )
 from commander_lab.studio.__main__ import main as studio_main
 from commander_lab.studio.decks import deck_hash
-from commander_lab.studio.queries import corpus_inclusion, legal_pool
 from commander_lab.studio.store import SCHEMA_VERSION, STUDIO_DATA_ENV
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))

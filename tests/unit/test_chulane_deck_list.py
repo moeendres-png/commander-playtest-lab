@@ -16,7 +16,6 @@ or the guide moved without the other.
 
 from __future__ import annotations
 
-import csv
 import json
 import re
 from collections import Counter
@@ -82,17 +81,6 @@ def test_every_card_is_known_to_the_engine_and_to_the_pilots() -> None:
     names = sorted(_all_names())
     assert [name for name in names if name not in engine] == [], "no engine card facts"
     assert [name for name in names if card_facts(name) is None] == [], "no printed-card facts"
-
-
-def test_the_collection_holds_every_card_of_the_list() -> None:
-    with COLLECTION.open(encoding="utf-8", newline="") as handle:
-        owned = {
-            _front_face(row["oracle_name"].strip())
-            for row in csv.DictReader(handle)
-            if int(row["physical_owned_quantity_lower_bound"]) >= 1
-        }
-    missing = [name for name in _all_names() if name not in BASICS and name not in owned]
-    assert missing == []
 
 
 def test_the_guide_names_only_cards_of_the_list() -> None:

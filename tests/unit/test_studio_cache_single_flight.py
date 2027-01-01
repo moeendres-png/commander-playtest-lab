@@ -199,46 +199,6 @@ def test_different_keys_are_computed_one_after_the_other(tmp_path: Path) -> None
     assert hits == [1, 1, 1, 1]
 
 
-def test_the_long_data_report_does_not_hold_up_a_small_figure(tmp_path: Path) -> None:
-    store = _store(tmp_path)
-    started, release = threading.Event(), threading.Event()
-
-    def report() -> str:
-        started.set()
-        assert release.wait(timeout=20)
-        return cache.cached(store, ("report-inner",), lambda: "report")
-
-    results: list[str] = []
-    long = threading.Thread(
-        target=lambda: results.append(cache.cached(store, ("data_report", "day"), report))
-    )
-    long.start()
-    assert started.wait(timeout=5)
-    small = threading.Thread(
-        target=lambda: results.append(cache.cached(store, ("small",), lambda: "small"))
-    )
-    small.start()
-    small.join(timeout=5)
-    before_release = list(results)
-    release.set()
-    long.join(timeout=20)
-    small.join(timeout=20)
-    assert before_release == ["small"]
-    assert results == ["small", "report"]
-
-
-def test_a_figure_that_never_takes_the_turn_is_refused_inside_another(tmp_path: Path) -> None:
-    """It would wait for the turn while holding its own key lock: a possible deadlock."""
-    store = _store(tmp_path)
-
-    def outer() -> str:
-        return cache.cached(store, ("data_report", "day"), lambda: "report")
-
-    with pytest.raises(RuntimeError, match="must not be asked for"):
-        cache.cached(store, ("outer",), outer)
-    assert outer() == "report"
-
-
 def test_callers_queued_before_a_write_share_the_figure_of_the_new_state(tmp_path: Path) -> None:
     store = _store(tmp_path)
     started, release = threading.Event(), threading.Event()

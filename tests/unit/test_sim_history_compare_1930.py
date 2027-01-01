@@ -118,8 +118,10 @@ def test_parallel_coordinates_svg_with_three_runs_and_selectable_axes() -> None:
     assert _run_node(script) == "OK"
 
 
-def test_index_html_loads_run_compare_before_paired() -> None:
-    html = (REPO_ROOT / "src/commander_lab/studio/static/index.html").read_text(encoding="utf-8")
+def test_the_compare_page_loads_run_compare_before_paired() -> None:
+    html = (REPO_ROOT / "src/commander_lab/studio/static/vergleich.html").read_text(
+        encoding="utf-8"
+    )
     assert html.index('src="run_compare.js"') < html.index('src="paired.js"')
     data = json.loads((REPO_ROOT / "tests/pytest_shard_weights.json").read_text(encoding="utf-8"))
     assert "tests/unit/test_sim_history_compare_1930.py" in data["files"]

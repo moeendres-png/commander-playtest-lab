@@ -18,8 +18,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from commander_lab.studio.web import STATIC, create_app
-from tests.unit.studio_synth import make_store
 from tests.unit.studio_decks import _free_port, _node_path
+from tests.unit.studio_synth import make_store
 
 TESTS_JS = Path(__file__).resolve().parents[1] / "js"
 PAGES = ("spielen", "simulieren")

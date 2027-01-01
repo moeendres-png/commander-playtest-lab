@@ -1639,9 +1639,7 @@ def _engine_or_skip(tmp_path: Path) -> None:
         pytest.skip(f"NOT RUN (not a pass): the bridge jar named by {ENGINE_ENV} is missing")
 
 
-_CHULANE_20261031_BASELINE = Path(
-    "tests/fixtures/chulane_baseline_20261031.txt"
-)
+_CHULANE_20261031_BASELINE = Path("tests/fixtures/chulane_baseline_20261031.txt")
 
 
 def _load_chulane_20261031_snapshot(root: Path) -> dict[str, object]:

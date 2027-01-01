@@ -12,7 +12,7 @@ import os
 import socket
 from pathlib import Path
 
-from commander_lab.studio import RevisionCard, StudioStore, catalog
+from commander_lab.studio import RevisionCard, StudioStore, catalog, create_revision
 from tests.unit.studio_synth import SOURCE
 
 IMAGE = "https://cards.scryfall.io/normal/front/a/b/{}.jpg"
@@ -198,3 +198,31 @@ def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
+
+
+def save_revision(
+    folder: Path,
+    deck_id: str,
+    cards: list[dict[str, object]],
+    *,
+    note: str = "",
+    branch: str = "main",
+    parent: str | None = None,
+) -> str:
+    """Store a list of card ids as a revision, also one no deck check would let pass."""
+    store = StudioStore.open(folder)
+    try:
+        return create_revision(
+            store,
+            deck_id=deck_id,
+            name=deck_id,
+            cards=[
+                RevisionCard(str(c["card_id"]), int(str(c["quantity"])), str(c["zone"]))
+                for c in cards
+            ],
+            note=note,
+            branch=branch,
+            parent_revision_id=parent,
+        )
+    finally:
+        store.close()

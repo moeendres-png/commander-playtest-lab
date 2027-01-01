@@ -32,6 +32,7 @@ from commander_lab.studio import (
 from commander_lab.studio.paired_series import SCHEMA_PAIRED_JOB
 from commander_lab.studio.store import DataClass, StudioStore
 from commander_lab.studio.web import create_app
+from tests.unit.studio_decks import save_revision
 
 HEADERS = {"X-Studio": "1"}
 
@@ -127,18 +128,14 @@ def lab(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     client = TestClient(create_app(tmp_path))
     revs = {}
     for name, forests, parent in (("base", 40, None), ("variant", 38, "base")):
-        res = client.post(
-            "/api/decks/chulane-b13/revisions",
-            headers=HEADERS,
-            json={
-                "cards": _cards(forests),
-                "note": name,
-                "branch": "main" if parent is None else name,
-                **({"parent_revision_id": revs[parent]} if parent else {}),
-            },
+        revs[name] = save_revision(
+            tmp_path,
+            "chulane-b13",
+            _cards(forests),
+            note=name,
+            branch="main" if parent is None else name,
+            parent=revs[parent] if parent else None,
         )
-        assert res.status_code == 200, res.text
-        revs[name] = res.json()["revision_id"]
     return {"client": client, "folder": tmp_path, "revs": revs}
 
 

@@ -9,10 +9,10 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
+from commander_lab.studio.data_report import _scryfall
 
 from commander_lab.studio import StudioStore, catalog
 from commander_lab.studio.__main__ import main
-from commander_lab.studio.data_report import _scryfall
 from commander_lab.studio.store import sha256_file
 
 OLD = str(UUID(int=101))

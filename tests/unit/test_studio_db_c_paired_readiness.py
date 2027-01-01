@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from commander_lab.studio.strength import StrengthSettings
 from fastapi.testclient import TestClient
 
 from commander_lab.agents.card_knowledge import CardCatalogError
@@ -30,7 +31,6 @@ from commander_lab.studio import (
 from commander_lab.studio.decks import RevisionCard, create_revision
 from commander_lab.studio.paired_series import PairedSeriesManager
 from commander_lab.studio.store import now_utc
-from commander_lab.studio.strength import StrengthSettings
 from commander_lab.studio.web import create_app
 
 COMMANDER = "Chulane, Teller of Tales"
