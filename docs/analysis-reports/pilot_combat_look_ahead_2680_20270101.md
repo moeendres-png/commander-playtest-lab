@@ -50,8 +50,8 @@ Entscheidung gleich.
 Die Bestätigung lief ohne `skipForcedDecisions`, das Studio spielt immer damit. Das Review fand dort einen Fehler:
 Ohne Prioritätsfrage zwischen zwei Kämpfen galt ein Blockplan im nächsten Kampf weiter, und der Pilot blockte nicht.
 Nach der Korrektur sind dieselben 12 Partien (Seeds 1 bis 12, Vorausschau auf allen Plätzen) in drei Läufen semantisch
-gleich: vor der Korrektur ohne den Schalter, nach ihr ohne ihn und nach ihr mit ihm (je 12/12). Deshalb gilt das
-Ergebnis auch für den Studio-Modus; ein eigenes Duell in diesem Modus ist `NOT_RUN`.
+gleich: vor der Korrektur ohne den Schalter, nach ihr ohne ihn und nach ihr mit ihm (je 12/12). Das spricht
+dafür, dass das Ergebnis auch für den Studio-Modus gilt; ein eigenes Duell in diesem Modus ist `NOT_RUN`.
 
 ## Gleichheit und Wiederholbarkeit
 
