@@ -72,6 +72,12 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
 - **Die Bridge startet nur mit Bahnnamen.** `java -jar <jar>` ohne Namen oder mit unbekanntem Namen
   endet mit Code 2 (`BRIDGE_LANE_REQUIRED`). Die alte Protocol-2-Bahn, in der manche Sitze mit
   Vorgaben antworten, heißt `legacy-jsonl`. (2026-12-27, #2569)
+- **Abgelehnte Blockansage:** XMage lässt die schon angesagten Blocker stehen, wenn es die Ansage ablehnt. Die
+  Bridge nimmt sie deshalb zurück und fragt alle Kreaturen neu (ausgenommen Blocks, die schon eine Zahlung
+  ausgelöst haben). Ohne das endeten Partien mit `BLOCK_DECLARATION_REJECTED` oder `BLOCKER_REASK_LIMIT`
+  (#2691, PR #2692, 2027-01-01). Offene Lücken der Piloten dabei: #2693.
+- **`ConcurrentModificationException` aus der Engine** kann heißen: Eine Karte ändert das Spiel schon in
+  `checkTrigger`. Das gehört in einen Effekt auf dem Stapel (#2691, mage#97, 2027-01-01).
 
 ## Hat nicht geholfen
 
