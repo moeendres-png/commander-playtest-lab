@@ -57,7 +57,7 @@
     {
       "finding": "ConcurrentModificationException in DelayedTriggeredAbilities.checkTriggers aborted a game (Lab #2691, seed 1662048375)",
       "branch": "claude/project-thread-mg3py0 (moeendres-png/mage), Mage PR #97",
-      "head": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+      "head": "b193721bfc7fc1d79a7a19dd1e630878b3549c7d",
       "observation": "The Ruinous Powers made the owner lose life inside checkTrigger. The nested event removed the spent delayed ability of Path of Ancestry while the list of delayed abilities was being walked, and the game ended with the exception. The card also missed spells cast as one face of a card with two faces.",
       "fix": "The life loss is a triggered ability on the stack and uses the mana value of the spell (CR 202.3e, 603.3); the card compares the main card of the cast face; checkTriggers walks a copy and skips abilities a nested event removed. Three regression tests, all failing on dd51327e3c."
     }

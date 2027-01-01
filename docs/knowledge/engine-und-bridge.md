@@ -76,7 +76,7 @@ Der gültige Pin steht in `config/rules_engines.json`, `team.py state` zeigt ihn
   Bridge nimmt sie deshalb zurück und fragt alle Kreaturen neu (ausgenommen Blocks, die schon eine Zahlung
   ausgelöst haben). Ohne das endeten Partien mit `BLOCK_DECLARATION_REJECTED` oder `BLOCKER_REASK_LIMIT`
   (#2691, PR #2692, 2027-01-01). Offene Lücken der Piloten dabei: #2693.
-- **`ConcurrentModificationException` aus der Engine** heißt meist: Eine Karte ändert das Spiel schon in
+- **`ConcurrentModificationException` aus der Engine** kann heißen: Eine Karte ändert das Spiel schon in
   `checkTrigger`. Das gehört in einen Effekt auf dem Stapel (#2691, mage#97, 2027-01-01).
 
 ## Hat nicht geholfen
