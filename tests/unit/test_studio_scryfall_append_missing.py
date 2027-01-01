@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import gzip
 import json
-from datetime import date
+import sqlite3
 from pathlib import Path
 from uuid import UUID
 
 import pytest
-from commander_lab.studio.data_report import _scryfall
 
 from commander_lab.studio import StudioStore, catalog
 from commander_lab.studio.__main__ import main
@@ -20,6 +19,22 @@ RETAINED = str(UUID(int=102))
 NEW = str(UUID(int=103))
 TOKEN = str(UUID(int=104))
 DATE = "2026-10-12"
+
+
+def _scryfall(db: sqlite3.Connection) -> dict[str, object]:
+    """What a store says about its card facts: how many, how recent, which are legal."""
+    return {
+        "oracle_ids": db.execute("SELECT COUNT(*) FROM scryfall_card").fetchone()[0],
+        "snapshot_date": db.execute(
+            "SELECT MAX(s.snapshot_date) FROM source s "
+            "WHERE s.source_id IN (SELECT DISTINCT source_id FROM scryfall_card)"
+        ).fetchone()[0],
+        "commander_legality": dict(
+            db.execute(
+                "SELECT commander_legality, COUNT(*) FROM scryfall_card GROUP BY commander_legality"
+            ).fetchall()
+        ),
+    }
 
 
 def _card(oracle_id: str, printing: int, name: str, **facts: object) -> dict[str, object]:
@@ -116,8 +131,8 @@ def test_subset_append_preserves_every_existing_row_and_global_freshness(
     store = StudioStore.in_memory()
     _seed(store, tmp_path)
     before = _stored_tables(store)
-    old_status = _scryfall(store.connection, date(2026, 12, 9))
-    assert old_status["snapshot_date"] == DATE and old_status["stale"] is True
+    old_status = _scryfall(store.connection)
+    assert old_status["snapshot_date"] == DATE
 
     subset = _write(
         tmp_path / f"subset_2026-12-09{suffix}",
@@ -153,12 +168,8 @@ def test_subset_append_preserves_every_existing_row_and_global_freshness(
         sha256_file(subset),
         None,
     )
-    new_status = _scryfall(store.connection, date(2026, 12, 9))
-    assert (new_status["snapshot_date"], new_status["stale"], new_status["oracle_ids"]) == (
-        DATE,
-        True,
-        3,
-    )
+    new_status = _scryfall(store.connection)
+    assert (new_status["snapshot_date"], new_status["oracle_ids"]) == (DATE, 3)
     assert catalog.import_scryfall_oracle(store, subset, append_missing=True) == {
         **result,
         "inserted": 0,
@@ -197,7 +208,7 @@ def test_subset_can_share_bytes_but_not_freshness_identity_with_old_full_import(
             (sha256_file(subset),),
         )
     ] == [(subset.name, "2026-12-09"), (f"Scryfall Oracle subset: {subset.name}", None)]
-    assert _scryfall(store.connection, date(2026, 12, 9))["snapshot_date"] == DATE
+    assert _scryfall(store.connection)["snapshot_date"] == DATE
 
 
 @pytest.mark.parametrize(

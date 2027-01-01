@@ -4,9 +4,7 @@
 state facts about it and have to follow when a card changes: the deck guide
 (``data/deck_guides/guides/chulane.json``, its curve, roles, colour sources and named cards), the
 engine card facts the Structural model reads (``data/cards/xmage_card_facts.json``) and the
-printed-card catalog the pilots read (``data/cards/pilot_card_knowledge.json``). The collection
-list (``data/research/collection_1655/05_INVENTORY_CURRENT.csv``) holds the physical cards
-(including later arrivals such as ``Avacyn's Pilgrim`` on 2026-11-02).
+printed-card catalog the pilots read (``data/cards/pilot_card_knowledge.json``).
 
 The guide figures are recomputed here with the formulas of ``data/deck_guides/FORMAT.md`` section
 3 (the generator itself is not in the repository). They reproduced the figures of the guide of
@@ -27,7 +25,6 @@ ROOT = Path(__file__).resolve().parents[2]
 DECK_LIST = ROOT / "data/decks/chulane_current.txt"
 GUIDE = ROOT / "data/deck_guides/guides/chulane.json"
 ENGINE_FACTS = ROOT / "data/cards/xmage_card_facts.json"
-COLLECTION = ROOT / "data/research/collection_1655/05_INVENTORY_CURRENT.csv"
 BASICS = {"Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"}
 
 
@@ -62,10 +59,6 @@ def _all_names() -> Counter[str]:
     names = Counter(deck)
     names.update(commanders)
     return names
-
-
-def _front_face(name: str) -> str:
-    return name.split(" // ")[0]
 
 
 def test_the_list_is_a_100_card_commander_deck_led_by_the_guides_commander() -> None:

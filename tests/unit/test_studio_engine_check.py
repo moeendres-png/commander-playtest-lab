@@ -1,4 +1,4 @@
-"""The binding engine check of the deck builder ("Prüfung durch die Engine").
+"""The binding engine check of a deck ("Prüfung durch die Engine").
 
 All data here is synthetic.
 """
@@ -247,21 +247,12 @@ def test_cards_the_engine_cannot_load_fail_the_check(
 def test_an_unreadable_card_list_is_unknown_not_a_pass(
     provisioned: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from commander_lab.studio import builder
+    from commander_lab.studio import deck_book
 
-    monkeypatch.setattr(builder, "sim_readiness_available", lambda: False)
+    monkeypatch.setattr(deck_book, "sim_readiness_available", lambda: False)
     result = engine_check.check_rows(_rows([COMMANDER], LEGAL), provisioned)
     assert result["cards_consulted"] is False
     assert result["status"] == "UNKNOWN"
-
-
-def test_the_page_names_each_state() -> None:
-    from commander_lab.studio.web import STATIC
-
-    script = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "precondition_failures" in script
-    assert "Prerequisite not met" in script
-    assert "engine_reason" in script
 
 
 def test_the_route_reports_unknown_without_a_provisioned_engine(

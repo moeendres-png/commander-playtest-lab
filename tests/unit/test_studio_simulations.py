@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from commander_lab.studio import builder, games, play
+from commander_lab.studio import deck_book, games, play
 from commander_lab.studio import simulations as simulations_module
 from commander_lab.studio import store as store_module
 from commander_lab.studio.decks import RevisionCard, create_revision
@@ -307,8 +307,8 @@ def test_save_batch_to_store(tmp_path: Path) -> None:
 
         # Verify list_simulations readback
         # the series is bound to the commander of the deck revision it played
-        assert builder.list_simulations(store, ["Another Commander"]) == []
-        sim_list = builder.list_simulations(store, ["Chulane, Teller of Tales"])
+        assert deck_book.list_simulations(store, ["Another Commander"]) == []
+        sim_list = deck_book.list_simulations(store, ["Chulane, Teller of Tales"])
         assert len(sim_list) == 1
         assert sim_list[0]["run_id"] == batch.run_id
         assert sim_list[0]["pod"] == "precon"
@@ -755,8 +755,7 @@ def test_opponent_table_keeps_the_seat_order_and_knows_unknown() -> None:
 def test_two_series_under_one_pod_name_with_different_tables_stay_apart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Saved series carry their opponent set; evidence and pod matrix never add two tables up,
-    and the remembered evidence answer is renewed by the declared series write."""
+    """Saved series carry their opponent set: one pod name never adds two tables up."""
     from commander_lab.studio import cache, simulations
     from tests.unit.studio_decks import _deck, _fill
 
@@ -764,15 +763,11 @@ def test_two_series_under_one_pod_name_with_different_tables_stay_apart(
     monkeypatch.setattr(simulations, "_preflight_snapshot_cards", lambda *_a, **_k: None)
     store = StudioStore.open(tmp_path / "studio")
     _fill(store, tmp_path)
-    client = TestClient(create_app(tmp_path / "studio"))
-    commander = {"commander": "Test Commander"}
+    tables = (PRESET_IDS, list(reversed(PRESET_IDS)))
     try:
         rev_id = create_revision(store, deck_id="test", name="Test Deck", cards=_deck())
-        before = client.get("/api/evidence", params=commander).json()  # remembered answer
-        sol = next(c for c in before["cards"] if c["name"] == "Forest")
-        assert sol["layers"]["simulated_result"]["groups"] == []
         manager = SimulationBatchManager()
-        for opponents, base in ((None, 10), (list(reversed(PRESET_IDS)), 20)):
+        for opponents, base in ((None, 10), (tables[1], 20)):
             _next_second()
             batch = manager.start_batch(
                 store,
@@ -791,33 +786,12 @@ def test_two_series_under_one_pod_name_with_different_tables_stay_apart(
             "ORDER BY run_id"
         ).fetchall()
         assert [r["pod"] for r in rows] == ["precon", "precon"]
-        assert [json.loads(r["opponent_ids"]) for r in rows] == [
-            PRESET_IDS,
-            list(reversed(PRESET_IDS)),
-        ]
-        assert [r["opponent_set_hash"] for r in rows] == [
-            opponent_table(PRESET_IDS)[1],
-            opponent_table(list(reversed(PRESET_IDS)))[1],
-        ]
+        assert [json.loads(r["opponent_ids"]) for r in rows] == list(tables)
+        assert [r["opponent_set_hash"] for r in rows] == [opponent_table(t)[1] for t in tables]
         assert [r["table_size"] for r in rows] == [4, 4]
-
-        after = client.get("/api/evidence", params=commander).json()
-        sol = next(c for c in after["cards"] if c["name"] == "Forest")
-        groups = sol["layers"]["simulated_result"]["groups"]
-        assert len(groups) == 2  # one pod name, two tables
-        assert [(g["runs"], g["games_offered"], g["games_cast_after_offer"]) for g in groups] == [
-            (1, 4, 2),
-            (1, 4, 2),
-        ]
-        assert {tuple(g["opponent_ids"]) for g in groups} == {
-            tuple(PRESET_IDS),
-            tuple(reversed(PRESET_IDS)),
-        }
-
-        listed = builder.list_simulations(store, ["Test Commander"])
-        assert sorted(tuple(run["opponent_ids"]) for run in listed) == sorted(
-            [tuple(PRESET_IDS), tuple(reversed(PRESET_IDS))]
-        )
+        listed = deck_book.list_simulations(store, ["Test Commander"])
+        assert len(listed) == 2
+        assert sorted(tuple(run["opponent_ids"]) for run in listed) == sorted(map(tuple, tables))
     finally:
         store.close()
 
@@ -2243,8 +2217,7 @@ def test_playgroup_seat_curve_reference_constant_and_table_size_gate() -> None:
 
 def test_batch_validity_block_consistency_table_and_censored_persistence(tmp_path: Path) -> None:
     """#1527: validity_block, 3-class consistency_table, real pilot_fingerprint and censored
-    simulation_card persistence through store/builder without bumping SCHEMA_VERSION (21)."""
-    from commander_lab.studio import builder
+    simulation_card persistence through the store without bumping SCHEMA_VERSION (21)."""
     from commander_lab.studio import store as store_module
 
     # Schema 22a: the version moves 21 -> 22 (Owner decision 2026-11-28, #1703/#1856)
@@ -2375,7 +2348,7 @@ def test_batch_validity_block_consistency_table_and_censored_persistence(tmp_pat
     assert tte_rows[0]["not_reached_label"] == "nicht erreicht"
     assert tte_rows[0]["not_reached"] == 1
 
-    # Persist through store + read back via builder.list_simulations and builder.card_simulations
+    # Persist through store + read back via deck_book.list_simulations
     store = StudioStore.open(tmp_path)
     try:
         rev_id = _seed_test_deck(store)
@@ -2395,7 +2368,7 @@ def test_batch_validity_block_consistency_table_and_censored_persistence(tmp_pat
         assert isinstance(batch_dict["validity_block"], dict)
 
         run_id = simulations_module.save_batch_to_store(store, batch, summary)
-        runs = builder.list_simulations(store, ["Chulane, Teller of Tales"])
+        runs = deck_book.list_simulations(store, ["Chulane, Teller of Tales"])
         matching = [r for r in runs if r["run_id"] == run_id]
         assert len(matching) == 1
         assert matching[0]["pilot_fingerprint"] == "fp-abc123"
@@ -2414,13 +2387,6 @@ def test_batch_validity_block_consistency_table_and_censored_persistence(tmp_pat
             "median": None,
             "q3": None,
         }
-
-        # Verify card_simulations also returns the persisted censored columns
-        card_sims = builder.card_simulations(store, "c_sol_ring", ["Chulane, Teller of Tales"])
-        assert len(card_sims) == 1
-        assert card_sims[0]["first_cast_round_games_reached"] == 2
-        assert card_sims[0]["first_cast_round_games_not_reached"] == 1
-        assert card_sims[0]["first_cast_round_quartiles"] == {"q1": 1, "median": 3, "q3": None}
     finally:
         store.close()
 

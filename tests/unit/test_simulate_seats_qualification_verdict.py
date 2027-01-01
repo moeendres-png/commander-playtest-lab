@@ -16,7 +16,7 @@ from commander_lab import bridge_qualification as bq
 from commander_lab.engine.rules.full_game import FullGameConformanceResult
 from commander_lab.models import RulesDeckInput
 from commander_lab.studio import (
-    builder,
+    deck_book,
     deck_series,
     game_pool,
     launch,
@@ -426,7 +426,7 @@ def test_builder_list_simulations_gates_covered_by_sealed_epoch_by_table_size(
             )
         store.connection.commit()
         listed = {
-            r["run_id"]: r for r in builder.list_simulations(store, ["Chulane, Teller of Tales"])
+            r["run_id"]: r for r in deck_book.list_simulations(store, ["Chulane, Teller of Tales"])
         }
         assert listed["run-4p"]["covered_by_sealed_epoch"] is True
         assert listed["run-3p"]["covered_by_sealed_epoch"] is False

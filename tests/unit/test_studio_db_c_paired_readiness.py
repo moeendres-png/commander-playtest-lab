@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from commander_lab.studio.strength import StrengthSettings
 from fastapi.testclient import TestClient
 
 from commander_lab.agents.card_knowledge import CardCatalogError
@@ -21,12 +20,11 @@ from commander_lab.qualification.current_boundary.bridge_launcher import (
 )
 from commander_lab.studio import (
     StudioStore,
-    builder,
     card_outcomes,
+    deck_book,
     launch,
     paired_comparison,
     paired_series,
-    strength_view,
 )
 from commander_lab.studio.decks import RevisionCard, create_revision
 from commander_lab.studio.paired_series import PairedSeriesManager
@@ -117,30 +115,6 @@ def _add_card(
                 "legal" if legal else "not_legal",
                 src_id,
             ),
-        )
-
-
-def _seed_signal(
-    store: StudioStore,
-    card_name: str,
-    *,
-    edhrec_pct: float = 0.50,
-    cohort_pct: float = 0.60,
-) -> None:
-    with store.connection:
-        _ensure_source(store, "src-sig-edhrec", "PUBLIC_AGGREGATED", "EDHREC Fixture")
-        _ensure_source(store, "src-sig-corpus", "PUBLIC_AGGREGATED", "Corpus Fixture")
-        store.connection.execute(
-            "INSERT OR REPLACE INTO card_signal "
-            "(commander_name, card_name, signal, value, numerator, denominator, source_id) "
-            "VALUES ('', ?, 'edhrec_global_inclusion', ?, ?, 100, 'src-sig-edhrec')",
-            (card_name, edhrec_pct, round(edhrec_pct * 100)),
-        )
-        store.connection.execute(
-            "INSERT OR REPLACE INTO card_signal "
-            "(commander_name, card_name, signal, value, numerator, denominator, source_id) "
-            "VALUES (?, ?, 'edhrec_commander_inclusion', ?, ?, 100, 'src-sig-corpus')",
-            (COMMANDER, card_name, cohort_pct, round(cohort_pct * 100)),
         )
 
 
@@ -324,13 +298,9 @@ def test_validate_series_id_rejects_path_traversal() -> None:
             paired_series.validate_series_id(bad)
 
 
-def test_paired_series_decided_early_stop_and_tier_invariance(tmp_path: Path) -> None:
+def test_paired_series_decided_early_stop(tmp_path: Path) -> None:
     store, folder = _make_store(tmp_path)
     try:
-        for name in ("Sol Ring", "Llanowar Elves", "Arcane Signet"):
-            _seed_signal(store, name, edhrec_pct=0.5, cohort_pct=0.6)
-        tier_before = strength_view.compute(store, COMMANDER, StrengthSettings())
-
         rev_base = create_revision(
             store,
             deck_id="chulane-test",
@@ -399,10 +369,6 @@ def test_paired_series_decided_early_stop_and_tier_invariance(tmp_path: Path) ->
         disk_file = folder / "games" / f"{job.series_id}.paired.json"
         assert disk_file.is_file()
         assert len(mgr.list_series(folder)) == 1
-
-        # Simulation results NEVER touch strength_view weights or tiers (weight stays 0)
-        tier_after = strength_view.compute(store, COMMANDER, StrengthSettings())
-        assert tier_after["cards"] == tier_before["cards"]
     finally:
         store.close()
 
@@ -557,7 +523,7 @@ def test_paired_series_plays_the_variant_in_the_baseline_library_slots(
     from commander_lab.engine.rules.project import load_rules_deck_snapshot
 
     # synthetic card names: the engine/pilot card preflight is not under test here
-    monkeypatch.setattr(builder, "sim_readiness_available", lambda: False)
+    monkeypatch.setattr(deck_book, "sim_readiness_available", lambda: False)
     store, folder = _make_store(tmp_path)
     try:
         named = [f"Middle Card {letter}" for letter in "BCDEFGHIJK"]
@@ -674,10 +640,7 @@ def test_simulator_readiness_audit_fail_closed_gaps_and_real_chulane(
 ) -> None:
     store, _folder = _make_store(tmp_path)
     try:
-        for name in ("Sol Ring", "Llanowar Elves", "Arcane Signet"):
-            _seed_signal(store, name, edhrec_pct=0.8, cohort_pct=0.8)
         _add_card(store, "cid-mystery", "Mystery Card Not In Engine", roles=("removal",))
-        _seed_signal(store, "Mystery Card Not In Engine", edhrec_pct=0.95, cohort_pct=0.95)
 
         # DFC card in deck with separate front_name so engine_name != oracle_name
         with store.connection:
@@ -704,29 +667,30 @@ def test_simulator_readiness_audit_fail_closed_gaps_and_real_chulane(
                 "'Bala Ged Recovery', 'modal_dfc', '{2}{G}', 3.0, 'Sorcery // Land', '', 'G', 'legal', '[]', '[]', 'src-card-fixture')",
                 (oid_dfc,),
             )
-        _seed_signal(
-            store,
-            "Bala Ged Recovery // Bala Ged Sanctuary",
-            edhrec_pct=0.9,
-            cohort_pct=0.9,
-        )
 
-        deck_cards = [
-            RevisionCard("cid-chulane", 1, "commander"),
-            RevisionCard("cid-sol-ring", 1, "main"),
-            RevisionCard("cid-dfc", 1, "main"),
-            RevisionCard("cid-forest", 97, "main"),
-        ]
+        def _deck(*extra: RevisionCard) -> str:
+            return create_revision(
+                store,
+                deck_id="audit",
+                name="Audit",
+                branch="with-gap" if extra else "main",
+                cards=[
+                    RevisionCard("cid-chulane", 1, "commander"),
+                    RevisionCard("cid-sol-ring", 1, "main"),
+                    RevisionCard("cid-dfc", 1, "main"),
+                    RevisionCard("cid-forest", 97 - len(extra), "main"),
+                    *extra,
+                ],
+            )
+
+        ready, gap = _deck(), _deck(RevisionCard("cid-mystery", 1, "main"))
+        audit_of = paired_series.simulator_readiness_audit
 
         # 1. Fail closed when catalogs unavailable
-        unk = paired_series.simulator_readiness_audit(
-            store,
-            [COMMANDER],
-            cards=deck_cards,
-            available_check=lambda: False,
-        )
+        unk = audit_of(store, ready, available_check=lambda: False)
         assert unk["available"] is False
         assert unk["status"] == "UNKNOWN"
+        assert unk["deck"]["ready"] is None  # type: ignore[index]
 
         # 1b. Fail closed when CardCatalogError is raised during pilot catalog probe/lookup
         monkeypatch.setattr(
@@ -734,76 +698,51 @@ def test_simulator_readiness_audit_fail_closed_gaps_and_real_chulane(
             "card_facts",
             lambda _name: (_ for _ in ()).throw(CardCatalogError("corrupt pilot catalog")),
         )
-        unk_corrupt = paired_series.simulator_readiness_audit(
-            store,
-            [COMMANDER],
-            cards=deck_cards,
-            available_check=lambda: True,
-        )
+        unk_corrupt = audit_of(store, ready, available_check=lambda: True)
         assert unk_corrupt["available"] is False
         assert unk_corrupt["status"] == "UNKNOWN"
         monkeypatch.undo()
 
-        # 2. Reports missing engine status & missing pilot knowledge; excludes DFC in deck
+        # 2. Names a card the engine or the pilots do not know; a double-faced card is looked up
+        # under the name the engine uses
         looked_up_names: list[str] = []
 
         def _status_lookup(name: str) -> str:
             looked_up_names.append(name)
             return "MISSING" if "Mystery" in name else "OK"
 
-        audit = paired_series.simulator_readiness_audit(
+        audit = audit_of(
             store,
-            [COMMANDER],
-            cards=deck_cards,
-            tiers=("S", "A"),
+            gap,
             available_check=lambda: True,
             status_lookup=_status_lookup,
             pilot_known=lambda name: "Mystery" not in name,
         )
         assert audit["available"] is True
         assert audit["status"] == "GAPS_FOUND"
-        assert audit["deck"]["total"] == 4  # type: ignore[index]
-        assert audit["deck"]["ready"] == 4  # type: ignore[index]
+        assert audit["commander"] == [COMMANDER]
+        deck = audit["deck"]
+        assert isinstance(deck, dict)
+        assert (deck["total"], deck["ready"]) == (5, 4)
+        assert [item["name"] for item in deck["issues"]] == ["Mystery Card Not In Engine"]
         assert "Bala Ged Recovery" in looked_up_names
-        free = audit["free_top_candidates"]
-        assert isinstance(free, dict)
-        cand_names = {item["name"] for item in free["items"]}
-        assert "Bala Ged Recovery // Bala Ged Sanctuary" not in cand_names
-        issue_names = [i["name"] for i in free["issues"]]
-        assert "Mystery Card Not In Engine" in issue_names
 
-        # 3. Clean audit passes when all deck + Tier-S/A candidates are OK
-        clean = paired_series.simulator_readiness_audit(
-            store,
-            [COMMANDER],
-            cards=deck_cards,
-            tiers=("S", "A"),
-            available_check=lambda: True,
-            status_lookup=lambda _: "OK",
-            pilot_known=lambda _: True,
+        # 3. A card only the pilots do not know is a gap too; a complete deck is OK
+        known = {"available_check": lambda: True, "status_lookup": lambda _: "OK"}
+        assert audit_of(store, ready, **known, pilot_known=lambda _: True)["status"] == "OK"
+        assert audit_of(store, ready, **known, pilot_known=lambda n: n != "Sol Ring")["status"] == (
+            "GAPS_FOUND"
         )
-        assert clean["status"] == "OK"
 
-        # 4. cards=None falls back cleanly to repo baseline when present
-        fallback = paired_series.simulator_readiness_audit(
-            store,
-            [COMMANDER],
-            cards=None,
-            tiers=("S", "A"),
-            available_check=lambda: True,
-            status_lookup=lambda _: "OK",
-            pilot_known=lambda _: True,
-        )
-        assert fallback["available"] is True
-        assert fallback["deck"]["total"] >= 1  # type: ignore[index]
+        # 4. An unknown revision is an error, never an empty audit
+        with pytest.raises(KeyError):
+            audit_of(store, "nope", available_check=lambda: True)
 
-        # 5. Live catalog sanity check (skipped only if local catalogs absent)
-        if builder.sim_readiness_available():
-            live_chulane = paired_series.simulator_readiness_audit(
-                store, [COMMANDER], cards=deck_cards
-            )
-            assert live_chulane["available"] is True
-            assert live_chulane["deck"]["total"] == 4  # type: ignore[index]
+        # 5. The real catalogs (skipped only where they are absent)
+        if deck_book.sim_readiness_available():
+            live = audit_of(store, ready)
+            assert live["available"] is True
+            assert live["deck"]["total"] == 4  # type: ignore[index]
     finally:
         store.close()
 
@@ -870,8 +809,6 @@ def test_web_paired_and_readiness_routes_roundtrip(
 ) -> None:
     store, folder = _make_store(tmp_path)
     try:
-        for name in ("Sol Ring", "Llanowar Elves", "Arcane Signet"):
-            _seed_signal(store, name, edhrec_pct=0.7, cohort_pct=0.7)
         rev_a = create_revision(
             store,
             deck_id="chulane-web",
@@ -952,9 +889,13 @@ def test_web_paired_and_readiness_routes_roundtrip(
     # Readiness audit route
     audit_resp = client.post(
         "/api/simulations/readiness-audit",
-        json={"commander": COMMANDER, "tiers": ["S", "A"]},
+        json={"revision_id": rev_a},
         headers=hdr,
     )
+    unknown = client.post(
+        "/api/simulations/readiness-audit", json={"revision_id": "nope"}, headers=hdr
+    )
+    assert unknown.status_code == 404
     assert audit_resp.status_code == 200
     payload = audit_resp.json()
     assert payload["schema"] == paired_series.SCHEMA_READINESS_AUDIT
@@ -963,9 +904,9 @@ def test_web_paired_and_readiness_routes_roundtrip(
 
 def test_paired_js_csp_and_in_place_slot_refresh() -> None:
     paired_js = (STATIC_DIR / "paired.js").read_text(encoding="utf-8")
-    app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
-    index_html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-    assert '<script src="paired.js"></script>' in index_html
+    page = (STATIC_DIR / "vergleich.js").read_text(encoding="utf-8")
+    html = (STATIC_DIR / "vergleich.html").read_text(encoding="utf-8")
+    assert '<script src="paired.js"></script>' in html
     assert ".innerHTML" not in paired_js
     assert ".outerHTML" not in paired_js
     assert "eval(" not in paired_js
@@ -973,7 +914,7 @@ def test_paired_js_csp_and_in_place_slot_refresh() -> None:
     assert "style =" not in paired_js
     assert "paired-monitor-slot" in paired_js
     assert "paired-history-slot" in paired_js
-    assert "refreshPairedSlots(" in app_js
+    assert "refreshPairedSlots(" in page
 
 
 def test_paired_js_games_per_jvm_input_default_follows_the_launch_default() -> None:
@@ -1103,16 +1044,12 @@ def test_series_progress_text_counts_played_games_and_says_unknown_when_absent()
         assert out[key] == "Gespielt: unbekannt (ältere Serie ohne Zählung je Partie)."
     assert out["unplanned"].startswith("Gespielt: 3 von unbekannt vielen Partien")  # type: ignore[union-attr]
     paired_js = (STATIC_DIR / "paired.js").read_text(encoding="utf-8")
-    app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
     assert (
         "seriesPlayedText(job.games_played, job.games_planned_max, null, true, isRunning)"
         in paired_js
     )
-    assert (
-        "seriesPlayedText(b.games_played, b.games_planned, b.games_completed, false, isRunning)"
-        in app_js
-    )
-    assert "games_played: 0" not in app_js  # the optimistic stub must not claim a count
+    page = (STATIC_DIR / "vergleich.js").read_text(encoding="utf-8")
+    assert "games_played: 0" not in page  # the optimistic stub must not claim a count
 
 
 def test_paired_plan_route_serves_the_python_plan(tmp_path: Path) -> None:
@@ -1392,10 +1329,9 @@ def test_deck_series_route_filters_revisions_404_and_403(tmp_path: Path) -> None
 
 def test_deck_series_js_csp_and_history_hook() -> None:
     js = (STATIC_DIR / "deckseries.js").read_text(encoding="utf-8")
-    app_js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
-    index_html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-    assert '<script src="deckseries.js"></script>' in index_html
-    assert "renderDeckSeries(" in app_js
+    page = (STATIC_DIR / "vergleich.html").read_text(encoding="utf-8")
+    assert '<script src="deckseries.js"></script>' in page
+    assert "renderDeckSeries(" in (STATIC_DIR / "vergleich.js").read_text(encoding="utf-8")
     for forbidden in (".innerHTML", ".outerHTML", "eval(", "style:", "style =", "toLocaleString"):
         assert forbidden not in js
     assert "keine gespeicherte Serie" in js
