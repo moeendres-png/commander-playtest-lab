@@ -615,7 +615,7 @@ def _af11_measure(
 
 
 AF11_ADJUDICATION = (
-    "qualification/af11-xmage-only-topology-20261231-v25/AF11_COORDINATOR_ADJUDICATION.json"
+    "qualification/af11-xmage-only-topology-20270101-v26/AF11_COORDINATOR_ADJUDICATION.json"
 )
 AF11_ADJUDICATION_SCHEMA = "commander-lab.af11-coordinator-adjudication/1.0.0"
 _AF11_DECISIONS = (

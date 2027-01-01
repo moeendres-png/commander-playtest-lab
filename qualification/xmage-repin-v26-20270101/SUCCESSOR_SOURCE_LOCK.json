@@ -1,0 +1,162 @@
+{
+  "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
+  "workstream": "xmage-repin-v26-20270101",
+  "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
+  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
+  "status_note": "The pin is the merge commit of Mage PR #97 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Maven suites of all modules ran locally on the PR head b193721bfc, whose tree equals the tree of the merge commit (native_qualification). This repin PR carries the pin's single-seal AF11 adjudication (E29.2). The Lab bridge suite (XMage Full Game Conformance) is pending on this PR; PB-03 runs on the Lab main merge commit.",
+  "not_a": [
+    "PRODUCTION_PROVIDER_SELECTION",
+    "ARCHITECTURE_FREEZE",
+    "ARCHITECTURE_FREEZE_REBIND",
+    "DENOMINATOR_CHANGE"
+  ],
+  "rules_authority": {
+    "effective_date": "2026-09-25",
+    "official_txt_sha256": "8d860e451f20f38865b725b42d82feb714c725373dd8f3b32b8652b3eeb070ca"
+  },
+  "owner_go": {
+    "decision": "Owner decision of 2027-01-01 for this correction: push it to moeendres-png/mage, merge it there after full tests and review, move the engine pin and seal again, once. Standing delegation: AGENTS.md section 8, docs/OWNER_DECISIONS_STUDIO_20261118.md E28 (2026-12-30); single-seal path E29.2 (2026-12-31).",
+    "provenance": "Owner answer on the decision card in the project thread, 2027-01-01, recorded in Lab #2691; docs/OWNER_DECISIONS_STUDIO_20261118.md E28 and E29.2, AGENTS.md section 8, docs/claude/REPIN_RUNBOOK.md.",
+    "condition": "Full Mage, Mage.Tests and Mage.Verify runs without open failures and a fresh-context review PASS on the exact fork head; E29.2 single-seal AF11 adjudication carried in the repin PR; conformance green on the PR; PB-03 FULL107 107/107 PASS and AF00-AF11 PASS on the merged main commit before sealing.",
+    "scope": "repin of config/rules_engines.json from dd51327e3c to merge commit eefba8b061 (Mage PR #97), this lock, the E29.2 AF11 adjudication for eefba8b061, PB-03 and the single seal that follows; one pin only, no history rewrite, no change of the Owner-signed Architecture Freeze, no Production Provider selection"
+  },
+  "prior_live_pin": {
+    "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+    "tree": "e2a9bb3bc71b791affaf322a490310e3ed44c333",
+    "role": "prior live XMage pin (repin v25); stays historical and is the engine of current_qualification epoch 73933bf1d572-89d5629f00b9 until this repin is requalified",
+    "successor_locks": [
+      "qualification/xmage-repin-v25-20261231/SUCCESSOR_SOURCE_LOCK.json"
+    ]
+  },
+  "lineage": {
+    "prior_pin": {
+      "commit": "dd51327e3caba10e15933c2133d4272113073a39",
+      "tree": "e2a9bb3bc71b791affaf322a490310e3ed44c333"
+    },
+    "final_integrated_candidate": {
+      "commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+      "tree": "bf21e7b2ae3e7fa1cb3cb6bfc0cd90f231b99255",
+      "content": "v25 pin plus the two commits of Mage PR #97, merged via a normal merge commit"
+    },
+    "identity_rule": "the pin is the merge commit of Mage PR #97; its first parent is the v25 pin dd51327e3c, its second parent is the reviewed PR #97 head b193721bfc, whose tree it has"
+  },
+  "new_live_pin": {
+    "repository": "https://github.com/moeendres-png/mage.git",
+    "branch": "claude/xmage-mp-candidate-20260929",
+    "commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+    "tree": "bf21e7b2ae3e7fa1cb3cb6bfc0cd90f231b99255",
+    "parents": [
+      "dd51327e3caba10e15933c2133d4272113073a39",
+      "b193721bfc7fc1d79a7a19dd1e630878b3549c7d"
+    ],
+    "committed_at": "2027-01-01T20:33:02+01:00",
+    "source_archive": "https://github.com/moeendres-png/mage/archive/eefba8b06138b8624a33824cf9f10b5dd9aed93c.tar.gz",
+    "fork_ref_note": "the commit was the head of claude/xmage-mp-candidate-20260929 when it was pinned"
+  },
+  "donors": [
+    {
+      "finding": "ConcurrentModificationException in DelayedTriggeredAbilities.checkTriggers aborted a game (Lab #2691, seed 1662048375)",
+      "branch": "claude/project-thread-mg3py0 (moeendres-png/mage), Mage PR #97",
+      "head": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+      "observation": "The Ruinous Powers made the owner lose life inside checkTrigger. The nested event removed the spent delayed ability of Path of Ancestry while the list of delayed abilities was being walked, and the game ended with the exception. The card also missed spells cast as one face of a card with two faces.",
+      "fix": "The life loss is a triggered ability on the stack and uses the mana value of the spell (CR 202.3e, 603.3); the card compares the main card of the cast face; checkTriggers walks a copy and skips abilities a nested event removed. Three regression tests, all failing on dd51327e3c."
+    }
+  ],
+  "engine_delta": {
+    "method": "git diff --no-renames --name-only dd51327e3c eefba8b061 in moeendres-png/mage; blob ids from git ls-tree -r eefba8b061",
+    "commits": [
+      {
+        "commit": "431904fee59273e335d9dc9d06888bd0995885dc",
+        "title": "The Ruinous Powers: life loss as a trigger, delayed abilities survive nested events"
+      },
+      {
+        "commit": "b193721bfc7fc1d79a7a19dd1e630878b3549c7d",
+        "title": "The Ruinous Powers: other card faces too, and a commander test that hits the exception"
+      },
+      {
+        "commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+        "title": "Merge pull request #97 from moeendres-png/claude/project-thread-mg3py0"
+      }
+    ],
+    "commit_count": 3,
+    "files_changed": 4,
+    "post_pin_edits": [
+      {
+        "path": "Mage.Sets/src/mage/cards/t/TheRuinousPowers.java",
+        "blob": "0d4454cdb6df5d0e7ca8604701fae3b9cc400a4e"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/ltr/TheRuinousPowersCommanderTest.java",
+        "blob": "f71739991a48fbc59ad62de3d6ef7dbfda6d9d6f"
+      },
+      {
+        "path": "Mage.Tests/src/test/java/org/mage/test/cards/single/ltr/TheRuinousPowersTest.java",
+        "blob": "8a3223d2645a5b2573d8bf3dddbe7dab8b4e3a92"
+      },
+      {
+        "path": "Mage/src/main/java/mage/abilities/DelayedTriggeredAbilities.java",
+        "blob": "9c5f45d6e1b111f2bafa5fdc14976dcd056d4ebe"
+      }
+    ],
+    "engine_classes_changed": true,
+    "engine_classes_note": "1 file under Mage/ (DelayedTriggeredAbilities.java), 1 under Mage.Sets/ (TheRuinousPowers.java), 2 under Mage.Tests/. PlayerImpl.java is unchanged, so PlayerImpl.getManaAvailable is unchanged.",
+    "dependency_change": false,
+    "build_files_changed": [],
+    "version_change": {
+      "from": "1.4.63",
+      "to": "1.4.63",
+      "note": "unchanged"
+    },
+    "card_pool_note": "no new cards added and no cards removed; zero set files changed; only The Ruinous Powers behaves differently"
+  },
+  "not_in_pin": [
+    "review finding R11-12 (draft and server code): not decided by the Owner",
+    "control of another player by an AI seat (limit that existed before)"
+  ],
+  "native_qualification": {
+    "full_mage_tests": {
+      "command": "LC_ALL=C.UTF-8 mvn test -B -ntp -fae -Dxmage.dataCollectors.printGameLogs=false (all 40 modules, BUILD SUCCESS)",
+      "commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+      "executed_on": "b193721bfc7fc1d79a7a19dd1e630878b3549c7d",
+      "failures": 0,
+      "errors": 0,
+      "status": "LOCAL_OBSERVED",
+      "tests": 10582,
+      "skipped": 150,
+      "note": "Run locally, no CI credit: GitHub Actions is disabled on the fork. Mage 148 run, 0 failures, 0 errors; Mage.Tests 10,582 run, 0 failures, 0 errors, 150 skipped (NOT_RUN). The tree of the PR head equals the tree of the merge commit."
+    },
+    "mage_verify": {
+      "command": "LC_ALL=C.UTF-8 mvn test -B -ntp -fae -Dxmage.dataCollectors.printGameLogs=false (all 40 modules, BUILD SUCCESS)",
+      "commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+      "executed_on": "b193721bfc7fc1d79a7a19dd1e630878b3549c7d",
+      "failures": 0,
+      "errors": 0,
+      "status": "LOCAL_OBSERVED",
+      "tests": 28,
+      "skipped": 8,
+      "note": "Same run: Mage.Verify 28 run, 0 failures, 0 errors, 8 skipped (NOT_RUN)."
+    }
+  },
+  "lab_runtime_qualification": {
+    "isolated_maven_repository": "pending XMage Full Game Conformance workflow run on this pull request",
+    "installed_artifacts_commit": null,
+    "installed_artifacts": {},
+    "bridge_suite": {
+      "command": "XMage Full Game Conformance pull_request run (XMAGE_COMMIT=eefba8b06138b8624a33824cf9f10b5dd9aed93c): engine-bridge mvn verify",
+      "status": "PENDING"
+    },
+    "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between dd51327e3c and eefba8b061."
+  },
+  "architecture_freeze_binding": {
+    "status": "UNCHANGED_BY_THIS_REPIN",
+    "engine_commit": "b479fe74fd1eaf899ff16c6a9203e74a91c0f339",
+    "engine_artifact_sha256": "ebcb7006e4e90237e82a5e27eca5dd260dfc4e9f1cf7aa851de9356740c02f2d",
+    "evidence_epoch": "qualification/current-boundary-epochs/f881d56fb33f-aef9f7f660b4",
+    "why": "the Owner-signed Architecture Freeze (2026-10-10) is bound to the epoch it was signed against; a pin move is not a re-signing. architecture_freeze.current_qualification stays on 73933bf1d572-89d5629f00b9 until PB-03 runs on the Lab main merge commit of this repin and the E29.2 single seal PR seals the new epoch."
+  },
+  "current_boundary": {
+    "status": "REQUALIFICATION_REQUIRED",
+    "af11_adjudication": "qualification/af11-xmage-only-topology-20270101-v26/AF11_COORDINATOR_ADJUDICATION.json",
+    "how": "Sealed epoch of the v25 pin: qualification/current-boundary-epochs/73933bf1d572-89d5629f00b9. E29.2 single-seal path: this repin PR carries the v26 AF11 adjudication (effective_epoch = Freeze basis epoch f881d56fb33f-aef9f7f660b4, live AF00-AF10 gated); next: conformance evidence, merge, single PB-03 run on main, single seal PR advancing current_qualification."
+  }
+}
