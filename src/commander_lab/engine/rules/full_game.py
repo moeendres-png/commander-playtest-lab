@@ -1677,16 +1677,16 @@ class BridgeCombatProbe:
 
     def start(
         self, decision_id: str, declaration: Mapping[str, Sequence[str]] | None
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         wire = None if declaration is None else {k: list(v) for k, v in declaration.items()}
         return self._request(
             "start_tactical_probe", {"decision_id": decision_id, "declaration": wire}
         )
 
-    def step(self, probe_id: str, response: dict[str, Any]) -> dict[str, Any]:
+    def step(self, probe_id: str, response: dict[str, object]) -> dict[str, object]:
         return self._request("step_tactical_probe", {"probe_id": probe_id, "response": response})
 
-    def _request(self, message_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _request(self, message_type: str, payload: dict[str, object]) -> dict[str, object]:
         try:
             reply = self._client.request(message_type, payload)
         except FullGameProtocolError as exc:

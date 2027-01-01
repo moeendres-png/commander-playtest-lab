@@ -12,11 +12,12 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Protocol
 
 from commander_lab.agents.card_knowledge import card_facts, evasion
 
 from ..full_game_pilot_views import (
+    _items,
     creature_power,
     creature_toughness_left,
     entry_value,
@@ -33,9 +34,9 @@ Declaration = dict[str, tuple[str, ...]]
 class CombatProbe(Protocol):
     """The bridge's look-ahead messages."""
 
-    def start(self, decision_id: str, declaration: Declaration | None) -> dict[str, Any]: ...
+    def start(self, decision_id: str, declaration: Declaration | None) -> dict[str, object]: ...
 
-    def step(self, probe_id: str, response: dict[str, Any]) -> dict[str, Any]: ...
+    def step(self, probe_id: str, response: dict[str, object]) -> dict[str, object]: ...
 
 
 # --- how good a board is ----------------------------------------------------------------------
@@ -57,9 +58,13 @@ FEATURES = (
 WEIGHTS: tuple[float, ...] = (0.853, 0.42, 0.248, -0.137, 0.487, 0.02, 0.043, -0.529, -0.644)
 
 
-def _keywords(item: Mapping[str, Any]) -> frozenset[str]:
+def _texts(value: object) -> tuple[str, ...]:
+    return tuple(str(text) for text in value) if isinstance(value, list) else ()
+
+
+def _keywords(item: Mapping[str, object]) -> frozenset[str]:
     return frozenset(
-        evasion(card_facts(str(item.get("name") or "")), tuple(item.get("abilities") or ()))
+        evasion(card_facts(str(item.get("name") or "")), _texts(item.get("abilities")))
     )
 
 
@@ -74,7 +79,7 @@ class _Side:
     creatures: list[tuple[int, int, frozenset[str], bool]] = field(default_factory=list)
 
 
-def _side(player: Mapping[str, Any], state: Mapping[str, Any]) -> _Side:
+def _side(player: Mapping[str, object], state: Mapping[str, object]) -> _Side:
     life = player.get("life")
     hand = player.get("hand_count")
     side = _Side(
@@ -82,7 +87,7 @@ def _side(player: Mapping[str, Any], state: Mapping[str, Any]) -> _Side:
         float(life) if isinstance(life, int | float) else 40.0,
         float(hand) if isinstance(hand, int | float) else 0.0,
     )
-    for item in player.get("battlefield") or ():
+    for item in _items(player.get("battlefield")):
         if is_creature_entry(item):
             side.value += entry_value(item, state)
             side.creatures.append(
@@ -146,7 +151,7 @@ def features(side: _Side, others: list[_Side]) -> tuple[float, ...]:
     )
 
 
-def living_sides(state: Mapping[str, Any]) -> list[_Side]:
+def living_sides(state: Mapping[str, object]) -> list[_Side]:
     return [
         _side(player, state)
         for player in players(state)
@@ -156,7 +161,7 @@ def living_sides(state: Mapping[str, Any]) -> list[_Side]:
     ]
 
 
-def win_chance(state: Mapping[str, Any], actor_id: str) -> float:
+def win_chance(state: Mapping[str, object], actor_id: str) -> float:
     """The actor's share of a win, read from life, boards and hands."""
     sides = living_sides(state)
     scores: dict[str, float] = {}
@@ -194,7 +199,7 @@ class CombatPlanner:
     def __init__(
         self,
         probe: CombatProbe,
-        usual: Callable[[dict[str, Any]], dict[str, Any]],
+        usual: Callable[[dict[str, object]], dict[str, object]],
         fresh: Callable[[], None],
     ) -> None:
         self._probe = probe
@@ -202,7 +207,7 @@ class CombatPlanner:
         self._fresh = fresh  # makes ``usual`` forget the combat it answered last
         self.stats = {"plans": 0, "probes": 0, "changed": 0, "refused": 0}
 
-    def plan(self, request: Mapping[str, Any]) -> Declaration | None:
+    def plan(self, request: Mapping[str, object]) -> Declaration | None:
         """The declaration to make instead of the usual one, or ``None`` to keep that."""
         self.stats["plans"] += 1
         decision_id = str(request["decision_id"])
@@ -254,12 +259,13 @@ class CombatPlanner:
 
     @staticmethod
     def _starts(
-        attack: bool, offers: Mapping[str, _Offer], request: Mapping[str, Any]
+        attack: bool, offers: Mapping[str, _Offer], request: Mapping[str, object]
     ) -> list[Declaration]:
         """Nobody, and for attacks everybody at one player."""
         starts: list[Declaration] = [{}]
-        if attack:
-            alive = {side.player_id for side in living_sides(request["pilot_state"])}
+        state = request["pilot_state"]
+        if attack and isinstance(state, dict):
+            alive = {side.player_id for side in living_sides(state)}
             defenders = sorted(
                 {t for offer in offers.values() for t in offer.targets if t in alive}
             )
@@ -280,7 +286,7 @@ class CombatPlanner:
         declaration: Declaration | None,
         offers: dict[str, _Offer],
         usual: Declaration,
-    ) -> dict[str, Any]:
+    ) -> dict[str, object]:
         self._fresh()
         payload = self._probe.start(decision_id, declaration)
         for _ in range(self.MAX_STEPS):
@@ -315,13 +321,13 @@ def _neighbours(plan: Declaration, offers: Mapping[str, _Offer]) -> Iterator[Dec
                 yield changed
 
 
-def frame_targets(request: Mapping[str, Any]) -> tuple[str, dict[str, str], str | None]:
+def frame_targets(request: Mapping[str, object]) -> tuple[str, dict[str, str], str | None]:
     """The creature a declaration frame asks about, target id to option id, and the hold option."""
     attack = request["decision_class"] == "declare_attacker"
     creature = ""
     hold: str | None = None
     by_target: dict[str, str] = {}
-    for option in request["legal_options"]:
+    for option in _items(request["legal_options"]):
         meta = option.get("metadata") or {}
         creature = str(meta.get("object_id" if attack else "blocker_id") or creature)
         target = meta.get("defender_id" if attack else "attacker_id")
@@ -333,8 +339,8 @@ def frame_targets(request: Mapping[str, Any]) -> tuple[str, dict[str, str], str 
 
 
 def note_answer(
-    asked: Mapping[str, Any],
-    response: Mapping[str, Any],
+    asked: Mapping[str, object],
+    response: Mapping[str, object],
     offers: dict[str, _Offer],
     usual: Declaration,
 ) -> None:
@@ -344,11 +350,11 @@ def note_answer(
     if not creature:
         return
     offers.setdefault(creature, _Offer()).targets = list(by_target)
-    chosen = set(response["selected_option_ids"])
+    chosen = set(_texts(response["selected_option_ids"]))
     usual[creature] = tuple(target for target, option in by_target.items() if option in chosen)
 
 
-def planned_answer(request: Mapping[str, Any], plan: Declaration) -> list[str] | None:
+def planned_answer(request: Mapping[str, object], plan: Declaration) -> list[str] | None:
     """The planned options of this frame, or ``None`` when the engine offers something else."""
     creature, by_target, hold = frame_targets(request)
     targets = plan.get(creature, ())

@@ -92,7 +92,7 @@ final class XmageFullGamePlayer extends PlayerImpl {
 
     private XmageFullGameDecisionController decisionController;
     /** Set only for a player of a tactical probe's copy. */
-    private XmageTacticalProbe probe;
+    private transient XmageTacticalProbe probe;
 
     /**
      * Set when the external pilot selects Cancel inside a mana-payment

@@ -63,10 +63,10 @@ class XmageTacticalProbeTest {
                 return pending;
             }
             JsonArray options = pending.getAsJsonArray("legal_options");
-            String chosen = options.get(0).getAsJsonObject().get("option_id").getAsString();
-            if ("declare_attacker".equals(asked)) {
-                chosen = attackOn(pending, s, "P2").get("option_id").getAsString();
-            }
+            String chosen = ("declare_attacker".equals(asked)
+                    ? attackOn(pending, s, "P2")
+                    : passOption(options))
+                    .get("option_id").getAsString();
             JsonObject response = new JsonObject();
             response.addProperty("decision_id", pending.get("decision_id").getAsString());
             response.addProperty("actor_id", pending.get("actor_id").getAsString());
@@ -77,6 +77,15 @@ class XmageTacticalProbeTest {
             s.session.submit(response);
         }
         throw new AssertionError("no " + decisionClass + " frame");
+    }
+
+    private static JsonObject passOption(JsonArray options) {
+        for (JsonElement element : options) {
+            if ("pass_priority".equals(element.getAsJsonObject().get("option_type").getAsString())) {
+                return element.getAsJsonObject();
+            }
+        }
+        throw new AssertionError("no pass option: " + options);
     }
 
     private static JsonObject attackOn(JsonObject pending, XmageMultiplayerScenario s, String pid) {

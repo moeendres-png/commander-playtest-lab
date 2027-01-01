@@ -56,17 +56,13 @@ class ExternalPilotDecisionPolicy(_PriorityDecisions):
         # A policy of its own answers inside the copies, so nothing it remembers there reaches
         # the decisions of the real game.
         inner = ExternalPilotDecisionPolicy(tuple(self._pilots.values()), self.scenario_seed)
-
-        def usual(request: dict[str, Any]) -> dict[str, Any]:
-            return inner.decide(request)
-
-        self._planner = CombatPlanner(probe, usual, inner._forget_combat)
+        self._planner = CombatPlanner(probe, inner.decide, inner._forget_combat)
 
     def _forget_combat(self) -> None:
         self._block_frame_asks.clear()
         self._block_round.clear()
 
-    def _planned_declaration(self, seat: int, request: dict[str, Any]) -> list[str] | None:
+    def _planned_declaration(self, seat: int, request: dict[str, object]) -> list[str] | None:
         """The answer the look-ahead settled on for this frame, or None to decide as usual."""
         if self._planner is None:
             return None
