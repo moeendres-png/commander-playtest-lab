@@ -2,8 +2,8 @@
   "schema_version": "commander-lab.xmage-successor-source-lock/1.0.0",
   "workstream": "xmage-repin-v26-20270101",
   "classification": "SUCCESSOR_LIVE_PIN_EPOCH",
-  "status": "PIN_MOVED_LAB_EVIDENCE_PENDING",
-  "status_note": "The pin is the merge commit of Mage PR #97 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Maven suites of all modules ran locally on the PR head b193721bfc, whose tree equals the tree of the merge commit (native_qualification). This repin PR carries the pin's single-seal AF11 adjudication (E29.2). The Lab bridge suite (XMage Full Game Conformance) is pending on this PR; PB-03 runs on the Lab main merge commit.",
+  "status": "EVIDENCE_BOUND",
+  "status_note": "The pin is the merge commit of Mage PR #97 (moeendres-png/mage) and head of the candidate line claude/xmage-mp-candidate-20260929. GitHub Actions is disabled on the fork; the full Maven suites of all modules ran locally on the PR head b193721bfc, whose tree equals the tree of the merge commit (native_qualification). This repin PR carries the pin's single-seal AF11 adjudication (E29.2). The Lab bridge suite is bound to Actions run 53190120397 (lab_runtime_qualification.bridge_suite). The current boundary needs requalification: PB-03 runs on the Lab main merge commit.",
   "not_a": [
     "PRODUCTION_PROVIDER_SELECTION",
     "ARCHITECTURE_FREEZE",
@@ -138,12 +138,26 @@
     }
   },
   "lab_runtime_qualification": {
-    "isolated_maven_repository": "pending XMage Full Game Conformance workflow run on this pull request",
-    "installed_artifacts_commit": null,
-    "installed_artifacts": {},
+    "isolated_maven_repository": "the durable runtime evidence is the Actions run bound under bridge_suite; the job checked the commit of the XMage source, used the engine jars built from that full commit and printed the two sha256",
+    "installed_artifacts_commit": "eefba8b06138b8624a33824cf9f10b5dd9aed93c",
+    "installed_artifacts": {
+      "org.mage:mage:1.4.63": "sha256 8f99ceeb06905fc8428fe3961121e1e48e00769f4228999fcbe0f2fbc13a463c",
+      "org.mage:mage-sets:1.4.63": "sha256 22789e7ba86a9ed1fbc4ade43f58676d213456e2191b2f71e34c2ee39117d038"
+    },
     "bridge_suite": {
-      "command": "XMage Full Game Conformance pull_request run (XMAGE_COMMIT=eefba8b06138b8624a33824cf9f10b5dd9aed93c): engine-bridge mvn verify",
-      "status": "PENDING"
+      "command": "XMage Full Game Conformance pull_request run of PR #2694 on branch head 75400540e210f56a7bc1382c6e87cdc665701755 (XMAGE_COMMIT=eefba8b06138b8624a33824cf9f10b5dd9aed93c, checked in the job): engine-bridge mvn verify. The later commits of the branch change only this lock and the digests.",
+      "status": "COMPLETE",
+      "actions_run": 53190120397,
+      "job": 164713400170,
+      "artifact": {
+        "id": 18423010228,
+        "zip_sha256": "85fa54aa9ca7dc8e9ccf4ab29472caf82dbd20bf6d4458d224e3f003c8d25e4a"
+      },
+      "tests_run": 1348,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "skipped_is": "superseded START-2 v1.0.5 provenance test (XmageFullGameStart2ExecutionTest)"
     },
     "engine_identity": "XmageProvider.ENGINE_COMMIT == new_live_pin.commit and ENGINE_VERSION == 1.4.63. XmageMirroredEngineMethodPinTest: PlayerImpl.getManaAvailable is unchanged between dd51327e3c and eefba8b061."
   },
@@ -157,6 +171,6 @@
   "current_boundary": {
     "status": "REQUALIFICATION_REQUIRED",
     "af11_adjudication": "qualification/af11-xmage-only-topology-20270101-v26/AF11_COORDINATOR_ADJUDICATION.json",
-    "how": "Sealed epoch of the v25 pin: qualification/current-boundary-epochs/73933bf1d572-89d5629f00b9. E29.2 single-seal path: this repin PR carries the v26 AF11 adjudication (effective_epoch = Freeze basis epoch f881d56fb33f-aef9f7f660b4, live AF00-AF10 gated); next: conformance evidence, merge, single PB-03 run on main, single seal PR advancing current_qualification."
+    "how": "Sealed epoch of the v25 pin: qualification/current-boundary-epochs/73933bf1d572-89d5629f00b9. E29.2 single-seal path: this repin PR carries the v26 AF11 adjudication (effective_epoch = Freeze basis epoch f881d56fb33f-aef9f7f660b4, live AF00-AF10 gated); next: merge, single PB-03 run on main, single seal PR advancing current_qualification."
   }
 }
