@@ -22,6 +22,9 @@ vier Plätzen, nicht gegen Menschen und nicht als Aussage über ein Deck.
   einen Spieler“ und einzelne Änderungen, höchstens 14 Proben je Ansage. Er wechselt nur, wenn die
   Stellung danach um mehr als 0,01 Gewinnchance besser bewertet ist. Lehnt die Engine eine Probe ab, entscheiden
   die bisherigen Regeln.
+  *Berichtigung (#2689):* „Alle auf einen Spieler“ wurde in diesem Stand nie probiert. Der Zustand nennt Gegner
+  anders (`op-N`) als die Angriffsoptionen (Engine-Id), deshalb fand der Pilot keinen Spieler. Die Messung unten
+  gilt für den Code ohne diese Probe.
 - **Stellungsbewertung:** neun Merkmale, angepasst an 5.553 Stellungen aus 121 Partien der Piloten
   untereinander. Log-Loss in der Kreuzvalidierung 1,167; nur Lebenspunkte 1,221; gleiche Chancen 1,297.
 - **Herkunft:** Partien mit Vorausschau tragen die Policy-Version
