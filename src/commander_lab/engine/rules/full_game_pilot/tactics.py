@@ -24,6 +24,7 @@ from ..full_game_pilot_views import (
     is_creature_entry,
     is_land_entry,
     players,
+    resolve_player,
 )
 from .common import CROWDED_BOARD, FullGameProtocolError
 
@@ -225,7 +226,7 @@ class CombatPlanner:
             )
             if sum(creatures) >= CROWDED_BOARD:
                 # Every tried declaration would ask for each of them again.
-                return overrun(state, str(request["actor_id"])) if attack else None
+                return overrun(request, state) if attack else None
         self.stats["plans"] += 1
         decision_id = str(request["decision_id"])
         actor_id = str(request["actor_id"])
@@ -284,9 +285,15 @@ class CombatPlanner:
         starts: list[Declaration] = [{}]
         state = request["pilot_state"]
         if attack and isinstance(state, dict):
-            alive = {side.player_id for side in living_sides(state)}
+            # Players go by the engine's own ids here and by seat tokens in the state; what is
+            # no permanent is a player.
+            permanents = {
+                str(item.get("object_id"))
+                for player in players(state)
+                for item in _items(player.get("battlefield"))
+            }
             defenders = sorted(
-                {t for offer in offers.values() for t in offer.targets if t in alive}
+                {t for offer in offers.values() for t in offer.targets if t not in permanents}
             )
             starts += [
                 {
@@ -327,32 +334,35 @@ class CombatPlanner:
         return view
 
 
-def overrun(state: Mapping[str, object], actor_id: str) -> Declaration | None:
+def overrun(request: Mapping[str, object], state: Mapping[str, object]) -> Declaration | None:
     """Everybody at one player who dies even if each untapped creature stops the biggest attacker."""
-    army: dict[str, int] = {}
-    defenders: list[tuple[float, str, int]] = []
-    for player in players(state):
-        player_id = str(player.get("player_id"))
-        creatures = [
+    actor_id = str(request["actor_id"])
+    ready = {
+        str(player.get("player_id")): [
             item
             for item in _items(player.get("battlefield"))
             if is_creature_entry(item) and item.get("tapped") is not True
         ]
-        if player_id == actor_id:
-            army = {
-                str(item.get("object_id")): creature_power(item)
-                for item in creatures
-                if item.get("summoning_sick") is not True and creature_power(item) > 0
-            }
-        else:
-            life = player.get("life")
-            if isinstance(life, int | float) and life > 0:
-                defenders.append((float(life), player_id, len(creatures)))
+        for player in players(state)
+    }
+    army = {
+        str(item.get("object_id")): creature_power(item)
+        for item in ready.get(actor_id, [])
+        if item.get("summoning_sick") is not True and creature_power(item) > 0
+    }
     powers = sorted(army.values(), reverse=True)
-    for life, player_id, blockers in sorted(defenders):
+    beaten: list[tuple[float, str]] = []
+    for option in _items(request["legal_options"]):
+        meta = option.get("metadata") or {}
+        target = str(meta.get("defender_id") or "")
+        defender = resolve_player(target, str(option.get("label") or ""), state) if target else None
+        life = defender.get("life") if defender is not None else None
+        if defender is None or not isinstance(life, int | float):
+            continue
+        blockers = len(ready[str(defender.get("player_id"))])
         if sum(powers[blockers:]) >= life:
-            return dict.fromkeys(army, (player_id,))
-    return None
+            beaten.append((float(life), target))
+    return dict.fromkeys(army, (min(beaten)[1],)) if beaten else None
 
 
 def _key(declaration: Declaration) -> frozenset[tuple[str, tuple[str, ...]]]:
