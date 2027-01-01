@@ -255,6 +255,10 @@ class _PolicyState:
         self._last_priority_source: dict[int, str] = {}
         self._last_priority_visible_mana: dict[int, int] = {}
         self._failed_payments: dict[int, tuple[object, dict[str, int]]] = {}
+        # The spell being cast with an optional cost on top, and per seat the spells that failed
+        # with one: the mana that was visible then.
+        self._extra_cost_taken: dict[int, str] = {}
+        self._extra_cost_failed: dict[int, dict[str, int]] = {}
         # #989 phase 4a-2: per seat, how many own turns in a row it held mana back for an
         # instant, and the turn number of the last one.
         self._mana_hold: dict[int, tuple[int, int]] = {}
@@ -295,6 +299,7 @@ class _PolicyState:
         self._last_priority_label.pop(seat, None)
         self._last_priority_source.pop(seat, None)
         self._last_priority_visible_mana.pop(seat, None)
+        self._extra_cost_taken.pop(seat, None)
         self._life_dig_yes.pop(seat, None)
         self._counter_cost_progress.pop(seat, None)
         self._special_mana_pending.pop(seat, None)

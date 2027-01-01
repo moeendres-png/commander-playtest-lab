@@ -62,6 +62,7 @@ from .common import (
     _cost_amount,
     _mana_cost_text,
     _option_non_x_mana_value,
+    _optional_mana_cost,
     _printed_spell_cost,
     _RuntimePilot,
     mana_ability_restriction_rank,
@@ -803,6 +804,43 @@ class _PaymentDecisions(_PolicyState):
                 return False
             base = printed
         return can_pay(offer, base + extra) is False
+
+    def _remember_extra_cost(
+        self,
+        seat: int,
+        prompt: str,
+        options: list[dict[str, Any]],
+        chosen: str,
+        request: Mapping[str, object],
+    ) -> None:
+        """Note a Yes to an optional cost of the spell this seat is casting."""
+        source = request.get("source_object")
+        label = self._last_priority_label.get(seat)
+        if (
+            label
+            and isinstance(source, dict)
+            and source.get("ability_type") == "spell"
+            and source.get("source_object_id") == self._last_priority_source.get(seat)
+            and _optional_mana_cost(prompt) is not None
+            and any(
+                option.get("option_id") == chosen
+                and isinstance(option.get("metadata"), dict)
+                and option["metadata"].get("value") is True
+                for option in options
+            )
+        ):
+            self._extra_cost_taken[seat] = label
+
+    def _extra_cost_failed_before(
+        self, seat: int, state: dict[str, Any], source_object: object
+    ) -> bool:
+        """Whether this spell already failed with an optional cost and no more mana since."""
+        if not isinstance(source_object, dict) or source_object.get("ability_type") != "spell":
+            return False
+        failed = self._extra_cost_failed.get(seat, {}).get(self._last_priority_label.get(seat, ""))
+        return (
+            failed is not None and self._available_mana(self._actor(state), state=state) <= failed
+        )
 
     def _discount_cast_without_target(
         self, option: Mapping[str, object], state: dict[str, object]
@@ -1590,14 +1628,19 @@ class _PaymentDecisions(_PolicyState):
         label = self._last_priority_label.get(seat)
         if not label:
             return
+        visible = self._last_priority_visible_mana.get(
+            seat, self._available_mana(self._actor(state), state=state)
+        )
+        if self._extra_cost_taken.pop(seat, None) == label:
+            # Maybe only the kicker was too much: the spell stays on offer, without it.
+            self._extra_cost_failed.setdefault(seat, {})[label] = visible
+            return
         turn = state.get("turn_number")
         failed = self._failed_payments.get(seat)
         if failed is None or failed[0] != turn:
             failed = (turn, {})
             self._failed_payments[seat] = failed
-        failed[1][label] = self._last_priority_visible_mana.get(
-            seat, self._available_mana(self._actor(state), state=state)
-        )
+        failed[1][label] = visible
 
     def _mana_before_alternate_payments(
         self, options: list[dict[str, object]], unpaid_mana: str

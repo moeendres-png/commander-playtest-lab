@@ -34,6 +34,7 @@ from ..full_game_pilot_targets import (
     target_side,
 )
 from ..full_game_pilot_views import (
+    _items,
     color_choice_rank,
     commander_creature_ids,
     counter_cost_kinds,
@@ -102,6 +103,8 @@ _COMMAND_INSTEAD_OF_HAND = re.compile(r"to (?:the )?command zone instead of your
 _LAST_IS_TOPMOST = re.compile(r"\b(?:your|of) library \(last (?:one )?chosen will be topmost\)")
 _SHUFFLE_PROMPT = re.compile(r"\AShuffle your library\?\Z")
 # A modal spell that prints a cost per mode (Tiered): "• Name — {3}{W} — effect".
+# "Escalate {1}{W} (Pay this cost for each mode chosen beyond the first.)", "Escalate\u2014Tap ...".
+_ESCALATE = re.compile(r"\bEscalate[ \u2014]+([^(\n.]+)")
 _MODE_COST_LINE = re.compile(r"[\u2014\u2013-]\s*((?:\{[^{}]*\})+)\s*[\u2014\u2013-]\s*(.+)")
 # "Choose a counter to remove from <name>": the pick among the counter types of a permanent that
 # pays a "remove N counters" cost.
@@ -978,6 +981,8 @@ class _ChoiceDecisions(_PaymentDecisions):
         # met) when none is left. Any mode that is not such a sweep keeps the
         # pilot's own choice.
         candidates = self._payable_modes(runtime, state, viable or options, prompt, source_object)
+        if min_selections == 0 and self._escalation_cannot_be_paid(state, options, source_object):
+            return None
         actor_id = str(state.get("actor_id") or "")
         nets = [
             sweep_mode_net(str(option.get("label", "")), state, actor_id) for option in candidates
@@ -1062,6 +1067,40 @@ class _ChoiceDecisions(_PaymentDecisions):
             if value >= view.floor_value + view.immediate_impact:
                 return False
         return bool(names)
+
+    def _escalation_cannot_be_paid(
+        self, state: dict[str, Any], options: list[dict[str, Any]], source_object: object
+    ) -> bool:
+        """Whether one more mode of an escalate spell asks for more than the seat has.
+
+        The engine offers every mode and takes the cost afterwards; when it cannot be paid the
+        whole spell fails (Collective Effort with all three modes and one untapped creature).
+        """
+        if not isinstance(source_object, dict):
+            return False
+        facts = card_facts(str(source_object.get("source_name") or ""))
+        found = _ESCALATE.search(facts.oracle_text) if facts is not None else None
+        if facts is None or found is None:
+            return False
+        # The modes that are not on offer any more: chosen already, or without a target.
+        extra = facts.oracle_text.count("\u2022") - len(options)
+        if extra < 1:
+            return False
+        actor = self._actor(state)
+        cost = found[1].casefold()
+        if cost.startswith("{"):
+            return self._cost_cannot_be_paid(state, cost.upper() * extra, source_object)
+        if "discard a card" in cost:
+            # The spell is on the stack by now, every card left in hand can go.
+            return len(_items(actor.get("hand"))) < extra
+        if "tap an untapped creature" in cost:
+            ready = [
+                item
+                for item in _items(actor.get("battlefield"))
+                if item.get("tapped") is not True and is_creature_entry(item)
+            ]
+            return len(ready) < extra
+        return False
 
     def _payable_modes[Option: Mapping[str, object]](
         self,
@@ -1205,8 +1244,13 @@ class _ChoiceDecisions(_PaymentDecisions):
         cost_yes_blocked = (
             native_resolution_cost is None
             and optional_cost is not None
-            and self._cost_cannot_be_paid(
-                state, optional_cost * (offer.ordinal if offer is not None else 1), source_object
+            and (
+                self._extra_cost_failed_before(seat, state, source_object)
+                or self._cost_cannot_be_paid(
+                    state,
+                    optional_cost * (offer.ordinal if offer is not None else 1),
+                    source_object,
+                )
             )
         )
         yes_withheld = (
