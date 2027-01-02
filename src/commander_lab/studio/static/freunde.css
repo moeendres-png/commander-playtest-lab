@@ -109,6 +109,7 @@
 .seat-card.tone-open{background:color-mix(in srgb,var(--ink-void) 18%,transparent);border-color:color-mix(in srgb,var(--on-felt) 60%,transparent);color:var(--on-felt)}
 .seat-card.tone-open .muted{color:inherit}
 @media(max-width:899px){.lobby-actions{background:var(--felt-lo);border-top-color:var(--wood);margin-inline:calc(-1*clamp(14px,2.4vw,32px))}}
-.lobby-actions{--accent:#f3ead2;--accent-fg:#14201a}
+.lobby-actions{--accent:#f3ead2;--accent-fg:#14201a;--focus:#fff6dc}
+.seat-card.tone-open{--focus:#fff6dc}
 .lobby-actions .rules{border-color:color-mix(in srgb,var(--on-felt) 45%,transparent);color:var(--on-felt)}
-.lobby-actions .rules .field,.lobby-actions .quiet{color:var(--on-felt)}
+.friends-page .lobby-actions :is(.field,.quiet,.quiet.danger){color:var(--on-felt)}

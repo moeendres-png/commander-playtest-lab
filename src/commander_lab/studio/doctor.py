@@ -818,7 +818,7 @@ def run_doctor(
 
 def format_doctor_report(report: dict[str, object]) -> str:
     """Format a ``run_doctor`` payload into concise, actionable terminal lines."""
-    lines = [f"Commander Studio Doctor: {report['status']} ({report['data_dir']})"]
+    lines = [f"Playtest Lab Doctor: {report['status']} ({report['data_dir']})"]
     raw_checks = report.get("checks")
     if isinstance(raw_checks, list):
         for entry in raw_checks:

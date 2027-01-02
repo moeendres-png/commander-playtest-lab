@@ -451,3 +451,21 @@ test("server refusals of a series are worded in English, unknown ones stay as wr
   de.context.__detail = "Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar";
   assert.equal(de.run("StudioUI.germanError({ detail: __detail })"), "Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar");
 });
+
+test("a value the browser refuses in the folded part of the comparison form opens the fold", async () => {
+  const { context, dom } = load("en");
+  const added = [];
+  const make = dom.h;
+  const h = (tag, ...rest) => { const node = make(tag, ...rest); if (tag === "form") { const add = node.addEventListener; node.addEventListener = function (type, fn, capture) { added.push([type, capture]); add.call(this, type, fn); }; node.isForm = true; forms.push(node); } return node; };
+  const forms = [];
+  context.renderPairedComparisonSection(make("div"), {
+    h, api: async () => { throw new Error("offline"); }, fail: (e) => String(e), toast() {}, currentRevision: () => "", currentDeckId: () => "", decks: () => [], token: () => 1, isCurrent: () => true,
+    activePaired: () => null, pairedHistory: () => [], readinessAudit: () => null, setReadinessAudit() {}, commanderQuery: "", pairedPreset: () => null, clearPairedPreset() {}, pollPaired() {}, rerender() {},
+  });
+  const fold = { open: false };
+  const form = forms.find((node) => node.listeners.invalid);
+  assert.ok(form, "the form listens for refused values");
+  assert.deepEqual(added.find(([type]) => type === "invalid"), ["invalid", true], "invalid does not bubble: capture it");
+  form.listeners.invalid({ target: { closest: (selector) => (selector === "details" ? fold : null) } });
+  assert.equal(fold.open, true);
+});

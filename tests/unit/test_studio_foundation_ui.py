@@ -171,3 +171,14 @@ def test_text_stays_readable_on_felt_room_and_main_button_by_day_and_by_night() 
             pair = sorted((_luminance(tokens[text]), _luminance(tokens[ground])))
             ratio = (pair[1] + 0.05) / (pair[0] + 0.05)
             assert ratio >= 4.5, (name, text, ground, round(ratio, 2))
+    # the game page has its own blue for what is picked, one per theme
+    game = re.findall(
+        r"body:has\(>#game\)\{--accent:(#[0-9a-f]{6});[^}]*--focus:(#[0-9a-f]{6})",
+        _text("partie_tisch.css"),
+    )
+    assert len(game) == 3 and game[1] == game[2], game
+    for block, colours in ((dark, game[0]), (light, game[2])):
+        panel = dict(re.findall(r"(--[\w-]+):(#[0-9a-f]{6})\b", block))["--ink-2"]
+        for colour in colours:
+            pair = sorted((_luminance(colour), _luminance(panel)))
+            assert (pair[1] + 0.05) / (pair[0] + 0.05) >= 4.5, (colour, panel)

@@ -350,7 +350,7 @@ def create_app(data_folder: str | Path | None = None, *, play_only: bool = False
         simulation_manager.shutdown_all()
 
     app = FastAPI(
-        title="Commander Studio",
+        title="Playtest Lab",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

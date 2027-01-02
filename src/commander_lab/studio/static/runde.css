@@ -20,7 +20,7 @@
 .round-disc{position:absolute;inset:13% 11%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,var(--felt-hi),var(--felt) 60%,var(--felt-lo));border:clamp(7px,1vw,12px) solid var(--wood);box-shadow:0 0 0 2px var(--wood-lo),0 30px 60px color-mix(in srgb,var(--shadow-tint) 65%,transparent),inset 0 0 50px color-mix(in srgb,var(--ink-void) 45%,transparent)}
 .round{margin-bottom:46px}
 /* on the felt everything is ivory, by day and by night */
-.round-middle{--brand:#f3ead2;--brand-hi:#ffffff;--brand-fg:#14201a;--text:var(--on-felt)}
+.round-middle{--brand:#f3ead2;--brand-hi:#ffffff;--brand-fg:#14201a;--text:var(--on-felt);--focus:#fff6dc}
 .round-middle .games-choice button{background:transparent;border-color:color-mix(in srgb,var(--on-felt) 45%,transparent);color:var(--on-felt)}
 .round-middle .games-choice button[aria-pressed="true"]{background:var(--brand);color:var(--brand-fg)}
 .round-seats{list-style:none;margin:0;padding:0;position:absolute;inset:0;container-type:size}

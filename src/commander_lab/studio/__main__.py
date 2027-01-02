@@ -901,9 +901,7 @@ def _serve(
         start_copy_best_effort(data)
         threading.Thread(target=_warm_table, args=(data,), daemon=True).start()
         address = f"http://127.0.0.1:{port}/"
-        print(
-            f"{'Commander PLAY' if play_only else 'Commander Studio'}: {address}  (stop with Ctrl+C)"
-        )
+        print(f"{'Commander PLAY' if play_only else 'Playtest Lab'}: {address}  (stop with Ctrl+C)")
         if open_browser:
             threading.Timer(1.0, webbrowser.open, args=(address,)).start()
         uvicorn.run(

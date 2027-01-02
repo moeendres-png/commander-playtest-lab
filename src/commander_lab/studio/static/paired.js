@@ -1614,9 +1614,13 @@ function renderPairedComparisonSection(body, deps) {
       const cost = planned.cost && typeof renderPlanCost === "function" ? renderPlanCost(h, planned.cost) : null;
       const warning = cost ? Array.from(cost.children).find((node) => node.id === "paired-plan-warning") : null;
       const open = Boolean(planBox.querySelector && planBox.querySelector("details[open]"));
-      planBox.replaceChildren(...(finding ? [row(finding)] : []), ...(warning ? [warning] : []),
+      const table = planned.table ? pairedTableLines(planned.table) : [];
+      // a rotation or block that does not come out even stays in sight as well
+      const even = !planned.table || (planned.table.rotate_seats === false || planned.table.seat_mode === "fixed_test_seat" ? planned.table.block_complete : planned.table.rotation_complete);
+      const uneven = even ? [] : table.splice(1, 1);
+      planBox.replaceChildren(...(finding ? [row(finding)] : []), ...uneven.map(row), ...(warning ? [warning] : []),
         h("details", { class: "paired-more", open }, h("summary", {}, pairedCopy("How this plan is calculated", "So ist dieser Plan gerechnet")),
-          ...[...(planned.table ? pairedTableLines(planned.table) : []), ...working].map(row), ...(cost ? [cost] : [])));
+          ...[...table, ...working].map(row), ...(cost ? [cost] : [])));
     } catch (error) {
       if (mine === planRequest) planBox.replaceChildren(h("p", { class: "note note-compact" }, pairedCopy(`Planning not available (unknown): ${deps.fail(error, true)}`, `Planung nicht verfügbar (unbekannt): ${deps.fail(error, true)}`)));
     }
@@ -1730,6 +1734,8 @@ function renderPairedComparisonSection(body, deps) {
     startBtn
   );
 
+  // a value the browser refuses may sit in the folded part: open it, or the start fails without a word
+  form.addEventListener("invalid", (event) => { const fold = event.target.closest("details"); if (fold) fold.open = true; }, true);
   const monSlot = h("div", { id: "paired-monitor-slot" });
   const histSlot = h("div", { id: "paired-history-slot" });
   pBox.append(form, startErrorSlot, modeNote, ...(tableNote ? [tableNote] : []), estLine, planBox, monSlot, histSlot);
