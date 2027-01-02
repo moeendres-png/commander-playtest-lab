@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: the one app shell. Every page carries an empty <header id="brand" class="app-shell">
+// Playtest Lab: the one app shell. Every page carries an empty <header id="brand" class="app-shell">
 // and this script (loaded right after it) fills it, so the brand, the area links, the status
 // chip and the theme toggle exist once and cannot drift between pages. ui.js adds the
 // behaviour (current page, theme, bridge and data state). No HTML strings: DOM only.
@@ -67,7 +67,7 @@
   const title = document.documentElement.lang === "de"
     ? shell.getAttribute("data-de-data-title") || shell.dataset.title || ""
     : shell.dataset.title || "";
-  const logo = make("a", { class: "logo", href: "spielen.html" }, mark, make("span", { class: "brand-word" }, "Commander Studio"));
+  const logo = make("a", { class: "logo", href: "spielen.html" }, mark, make("span", { class: "brand-word" }, "Playtest Lab"));
   const heading = make("h1", { class: "brand-h1" }, logo);
   if (title) heading.append(make("span", { class: "visually-hidden" }, ` – ${title}`));
 

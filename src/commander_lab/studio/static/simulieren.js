@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: Simulate. One table, many games: set it up, watch the field of games fill, read what
+// Playtest Lab: Simulate. One table, many games: set it up, watch the field of games fill, read what
 // the series says. Every figure comes from the series record of the server and carries its denominator;
 // a series is SIMULATED_RESULT, stands alone and never counts for the tier list.
 

@@ -100,3 +100,16 @@
 [data-guest="1"] #brand nav,[data-guest="1"] #brand .shell-status,[data-guest="1"] #shell-status{display:none}
 [data-play-only="1"] #brand nav{display:none}
 .friends-page [hidden]{display:none!important}
+
+/* ---- the same felt table as on Play ---- */
+.friends-page{background:var(--room)}
+.lobby-seats{padding:clamp(14px,2.4vw,32px);border:clamp(7px,1vw,12px) solid var(--wood);border-radius:clamp(28px,5vw,72px);background:radial-gradient(ellipse at 50% 35%,var(--felt-hi),var(--felt) 60%,var(--felt-lo));box-shadow:0 0 0 2px var(--wood-lo),var(--shadow-3)}
+.lobby-head{color:var(--on-felt);padding-inline:var(--sp-3)}
+.lobby-head p{color:inherit}
+.seat-card.tone-open{background:color-mix(in srgb,var(--ink-void) 18%,transparent);border-color:color-mix(in srgb,var(--on-felt) 60%,transparent);color:var(--on-felt)}
+.seat-card.tone-open .muted{color:inherit}
+@media(max-width:899px){.lobby-actions{background:var(--felt-lo);border-top-color:var(--wood);margin-inline:calc(-1*clamp(14px,2.4vw,32px))}}
+.lobby-actions{--accent:#f3ead2;--accent-fg:#14201a;--focus:#fff6dc}
+.seat-card.tone-open{--focus:#fff6dc}
+.lobby-actions .rules{border-color:color-mix(in srgb,var(--on-felt) 45%,transparent);color:var(--on-felt)}
+.friends-page .lobby-actions :is(.field,.quiet,.quiet.danger){color:var(--on-felt)}

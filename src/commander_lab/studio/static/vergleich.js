@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: Compare. The paired series of two revisions, the running series, the experiments and
+// Playtest Lab: Compare. The paired series of two revisions, the running series, the experiments and
 // series of a deck and its card figures. Every figure comes from the server with its denominator and is
 // SIMULATED_RESULT; this page only loads the boxes and hands them the deck that is chosen.
 

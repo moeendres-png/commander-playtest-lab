@@ -248,7 +248,7 @@ const FriendsPage = typeof document === "undefined" ? { start() {} } : (() => {
     if (table.game_id && table.state === "lobby" && (me || host)) parts.push(h("a", { class: "button-link quiet", href: `partie.html?game=${encodeURIComponent(table.game_id)}` }, t("View last game", "Letzte Partie ansehen")));
     $("lobby-actions").replaceChildren(...parts);
     $("lobby-state").textContent = table.state === "running" ? t("Game in progress.", "Die Partie läuft.") : table.state === "starting" ? t("Setting up game …", "Die Partie wird vorbereitet …")
-      : open ? t(`${open} seat(s) still open`, open === 1 ? "Noch 1 Platz frei" : `Noch ${open} Plätze frei`)
+      : open ? t(open === 1 ? "1 seat still open" : `${open} seats still open`, open === 1 ? "Noch 1 Platz frei" : `Noch ${open} Plätze frei`)
         : waiting.length ? t(`Waiting for ${waiting.map((seat) => seat.kind === "ai" ? "AI deck" : seat.name).join(", ")}`, `Es fehlt noch: ${waiting.map((seat) => seat.kind === "ai" ? "Deck der KI" : seat.name).join(", ")}`)
           : host ? t("Everyone is ready.", "Alle sind bereit.") : t("Everyone is ready. The host starts the game.", "Alle sind bereit. Der Gastgeber startet die Partie.");
   }

@@ -712,7 +712,6 @@ function missionDrawSnapshot(slot, deps, pairedList, batchList) {
     h(
       "div",
       { class: "sim-monitor-head" },
-      h("h3", {}, missionCopy("Mission Control — recent run feed", "Mission Control — aktuelle Läufe")),
       h("span", { class: partial ? "pill warn" : "pill ok" }, partial ? missionCopy("incomplete", "unvollständig") : "live"),
     ),
     h(
@@ -784,23 +783,18 @@ function renderMissionControl(slot, deps) {
     onchange: event => { desk.filter = event.target.value; if (desk.redraw) desk.redraw(); }},
     ...[
       ["all", missionCopy("All recorded tables", "Alle erfassten Tische")],
-      ["large", missionCopy("Large tables · 7–8 seats", "Große Tische · 7–8 Sitze")],
+      ["large", missionCopy("Large tables, 7 or 8 seats", "Große Tische, 7 oder 8 Sitze")],
       ...Array.from({length: 7}, (_, i) => [String(i+2), missionCopy(`${i+2} seats`, `${i+2} Sitze`)]),
       ["unknown", missionCopy("Table size unknown", "Tischgröße unbekannt")],
     ].map(([value,label]) => h("option", {value}, label)));
   desk.lens = lens;
   desk.availability = h("div", {role:"status", "aria-atomic":"true"});
   desk.status = h("div", {role:"status", "aria-atomic":"true"});
-  const jump = (id, tag, title, detail) => h("a", {class:"study-path", href:"#"+id},
-    h("span", {class:"study-path-tag"}, tag), h("strong", {}, title), h("span", {}, detail));
-  slot.replaceChildren(h("section", {class: "study-header", lang, "aria-labelledby":"study-title"},
-    h("div", {class:"study-heading"}, h("div", {}, h("span", {class:"study-kicker"}, missionCopy("SIMULATE / STUDY DESK", "SIMULIEREN / STUDIEN-DESK")),
-      h("h2", {id:"study-title"}, missionCopy("What do you want to test?", "Was möchtest du testen?"))),
-      h("label", {class:"study-lens"}, missionCopy("Run feed · table filter", "Lauf-Feed · Tischfilter"), lens)),
-    h("nav", {class:"study-paths", "aria-label": missionCopy("Study shortcuts", "Studien-Direktlinks")},
-      jump("paired-table-size-select", missionCopy("01 / COMPARE", "01 / VERGLEICH"), missionCopy("Two deck revisions", "Zwei Deck-Stände"), missionCopy("Plan a matched A/B series at one table.", "Eine gepaarte A/B-Serie an einem Tisch planen.")),
-      jump("batch-table-size-select", missionCopy("02 / SAMPLE", "02 / STICHPROBE"), missionCopy("One deck revision", "Ein Deck-Stand"), missionCopy("Plan a batch against a chosen pod.", "Eine Batch-Serie gegen einen gewählten Tisch planen.")),
-      jump("card-outcomes-slot", missionCopy("03 / INSPECT", "03 / PRÜFEN"), missionCopy("Card outcomes", "Karten-Ergebnisse"), missionCopy("Inspect recorded observations for the active deck.", "Erfasste Beobachtungen für das aktive Deck prüfen.")))), desk.status, desk.availability, feed);
+  slot.replaceChildren(h("section", {class: "run-monitor", lang, "aria-labelledby": "run-monitor-title"},
+    h("div", {class: "run-monitor-head"},
+      h("h3", {id: "run-monitor-title"}, missionCopy("Running and recent series", "Laufende und letzte Serien")),
+      h("label", {}, missionCopy("Table", "Tisch"), lens)),
+    desk.status, desk.availability, feed));
   deps = {...deps, desk};
   const generation = ++missionGeneration;
   if (missionTimer !== null) {

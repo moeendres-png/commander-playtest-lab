@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: what all pages share. Colour scheme (system choice plus a toggle that is
+// Playtest Lab: what all pages share. Colour scheme (system choice plus a toggle that is
 // remembered), the area bar with the chosen commander, toasts, German error sentences, busy
 // buttons and the data-state box. Text from data is always set as text, never as HTML.
 

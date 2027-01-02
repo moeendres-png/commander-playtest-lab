@@ -1,5 +1,5 @@
 "use strict";
-// Pure replay navigation helpers for a finished game in Commander Studio (Issue #1530).
+// Pure replay navigation helpers for a finished game in Playtest Lab (Issue #1530).
 // Operates strictly on the frames already loaded in the page: no network calls, no DOM access,
 // no rules computation. Available for finished games and for running AI-vs-AI games; never while
 // a game with human seats is still running (the AI hands are hidden until it ends).

@@ -410,7 +410,7 @@ for (const area of AREAS) {
 }
 
 const GERMAN_MODE = {
-  paired: ["Nachtlauf-Vergleichsserie (A vs. B · gleiche Seeds & Sitze)", "Entscheidungshilfe", "Kein Unterschied nachweisbar", "Verbindung unterbrochen: der Stand ist veraltet", "Playgroup-Referenz gilt nur für 4 Sitze"],
+  paired: ["Zwei Stände über Nacht vergleichen", "Entscheidungshilfe", "Kein Unterschied nachweisbar", "Verbindung unterbrochen: der Stand ist veraltet", "Playgroup-Referenz gilt nur für 4 Sitze"],
   compare: ["Lauf-Vergleich (2 Läufe, SIMULATED_RESULT)", "Parameter / Ergebnis"],
   zahl: ["Quelle: gespeicherte Paar-Serie", "Hinweise: Stopp: FUTILITY"],
   series: ["Gespeicherte Paar-Serien je Stand", "R1 bestätigt (frische Seeds, Holm)"],
@@ -450,4 +450,22 @@ test("server refusals of a series are worded in English, unknown ones stay as wr
   assert.equal(de.run("StudioUI.germanError({ detail: __detail })"), "Basis-Deck: XMage unterstützt diese Karten noch nicht: Foo");
   de.context.__detail = "Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar";
   assert.equal(de.run("StudioUI.germanError({ detail: __detail })"), "Varianten-Deck: Das Piloten-Kartenwissen kennt diese Karten noch nicht: Bar");
+});
+
+test("a value the browser refuses in the folded part of the comparison form opens the fold", async () => {
+  const { context, dom } = load("en");
+  const added = [];
+  const make = dom.h;
+  const h = (tag, ...rest) => { const node = make(tag, ...rest); if (tag === "form") { const add = node.addEventListener; node.addEventListener = function (type, fn, capture) { added.push([type, capture]); add.call(this, type, fn); }; node.isForm = true; forms.push(node); } return node; };
+  const forms = [];
+  context.renderPairedComparisonSection(make("div"), {
+    h, api: async () => { throw new Error("offline"); }, fail: (e) => String(e), toast() {}, currentRevision: () => "", currentDeckId: () => "", decks: () => [], token: () => 1, isCurrent: () => true,
+    activePaired: () => null, pairedHistory: () => [], readinessAudit: () => null, setReadinessAudit() {}, commanderQuery: "", pairedPreset: () => null, clearPairedPreset() {}, pollPaired() {}, rerender() {},
+  });
+  const fold = { open: false };
+  const form = forms.find((node) => node.listeners.invalid);
+  assert.ok(form, "the form listens for refused values");
+  assert.deepEqual(added.find(([type]) => type === "invalid"), ["invalid", true], "invalid does not bubble: capture it");
+  form.listeners.invalid({ target: { closest: (selector) => (selector === "details" ? fold : null) } });
+  assert.equal(fold.open, true);
 });

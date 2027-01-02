@@ -371,9 +371,10 @@ for (const lang of ["en", "de"]) {
     const mcSlot = dom.h("div");
     context.renderMissionControl(mcSlot, { h: dom.h, api: async () => [] });
     if (lang === "de") {
-      assert.ok(!mcSlot.textContent.includes("What do you want to test?"), "Mission Control localized in DE");
+      assert.ok(mcSlot.textContent.includes("Laufende und letzte Serien"));
+      assert.ok(!mcSlot.textContent.includes("Running and recent series"));
     } else {
-      assert.ok(mcSlot.textContent.includes("What do you want to test?"));
+      assert.ok(mcSlot.textContent.includes("Running and recent series"));
     }
   });
 }

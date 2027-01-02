@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: the commander whose deck the pages offer first when nothing else was chosen.
+// Playtest Lab: the commander whose deck the pages offer first when nothing else was chosen.
 // Results are bound to one commander on the server; the pages always name it.
 
 const StudioCommander = (() => {

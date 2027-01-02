@@ -1,5 +1,5 @@
 /* Compare (vergleich.html): only the layout around the boxes of app.css. Tokens only (base.css). */
-.compare-page{height:auto;overflow:auto}
+.compare-page{height:auto;overflow:auto;background:var(--room)}
 #compare-main{display:flex;flex-direction:column;gap:var(--sp-4);width:100%;max-width:1480px;margin:0 auto;padding:var(--sp-4) var(--sp-5) var(--sp-7);box-sizing:border-box;min-width:0}
 #compare-main>*{min-width:0;max-width:100%}
 .compare-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--sp-3)}
@@ -16,3 +16,10 @@
  #compare-main{padding:var(--sp-3) var(--sp-3) var(--sp-7)}
  .compare-page :is(button,select,input:not([type="checkbox"]),summary){min-height:44px}
 }
+.run-monitor{display:flex;flex-direction:column;gap:var(--sp-2)}
+.run-monitor-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.run-monitor-head h3{margin:0}
+.run-monitor-head label{display:flex;align-items:center;gap:var(--sp-2);color:var(--muted)}
+.compare-page :is(.sim-box>h3,.run-monitor-head h3){font-family:var(--font-display);font-stretch:var(--stretch-display);font-weight:750;font-size:var(--fs-2xl)}
+.paired-more{flex:1 1 100%}
+.paired-more summary{cursor:pointer;min-height:36px;color:var(--muted)}

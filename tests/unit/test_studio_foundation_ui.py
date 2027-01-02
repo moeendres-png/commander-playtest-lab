@@ -117,9 +117,9 @@ def test_reserved_single_meaning_colours_and_neutral_brand() -> None:
     base = _text("base.css")
     dark = base.split(":root{color-scheme:dark;", 1)[1].split("@media (prefers-color-scheme", 1)[0]
     for token, value in (
-        ("--ink-1", "#0e1916"),
-        ("--ink-2", "#152420"),
-        ("--pill-bg", "#08100e"),
+        ("--ink-1", "#131a17"),
+        ("--ink-2", "#1b2420"),
+        ("--pill-bg", "#0b0f0d"),
         ("--gold", "#f5b82e"),
         ("--lethal", "#f24c4c"),
         ("--seat-1", "#38bdf8"),
@@ -146,3 +146,39 @@ def test_reserved_single_meaning_colours_and_neutral_brand() -> None:
     assert "letter-spacing:var(--track-micro)" in base
     for path in STATIC.glob("*.css"):
         assert "will-change" not in _strip_comments(path.read_text(encoding="utf-8")), path.name
+
+
+def _luminance(colour: str) -> float:
+    parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = (p / 12.92 if p <= 0.03928 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def test_text_stays_readable_on_felt_room_and_main_button_by_day_and_by_night() -> None:
+    base = _text("base.css")
+    dark = base.split(":root{color-scheme:dark;", 1)[1].split("@media (prefers-color-scheme", 1)[0]
+    light = base.split(':root[data-theme="light"]{', 1)[1].split("}", 1)[0]
+    for name, block in (("dark", dark), ("light", light)):
+        tokens = dict(re.findall(r"(--[\w-]+):(#[0-9a-f]{6})\b", block))
+        for text, ground in (
+            ("--on-felt", "--felt-hi"),
+            ("--on-felt", "--felt-lo"),
+            ("--text", "--room"),
+            ("--muted", "--room"),
+            ("--accent", "--ink-2"),
+            ("--brand-fg", "--brand"),
+        ):
+            pair = sorted((_luminance(tokens[text]), _luminance(tokens[ground])))
+            ratio = (pair[1] + 0.05) / (pair[0] + 0.05)
+            assert ratio >= 4.5, (name, text, ground, round(ratio, 2))
+    # the game page has its own blue for what is picked, one per theme
+    game = re.findall(
+        r"body:has\(>#game\)\{--accent:(#[0-9a-f]{6});[^}]*--focus:(#[0-9a-f]{6})",
+        _text("partie_tisch.css"),
+    )
+    assert len(game) == 3 and game[1] == game[2], game
+    for block, colours in ((dark, game[0]), (light, game[2])):
+        panel = dict(re.findall(r"(--[\w-]+):(#[0-9a-f]{6})\b", block))["--ink-2"]
+        for colour in colours:
+            pair = sorted((_luminance(colour), _luminance(panel)))
+            assert (pair[1] + 0.05) / (pair[0] + 0.05) >= 4.5, (colour, panel)

@@ -257,3 +257,9 @@ body:has(>#game)>#toast{top:56px;bottom:auto}
 body:has(#decision-bar:not([hidden]) .decision-primary-btn:not(:disabled)) #board-bar:not(:has(button:not(.primary))){display:none!important}
 #table:empty::after{content:"The table is being set up …";grid-column:1/-1;place-self:center;padding:var(--sp-7);color:var(--muted);font-size:var(--fs-l)}
 #table:is(.seats-5,.seats-6) .seat-plate .seat-label{display:block}
+
+/* ---- the felt under the game, and blue for what is picked (the cards carry ivory text) ---- */
+body:has(>#game){--accent:#86a9ff;--accent-fg:#071330;--accent-soft:#86a9ff24;--focus:#bccfff}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) body:has(>#game){--accent:#2450c4;--accent-fg:#ffffff;--accent-soft:#2450c417;--focus:#2450c4}}
+:root[data-theme="light"] body:has(>#game){--accent:#2450c4;--accent-fg:#ffffff;--accent-soft:#2450c417;--focus:#2450c4}
+body:has(>#game) #table{background:radial-gradient(ellipse at 50% 35%,var(--felt-hi),var(--felt) 55%,var(--felt-lo))}

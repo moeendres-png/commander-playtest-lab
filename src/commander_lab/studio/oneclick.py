@@ -147,7 +147,9 @@ def _studio_answers(port: int, nur_play: bool = False) -> bool:
         return False
     if ("data-play-only=" in body) != nur_play:
         return False
-    return nur_play or re.search(r"<title[^>]*>Commander Studio\b", body) is not None
+    # "Commander Studio" was the name until 2027-01-02: a copy started before the update counts too
+    name = r"<title[^>]*>(?:Playtest Lab|Commander Studio)\b"
+    return nur_play or re.search(name, body) is not None
 
 
 @dataclass
@@ -1340,7 +1342,7 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
         u.sagen(f"In diesem Datenordner liegt eine Sammlung: {u.data}")
         u.sagen("Der Spieltisch braucht einen eigenen; bitte mit --data einen anderen angeben.")
         return 2
-    u.sagen("Commander Studio: Einrichten und Starten")
+    u.sagen("Playtest Lab: Einrichten und Starten")
     u.sagen(f"Programmordner: {u.repo}")
     u.sagen(f"Datenordner:    {u.data}")
     if u.data.resolve().is_relative_to(u.repo.resolve()):
@@ -1411,7 +1413,7 @@ def ablauf(u: Umgebung, args: argparse.Namespace, neu_starten: Callable[[], int]
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="commander_lab.studio.oneclick",
-        description="Commander Studio einrichten, aktualisieren und starten (ein Klick).",
+        description="Playtest Lab einrichten, aktualisieren und starten (ein Klick).",
     )
     p.add_argument("--data", type=Path, default=None, help="Studio-Datenordner")
     p.add_argument(
