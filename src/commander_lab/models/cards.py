@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections import Counter
 from datetime import date
 from enum import StrEnum
-from typing import Annotated
 
 from pydantic import Field, field_serializer, field_validator, model_validator
 
@@ -196,6 +195,3 @@ class Deck(MutableModel):
                 continue
             counts[entry.oracle_name] += entry.quantity
         return counts
-
-
-PositiveInt = Annotated[int, Field(ge=1)]

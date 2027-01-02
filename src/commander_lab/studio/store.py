@@ -17,11 +17,6 @@ from commander_lab.owner_data import owner_data_root
 STUDIO_DATA_ENV = "COMMANDER_LAB_STUDIO_DATA"
 SCHEMA_VERSION = 22
 DATABASE_NAME = "studio.sqlite3"
-# The sections a source deck's cards are counted in, everywhere (universe spread, deck-builder
-# frequencies, co-occurrence, role counts). The corpus importer stores the main deck as
-# "mainboard", the decklist importer as "main"; sideboard, maybeboard and cuts are outside the
-# deck that was played and never count.
-COUNTED_SECTIONS = ("main", "mainboard", "commander", "companion")
 
 
 class DataClass(StrEnum):
@@ -742,24 +737,6 @@ def sha256_file(path: str | Path) -> str:
 
 def now_utc() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def rebuild_corpus_deck_role(db: sqlite3.Connection) -> None:
-    """Count roles per source deck again from ``card_role``.
-
-    The table is derived: it holds the number of main-deck cards of each deck that carry a
-    role, never more than ``corpus_deck_card`` and ``card_role`` say. Callers run it inside
-    their own transaction, once, after they changed either input.
-    """
-    db.execute("DELETE FROM corpus_deck_role")
-    marks = ", ".join("?" for _ in COUNTED_SECTIONS)
-    db.execute(
-        "INSERT INTO corpus_deck_role "
-        "SELECT k.deck_id, r.role, SUM(k.quantity) FROM corpus_deck_card k "
-        "JOIN card_role r ON r.oracle_id = k.oracle_id "
-        f"WHERE k.section IN ({marks}) AND k.quantity > 0 GROUP BY k.deck_id, r.role",
-        COUNTED_SECTIONS,
-    )
 
 
 LEGACY_COMMANDER = "Chulane, Teller of Tales"
