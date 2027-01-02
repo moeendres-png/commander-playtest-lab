@@ -17,11 +17,6 @@ from commander_lab.owner_data import owner_data_root
 STUDIO_DATA_ENV = "COMMANDER_LAB_STUDIO_DATA"
 SCHEMA_VERSION = 22
 DATABASE_NAME = "studio.sqlite3"
-# The sections a source deck's cards are counted in, everywhere (universe spread, deck-builder
-# frequencies, co-occurrence, role counts). The corpus importer stores the main deck as
-# "mainboard", the decklist importer as "main"; sideboard, maybeboard and cuts are outside the
-# deck that was played and never count.
-COUNTED_SECTIONS = ("main", "mainboard", "commander", "companion")
 
 
 class DataClass(StrEnum):

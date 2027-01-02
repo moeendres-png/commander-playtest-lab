@@ -795,6 +795,9 @@ class PairedVariantResult(_StrictModel):
     placement_pairs: int = Field(default=0, ge=0)
 
 
+VerdictLiteral = Literal["VARIANT_BETTER", "BASELINE_BETTER", "NO_CLEAR_DIFFERENCE", "INSUFFICIENT"]
+
+
 class DeckComparisonReport(_StrictModel):
     schema_version: Literal["xmage-full-game-deck-comparison-1.0.0"] = COMPARISON_SCHEMA_VERSION
     comparison_id: str
