@@ -27,7 +27,6 @@ SCHEMA: Final = "studio-table-spec-1"
 DEFAULT_STYLE = 0.5
 STRENGTH: Final = "near_optimal_heuristic"
 #: Opponent modes of the model; only ``fixed`` runs in B2a (#1658, comment of the builder).
-OPPONENT_MODES = ("fixed", "rotation", "draw")
 RUNNABLE_OPPONENT_MODES = ("fixed",)
 #: Wall-clock limit of one pool game per seat count (S1, #1660; extended to 5-8 seats): a game in
 #: flight this long with no answer is given up as ``TimeLimit``. Two to four seats keep 1,800 s;

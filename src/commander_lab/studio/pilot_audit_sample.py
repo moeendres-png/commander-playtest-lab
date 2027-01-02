@@ -67,7 +67,6 @@ MAX_CLEAR_ERROR_UPPER = 0.10
 MAX_GAME_DECIDING_UPPER = 0.03
 MAX_TESTED_SEAT_UPPER = 0.10
 VERDICTS = ("ok", "questionable", "clear_error")
-SEVERITIES = ("none", "minor", "major", "game_deciding")
 SHEET_COLUMNS = (
     "item_id",
     "game_hash",

@@ -744,24 +744,6 @@ def now_utc() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def rebuild_corpus_deck_role(db: sqlite3.Connection) -> None:
-    """Count roles per source deck again from ``card_role``.
-
-    The table is derived: it holds the number of main-deck cards of each deck that carry a
-    role, never more than ``corpus_deck_card`` and ``card_role`` say. Callers run it inside
-    their own transaction, once, after they changed either input.
-    """
-    db.execute("DELETE FROM corpus_deck_role")
-    marks = ", ".join("?" for _ in COUNTED_SECTIONS)
-    db.execute(
-        "INSERT INTO corpus_deck_role "
-        "SELECT k.deck_id, r.role, SUM(k.quantity) FROM corpus_deck_card k "
-        "JOIN card_role r ON r.oracle_id = k.oracle_id "
-        f"WHERE k.section IN ({marks}) AND k.quantity > 0 GROUP BY k.deck_id, r.role",
-        COUNTED_SECTIONS,
-    )
-
-
 LEGACY_COMMANDER = "Chulane, Teller of Tales"
 BOUND_ELSEWHERE = "source data is already bound to another commander"
 BINDING_KINDS: dict[str, str] = {
