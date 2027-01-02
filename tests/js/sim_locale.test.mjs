@@ -410,7 +410,7 @@ for (const area of AREAS) {
 }
 
 const GERMAN_MODE = {
-  paired: ["Nachtlauf-Vergleichsserie (A vs. B · gleiche Seeds & Sitze)", "Entscheidungshilfe", "Kein Unterschied nachweisbar", "Verbindung unterbrochen: der Stand ist veraltet", "Playgroup-Referenz gilt nur für 4 Sitze"],
+  paired: ["Zwei Stände über Nacht vergleichen", "Entscheidungshilfe", "Kein Unterschied nachweisbar", "Verbindung unterbrochen: der Stand ist veraltet", "Playgroup-Referenz gilt nur für 4 Sitze"],
   compare: ["Lauf-Vergleich (2 Läufe, SIMULATED_RESULT)", "Parameter / Ergebnis"],
   zahl: ["Quelle: gespeicherte Paar-Serie", "Hinweise: Stopp: FUTILITY"],
   series: ["Gespeicherte Paar-Serien je Stand", "R1 bestätigt (frische Seeds, Holm)"],

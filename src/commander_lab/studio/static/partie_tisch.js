@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio, the game page as a table: the menu that holds everything a turn does not need.
+// Playtest Lab, the game page as a table: the menu that holds everything a turn does not need.
 // Presentation only: it moves no decision, sends nothing and never reads the game state.
 (() => {
   const button = document.getElementById("game-menu-btn"), menu = document.getElementById("game-menu");

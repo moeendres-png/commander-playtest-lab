@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: Play. Put a table together, start the game, take a running or finished one up again.
+// Playtest Lab: Play. Put a table together, start the game, take a running or finished one up again.
 // Played and simulated games stay on two shelves and are never counted together.
 
 const StudioPlayLobby = (() => {

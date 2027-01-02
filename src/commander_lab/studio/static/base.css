@@ -1,4 +1,4 @@
-/* Commander Studio: the shared foundation. Every page loads this file FIRST.
+/* Playtest Lab: the shared foundation. Every page loads this file FIRST.
    Layers: tokens -> base -> components -> shell. The page sheets (app, vergleich, runde, partie,
    spieldeck) only lay out their own surface and use these tokens; they define no colour of their own.
 
@@ -23,15 +23,18 @@
 /* ---------- tokens: dark is the default, light is the true counterpart ---------- */
 :root{color-scheme:dark;
  /* surfaces: five steps. ink-0 badge wells, ink-1 canvas/playmat, ink-2 panels and seat plates, ink-3 raised, ink-4 overlays */
- --ink-0:#08100e;--ink-1:#0e1916;--ink-2:#152420;--ink-3:#1d302a;--ink-4:#284039;
- --line:#28403a;--line-strong:#42625a;--text:#eef3ef;--muted:#a3b8b0;--faint:#6f897f;
- /* brand: a neutral ivory mark; interactive accent: a cool blue distinct from the seat-1 sky blue */
- --brand:#efe9da;--brand-hi:#ffffff;--brand-fg:#0e1916;--brand-soft:#efe9da14;
- --accent:#86a9ff;--accent-fg:#071330;--accent-soft:#86a9ff24;--focus:#bccfff;
+ --ink-0:#0b0f0d;--ink-1:#131a17;--ink-2:#1b2420;--ink-3:#25302b;--ink-4:#313f38;
+ --line:#2f3b35;--line-strong:#55675d;--text:#f3f1e7;--muted:#b3beb6;--faint:#829086;
+ /* ivory, the colour of the dice: mark, chosen area and main button share it. The game page keeps a blue for
+    what is picked, because there ivory is the colour of the text on every card (partie_tisch.css). */
+ --brand:#f3ead2;--brand-hi:#ffffff;--brand-fg:#14201a;--brand-soft:#f3ead21a;
+ --accent:#f3ead2;--accent-fg:#14201a;--accent-soft:#f3ead21f;--focus:#fff6dc;
+ /* the table: green felt in a wooden rim, in a dim room */
+ --room:#151312;--felt-hi:#287955;--felt:#1d6548;--felt-lo:#14503a;--wood:#5a3a24;--wood-lo:#2e1c10;--on-felt:#f3f1e7;
  /* semantic; --lethal and --gold are reserved single-meaning colours (see below) */
  --good:#2fbf86;--boost:#34d399;--warn:#e8913a;--bad:#ec7f88;--lethal:#f24c4c;--good-fg:#04150c;--bad-fg:#190604;
  --gold:#f5b82e;--gold-fg:#1c1500;
- --pill-bg:#08100e;--tip-bg:#0f131a;--tip-fg:#f8fafc;--tip-line:#ffffff1f;
+ --pill-bg:#0b0f0d;--tip-bg:#0f131a;--tip-fg:#f8fafc;--tip-line:#ffffff1f;
  --zebra:#ffffff06;--scrim:#05070bcc;--shadow-tint:#000;
  --shadow-1:0 1px 2px #0008;--shadow-2:0 6px 18px #0009;--shadow-3:0 18px 48px #000c;
  --t-s:#e8b53a;--t-a:#47b878;--t-b:#5b8def;--t-c:#ab8ce2;--t-d:#9aa3b2;--t-fg:#10131a;
@@ -62,7 +65,8 @@
  --ink-0:#d3ded7;--ink-1:#e3ebe5;--ink-2:#fafcfa;--ink-3:#edf3ee;--ink-4:#dde7df;
  --line:#c9d6cd;--line-strong:#9fb3a7;--text:#10201a;--muted:#3e5249;--faint:#748a7f;
  --brand:#17332a;--brand-hi:#0b1f18;--brand-fg:#fafcfa;--brand-soft:#17332a14;
- --accent:#2450c4;--accent-fg:#fff;--accent-soft:#2450c417;--focus:#2450c4;
+ --accent:#1c4a38;--accent-fg:#ffffff;--accent-soft:#1c4a381a;--focus:#1c4a38;
+ --room:#e6e2d8;--felt-hi:#2e8360;--felt:#257052;--felt-lo:#1d6045;--wood:#9a6b45;--wood-lo:#6b4629;--on-felt:#ffffff;
  --good:#126b41;--boost:#0e8a5c;--warn:#a85a00;--bad:#a82d25;--lethal:#d92d2d;--good-fg:#fff;--bad-fg:#fff;
  --gold:#c78a00;--gold-fg:#1c1500;
  --pill-bg:#d3ded7;--tip-bg:#0f131a;--tip-fg:#f8fafc;
@@ -78,7 +82,8 @@
  --ink-0:#d3ded7;--ink-1:#e3ebe5;--ink-2:#fafcfa;--ink-3:#edf3ee;--ink-4:#dde7df;
  --line:#c9d6cd;--line-strong:#9fb3a7;--text:#10201a;--muted:#3e5249;--faint:#748a7f;
  --brand:#17332a;--brand-hi:#0b1f18;--brand-fg:#fafcfa;--brand-soft:#17332a14;
- --accent:#2450c4;--accent-fg:#fff;--accent-soft:#2450c417;--focus:#2450c4;
+ --accent:#1c4a38;--accent-fg:#ffffff;--accent-soft:#1c4a381a;--focus:#1c4a38;
+ --room:#e6e2d8;--felt-hi:#2e8360;--felt:#257052;--felt-lo:#1d6045;--wood:#9a6b45;--wood-lo:#6b4629;--on-felt:#ffffff;
  --good:#126b41;--boost:#0e8a5c;--warn:#a85a00;--bad:#a82d25;--lethal:#d92d2d;--good-fg:#fff;--bad-fg:#fff;
  --gold:#c78a00;--gold-fg:#1c1500;
  --pill-bg:#d3ded7;--tip-bg:#0f131a;--tip-fg:#f8fafc;

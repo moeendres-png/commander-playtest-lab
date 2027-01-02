@@ -199,7 +199,6 @@ def test_mission_control_renders_cards_honesty_and_empty_states() -> None:
 """
     )
     text = out["text"]
-    assert "Mission Control — recent run feed" in text
     assert "descriptive only" in text and "never count for the tier list" in text
     assert "Interim difference (B − A): +4,2 pp" in text  # noqa: RUF001 — the UI's minus sign, asserted verbatim
     assert "decision interval at the 97,5 % look level [+1,0 pp; +7,4 pp]" in text
@@ -275,6 +274,8 @@ def test_mission_control_wiring_and_reuse_guards() -> None:
     assert "function pairedPaceEta" not in mission_js
     # mounted inside the Compare page; no shell navigation entry of its own
     assert 'id="mission-control-slot"' in html and "renderMissionControl(" in page_js
+    # the heading stays mounted above the feed, so a poll never redraws it
+    assert "Running and recent series" in mission_js and "Laufende und letzte Serien" in mission_js
     assert "missioncontrol" not in (STATIC / "shell.js").read_text(encoding="utf-8")
     assert html.index('src="paired.js"') < html.index('src="missioncontrol.js"')
     assert html.index('src="missioncontrol.js"') < html.index('src="vergleich.js"')

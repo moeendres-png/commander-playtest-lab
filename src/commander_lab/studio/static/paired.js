@@ -1361,7 +1361,7 @@ function renderPairedMonitor(h, job, deps) {
 
 function renderReadinessAuditBox(h, deps) {
   const box = h("div", { class: "sim-box", id: "readiness-audit-box" },
-    h("h3", { class: "mt-0" }, pairedCopy("Simulator readiness audit (C-3: every card of the chosen deck)", "Simulator-Bereitschafts-Audit (C-3: alle Karten des gewählten Decks)")),
+    h("h3", { class: "mt-0" }, pairedCopy("Simulator readiness of every card in the chosen deck", "Simulator-Bereitschaft für jede Karte des gewählten Decks")),
     h("p", { class: "note" }, pairedCopy("Checks explicitly, with numerator and denominator, against XMage card facts and pilot knowledge. Missing catalogs strictly report UNKNOWN, never a false PASS.", "Prüft explizit mit Zähler/Nenner gegen XMage-Card-Facts und Piloten-Wissen. Fehlende Kataloge melden strikt UNKNOWN, niemals ein Schein-PASS.")));
 
   const resultBox = h("div", { id: "readiness-audit-result" });
@@ -1536,7 +1536,7 @@ const pairedStartRequests = new WeakMap();
 function renderPairedComparisonSection(body, deps) {
   const { h, api } = deps;
   const pBox = h("div", { class: "sim-box", id: "paired-series-box" },
-    h("h3", { class: "mt-0" }, pairedCopy("Overnight comparison series (A vs. B · same seeds and seats)", "Nachtlauf-Vergleichsserie (A vs. B · gleiche Seeds & Sitze)")),
+    h("h3", { class: "mt-0" }, pairedCopy("Compare two revisions overnight", "Zwei Stände über Nacht vergleichen")),
     h("p", { class: "note" }, pairedCopy("Compares base (A) against variant (B) on identical seeds, seats and opponent tables. Sequential O'Brien-Fleming looks end the run automatically when the gap is clear; cancelled games censor the pair without counting a loss.", "Vergleicht Basis (A) gegen Variante (B) auf identischen Seeds, Sitzen und Gegner-Tischen. Sequentielle Looks nach O'Brien-Fleming beenden den Lauf automatisch bei eindeutigem Abstand; abgebrochene Spiele zensieren das Paar ohne Verlustwertung."))
   );
 
@@ -1608,8 +1608,15 @@ function renderPairedComparisonSection(body, deps) {
     try {
       const planned = await loadPairedTablePlan(deps.api, budgetSelect.value, { seats: tableSeats(), rotate: rotateCheck.checked, pod: podSelect.value }, thresholdInput.value, pairedTargetQuery(targetInput.value));
       if (mine !== planRequest) return;
-      const lines = [...(planned.table ? pairedTableLines(planned.table) : []), ...planned.lines];
-      planBox.replaceChildren(...lines.map((line) => h("p", { class: "note note-compact" }, line)), ...(planned.cost && typeof renderPlanCost === "function" ? [renderPlanCost(h, planned.cost)] : []));
+      // What the budget can show and the warning stay in sight; the working behind them is one click away.
+      const row = (line) => h("p", { class: "note note-compact" }, line);
+      const [finding, ...working] = planned.lines;
+      const cost = planned.cost && typeof renderPlanCost === "function" ? renderPlanCost(h, planned.cost) : null;
+      const warning = cost ? Array.from(cost.children).find((node) => node.id === "paired-plan-warning") : null;
+      const open = Boolean(planBox.querySelector && planBox.querySelector("details[open]"));
+      planBox.replaceChildren(...(finding ? [row(finding)] : []), ...(warning ? [warning] : []),
+        h("details", { class: "paired-more", open }, h("summary", {}, pairedCopy("How this plan is calculated", "So ist dieser Plan gerechnet")),
+          ...[...(planned.table ? pairedTableLines(planned.table) : []), ...working].map(row), ...(cost ? [cost] : [])));
     } catch (error) {
       if (mine === planRequest) planBox.replaceChildren(h("p", { class: "note note-compact" }, pairedCopy(`Planning not available (unknown): ${deps.fail(error, true)}`, `Planung nicht verfügbar (unbekannt): ${deps.fail(error, true)}`)));
     }
@@ -1712,13 +1719,14 @@ function renderPairedComparisonSection(body, deps) {
     h("label", {}, pairedCopy("Table size", "Tischgröße"), tableSelect),
     h("label", {}, pairedLocaleCopy("Method", "Methode"), modeSelect),
     h("label", {}, "Budget", budgetSelect),
+    h("details", { class: "paired-more", id: "paired-more" }, h("summary", {}, pairedCopy("Stop rule, seeds and machine load", "Stoppregel, Seeds und Rechnerlast")), h("div", { class: "sim-form" },
     h("label", {}, pairedCopy("Sequential look", "Sequential-Look"), lookSelect),
     h("label", {}, pairedCopy("Threshold (pp)", "Schwelle (pp)"), thresholdInput),
     h("label", {}, pairedCopy("Target difference (pp)", "Ziel-Differenz (pp)"), targetInput),
     h("label", {}, pairedCopy("Base seed", "Basis-Seed"), seedInput),
     h("label", {}, "Worker", workersInput),
     h("label", {}, pairedCopy("Games / JVM", "Partien / JVM"), gamesPerJvmInput),
-    h("label", { class: "paired-check" }, rotateCheck, rotateText),
+    h("label", { class: "paired-check" }, rotateCheck, rotateText))),
     startBtn
   );
 

@@ -1,4 +1,4 @@
-/* Commander Studio: shared layout of the Compare page and the game page. Tokens, base components and the shell live in base.css (loaded first). */
+/* Playtest Lab: shared layout of the Compare page and the game page. Tokens, base components and the shell live in base.css (loaded first). */
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:0}
 @media (min-width:1500px){main{grid-template-columns:minmax(0,1fr) clamp(410px,30vw,640px)}}
 
@@ -151,13 +151,5 @@ details.error-details pre.error-out{margin:var(--sp-2) 0 0;background:var(--pane
 .conditions-line{font-size:.85rem;color:var(--muted)}
 
 /* Native SIMULATE study desk: planning links stay outside the polling region. */
-html[data-studio-pane="simulate"] .study-header{margin-block:var(--sp-3);padding:clamp(16px,2.4vw,36px);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-s);border-top:3px solid var(--accent)}
-.study-header .study-heading,.study-header .study-paths{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
-.study-header .study-heading{align-items:end;justify-content:space-between;margin-block-end:var(--sp-3)}
-.study-header h2{margin:4px 0;font-size:clamp(1.35rem,2.4vw,2rem);line-height:1.15}
-.study-header .study-kicker,.study-header .study-path-tag{font:600 .72rem var(--font-mono);letter-spacing:.08em;color:var(--accent)}
-.study-header .study-lens,.study-header .study-path{display:grid;gap:var(--sp-1)}
-.study-header .study-path{flex:1 1 11rem;min-width:0;padding:var(--sp-3);color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-s);text-decoration:none}
-.study-header .study-path:hover,.study-header .study-path:focus-visible{border-color:var(--accent)}
-.study-header .study-path span:last-child,.study-header .study-lens,.mission-control .mission-seed{font-size:.875rem;color:var(--muted)}
+.mission-control .mission-seed{font-size:.875rem;color:var(--muted)}
 .mission-control .mission-coverage{padding-block:var(--sp-2);border-block:1px solid var(--line);font-variant-numeric:tabular-nums}

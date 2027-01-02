@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: a deck built elsewhere comes in as a text list. The server reads and checks it; a
+// Playtest Lab: a deck built elsewhere comes in as a text list. The server reads and checks it; a
 // list with a problem is not stored. The same deck with a changed list becomes its next revision.
 
 const StudioDeckList = (() => {

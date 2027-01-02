@@ -1,5 +1,5 @@
 "use strict";
-// Commander Studio: the round. A table seen from above with a commander at every seat, shared by the
+// Playtest Lab: the round. A table seen from above with a commander at every seat, shared by the
 // pages "Play" and "Simulate". A seat opens the deck picker; the middle of the table belongs to the page
 // (its start button). It only puts a table together: which tables are allowed the server decides again.
 

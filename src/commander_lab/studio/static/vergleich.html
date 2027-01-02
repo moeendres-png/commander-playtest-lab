@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-de-text="Commander Studio: Vergleichen">Commander Studio: Compare</title>
+<title data-de-text="Playtest Lab: Vergleichen">Playtest Lab: Compare</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
@@ -24,12 +24,8 @@
     <label><span>Deck</span> <select id="compare-deck"></select></label>
   </div>
   <div id="compare-notice"></div>
-  <details id="deck-entry">
-    <summary data-de-text="Deckliste einfügen">Paste a deck list</summary>
-    <div id="deck-entry-form"></div>
-  </details>
-  <div id="mission-control-slot"></div>
   <div id="compare-body"></div>
+  <div id="mission-control-slot"></div>
   <section id="revisions" class="sim-box" aria-labelledby="revisions-title">
     <h3 id="revisions-title" data-de-text="Stände dieses Decks">Revisions of this deck</h3>
     <div id="revision-list"></div>
@@ -38,6 +34,10 @@
     <div id="experiment-slot"></div>
   </section>
   <div id="card-outcomes-slot"></div>
+  <details id="deck-entry">
+    <summary data-de-text="Neue Deckliste oder neuen Stand einfügen">Paste a new deck or revision</summary>
+    <div id="deck-entry-form"></div>
+  </details>
 </main>
 <div id="toast" hidden></div>
 <script src="commander.js"></script>
